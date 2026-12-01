@@ -1,6 +1,25 @@
 # autocolor
 
-A small, client-only palette generator. It builds palettes of two to sixteen colours either from a curated cassette of palettes or from classic colour harmonies, and lets you lock, reorder, edit, copy, and export the result.
+A small, client-only palette generator. It builds palettes of two to sixteen colours either from a learned statistical prior that imitates a curated cassette, or from classic colour harmonies, and lets you lock, reorder, edit, copy, and export the result.
+
+## How Auto works
+
+Auto no longer looks up a palette at runtime. Instead:
+
+1. **Offline training** mines `src/lib/cassette.json` (a training corpus) for compact
+   statistical motifs — hue-family count and spacing, tonal ladder, neutral
+   placement, chroma-by-lightness, hue co-occurrence — and commits them as
+   `src/lib/prior.json`.
+2. **Runtime generation** samples a _recipe_ from that prior (how many hue
+   families, how many neutrals, which tones), instantiates colours in Oklch, and
+   runs a short simulated-annealing repair pass against the prior plus a
+   CIEDE2000 separation term.
+
+The cassette never ships to the browser; only the small prior does. A set novelty
+rate (8%) widens the recipe so the generator is not a strict interpolation of the
+training data.
+
+Set `AUTO_NOVELTY` in `src/lib/auto/tuning.ts` to change the novelty rate.
 
 ## Stack
 
@@ -31,6 +50,8 @@ pnpm check     # Svelte and TypeScript diagnostics
 pnpm lint      # Prettier and ESLint checks
 pnpm format    # format the repository
 pnpm test      # unit tests
+pnpm prior     # rebuild src/lib/prior.json from the training cassette
+pnpm eval:prior # held-out fidelity report in evaluation/report.html
 ```
 
 ## Deploying to GitHub Pages
@@ -46,9 +67,13 @@ Leave `BASE_PATH` unset for a user or custom-domain site served from `/`. The in
 ## Project layout
 
 ```text
-src/lib/color.ts        colour conversions, CIEDE2000, mixing
+src/lib/color.ts        colour conversions, CIEDE2000, Oklab/Oklch, mixing
+src/lib/stats.ts        seeded RNG and statistical samplers
+src/lib/palette.ts      palette-level structural metrics
 src/lib/generator.ts    Auto and harmony palette generation
-src/lib/cassette.json   bundled source palettes
+src/lib/auto/           runtime Auto generator (recipe, energy, anneal)
+src/lib/prior.json      learned statistical prior (generated)
+src/lib/cassette.json   training corpus (not shipped at runtime)
 src/lib/components/     UI components
 src/lib/paraglide/      generated message functions and runtime
 src/routes/+page.svelte app state, persistence, shortcuts
