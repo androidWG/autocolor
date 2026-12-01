@@ -6,7 +6,8 @@
 			"#lib/*": ["./src/lib/*"]
 		},
 		"resolveJsonModule": true,
-		"types": ["$app/types", "node"]
+		"types": ["$app/types", "node"],
+		"allowImportingTsExtensions": true
 	},
 	"include": ["src", "tests", "scripts", "vite.config.ts", "prettier.config.js", "eslint.config.js"]
 }
