@@ -10,6 +10,22 @@ const SIZES = [2, 3, 4, 5, 6, 8, 12, 16];
 const valid = (palette: (string | null)[]) =>
 	palette.length > 0 && palette.every((colour) => colour !== null && isHex(colour));
 
+/** Weighted mean of the hue-lightness entries whose bin centre falls in a band. */
+const weightedMean = (from: number, to: number) => {
+	let weight = 0;
+	let l = 0;
+	let rank = 0;
+	for (let bin = 0; bin < 24; bin += 1) {
+		const hue = bin * 15 + 7.5;
+		if (hue < from || hue >= to) continue;
+		const entry = prior.hueL[bin];
+		weight += entry.weight;
+		l += entry.mean * entry.weight;
+		rank += entry.rank * entry.weight;
+	}
+	return { l: weight ? l / weight : 0, rank: weight ? rank / weight : 0 };
+};
+
 describe('generateFromPrior basics', () => {
 	it('produces a valid palette at every supported size', () => {
 		for (const size of SIZES) {
@@ -169,8 +185,34 @@ describe('prior artifact', () => {
 		expect(prior.hue.gap2Bins).toHaveLength(24);
 		expect(prior.hue.gap3Bins).toHaveLength(24 * 24);
 		expect(prior.tone.chromaByL).toHaveLength(5);
+		expect(prior.hueL).toHaveLength(24);
 		expect(prior.structure.neutralCount).toHaveLength(6);
 		expect(prior.pair.pmi).toHaveLength(25 * 25);
+	});
+
+	it('records hue-conditioned lightness', () => {
+		const weights = prior.hueL.reduce((sum, entry) => sum + entry.weight, 0);
+		expect(weights).toBeCloseTo(1, 3);
+		for (const entry of prior.hueL) {
+			expect(entry.sd).toBeGreaterThan(0);
+			expect(entry.rank).toBeGreaterThanOrEqual(0);
+			expect(entry.rank).toBeLessThanOrEqual(1);
+			expect(entry.mean).toBeGreaterThan(0);
+			expect(entry.mean).toBeLessThan(1);
+		}
+		// Greens sit light; deep blues and violets sit dark. This is the structure
+		// a hue-blind tonal ladder cannot express.
+		const green = weightedMean(90, 160);
+		const blue = weightedMean(240, 300);
+		expect(green.l).toBeGreaterThan(blue.l + 0.1);
+		expect(green.rank).toBeGreaterThan(blue.rank + 0.2);
+	});
+
+	it('records the neutral tint', () => {
+		expect(prior.hue.neutralTint.mean).toBeGreaterThan(0);
+		expect(prior.hue.neutralTint.mean).toBeLessThan(0.04);
+		expect(prior.hue.neutralTint.gap).toBeGreaterThan(0);
+		expect(prior.hue.neutralTint.gap).toBeLessThanOrEqual(180);
 	});
 
 	it('normalises its distributions', () => {

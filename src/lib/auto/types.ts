@@ -35,6 +35,18 @@ export interface ChromaBand {
 	neutral: number;
 }
 
+/** Lightness placement of one hue bin across the corpus rows. */
+export interface HueLightness {
+	/** Mean Oklch lightness this hue bin takes when it appears. */
+	mean: number;
+	/** Standard deviation of that lightness. */
+	sd: number;
+	/** Mean within-palette lightness rank, 0 = darkest .. 1 = lightest. */
+	rank: number;
+	/** Share of chromatic colours that fall in this bin (renormalised). */
+	weight: number;
+}
+
 /** One empirical recipe: how a five-colour row is built. */
 export interface Recipe {
 	/** Sampling weight (row count). */
@@ -67,7 +79,13 @@ export interface Prior {
 		arcWidth: { mean: number; sd: number };
 		/** Probability a row carries one far-out accent colour. */
 		tailRate: number;
+		/** Oklch chroma below which a colour counts as neutral. */
 		neutralChroma: number;
+		/**
+		 * How the corpus tints its neutrals: the typical chroma of a neutral and
+		 * the mean hue distance from it to the palette's dominant family.
+		 */
+		neutralTint: { mean: number; sd: number; gap: number };
 	};
 	tone: {
 		minL: { mean: number; sd: number };
@@ -80,6 +98,13 @@ export interface Prior {
 		gapConcentration: number;
 		chromaByL: ChromaBand[];
 	};
+	/**
+	 * Hue-conditioned lightness: how the corpus places each hue band on the
+	 * tonal ladder. Hue families are not interchangeable — greens sit light and
+	 * warm/olive tones sit dark — so a hue-blind ladder loses that structure.
+	 * One entry per HUE_BINS hue bin, in bin order.
+	 */
+	hueL: HueLightness[];
 	structure: {
 		/** Weight per neutral count 0..5. */
 		neutralCount: number[];
@@ -118,6 +143,8 @@ export interface AutoTuning {
 	wHue: number;
 	/** Weight on the tone (lightness/chroma) term. */
 	wTone: number;
+	/** Weight on the hue-conditioned lightness term. */
+	wHueL: number;
 	/** Weight on the hue co-occurrence (PMI) term. */
 	wPair: number;
 	/** Weight on the separation term. */

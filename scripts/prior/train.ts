@@ -16,10 +16,11 @@ import {
 	HUE_BIN_WIDTH,
 	PRIOR_NEUTRAL_CHROMA,
 	type ChromaBand,
+	type HueLightness,
 	type Prior,
 	type Recipe
 } from '../../src/lib/auto/types.ts';
-import { hueFamilies, oklchOf } from '../../src/lib/palette.ts';
+import { circularMean, hueFamilies, oklchOf } from '../../src/lib/palette.ts';
 
 /** Number of bins used by the 0..180-degree pairwise gap histograms. */
 const GAP_BINS = 24;
@@ -278,6 +279,69 @@ export function trainPrior(rows: string[][]): Prior {
 		});
 	}
 
+	/* ---------------- hue-conditioned lightness ---------------- */
+
+	// hueL: for each hue bin, the lightness and within-palette lightness rank
+	// that chromatic colours in that bin take. This is the structure a hue-blind
+	// ladder throws away (greens sit light, warm/olive tones sit dark).
+	const hueLStats: { l: number[]; rank: number[]; weight: number }[] = [];
+	for (let b = 0; b < HUE_BINS; b += 1) hueLStats.push({ l: [], rank: [], weight: 0 });
+	for (const row of rows) {
+		const chromatic = row
+			.map((hex) => oklchOf(hex))
+			.map((value, index) => ({ ...value, index }))
+			.filter((value) => value.c >= PRIOR_NEUTRAL_CHROMA);
+		if (chromatic.length < 2) continue;
+		const sorted = [...chromatic].sort((a, b) => a.l - b.l);
+		const rankOf = new Map<number, number>();
+		sorted.forEach((value, i) => rankOf.set(value.index, i / (sorted.length - 1)));
+		for (const value of chromatic) {
+			const bin = hueBin(value.h);
+			hueLStats[bin].l.push(value.l);
+			hueLStats[bin].rank.push(rankOf.get(value.index) ?? 0.5);
+			hueLStats[bin].weight += 1;
+		}
+	}
+	const totalHueL = hueLStats.reduce((sum, entry) => sum + entry.weight, 0);
+	const fallbackL = mean(measures.flatMap((measure) => measure.lSorted));
+	const hueL: HueLightness[] = hueLStats.map((entry) => {
+		const stats = meanSd(entry.l);
+		const rankStats = meanSd(entry.rank);
+		return {
+			mean: round(entry.l.length ? stats.mean : fallbackL),
+			sd: round(entry.l.length > 1 ? stats.sd : 0.15),
+			rank: round(entry.rank.length ? rankStats.mean : 0.5),
+			weight: round(totalHueL > 0 ? entry.weight / totalHueL : 0)
+		};
+	});
+
+	/* ---------------- neutral tint ---------------- */
+
+	// Neutrals in the corpus are not pure greys: they carry faint chroma, usually
+	// tinted toward one of the palette's own hue families. Capture both the
+	// amount of tint and how close it sits to the palette.
+	const neutralChromas: number[] = [];
+	const tintGaps: number[] = [];
+	for (const row of rows) {
+		const values = row.map((hex) => oklchOf(hex));
+		const chromatic = values.filter((value) => value.c >= PRIOR_NEUTRAL_CHROMA);
+		const neutrals = values.filter((value) => value.c < PRIOR_NEUTRAL_CHROMA);
+		if (chromatic.length === 0) continue;
+		const familyHue = circularMean(chromatic.map((value) => value.h));
+		for (const neutral of neutrals) {
+			neutralChromas.push(neutral.c);
+			if (neutral.c < 1e-4) continue;
+			tintGaps.push(hueDistance(neutral.h, familyHue));
+		}
+	}
+	const neutralChromaStats = meanSd(neutralChromas);
+	const tintStats = meanSd(tintGaps);
+	const neutralTint = {
+		mean: round(neutralChromas.length ? neutralChromaStats.mean : 0.02),
+		sd: round(neutralChromas.length > 1 ? neutralChromaStats.sd : 0.012),
+		gap: round(tintGaps.length ? tintStats.mean : 90)
+	};
+
 	/* ---------------- structure ---------------- */
 
 	const neutralCountHist = new Array<number>(6).fill(0);
@@ -347,7 +411,8 @@ export function trainPrior(rows: string[][]): Prior {
 			gap3Bins: gap3Bins.map((value) => round(value)),
 			arcWidth: { mean: round(arcWidth.mean), sd: round(arcWidth.sd) },
 			tailRate: round(tailRate),
-			neutralChroma: PRIOR_NEUTRAL_CHROMA
+			neutralChroma: round(PRIOR_NEUTRAL_CHROMA),
+			neutralTint
 		},
 		tone: {
 			minL: { mean: round(minL.mean), sd: round(minL.sd) },
@@ -357,6 +422,7 @@ export function trainPrior(rows: string[][]): Prior {
 			gapConcentration: round(gapConcentration),
 			chromaByL
 		},
+		hueL,
 		structure: {
 			neutralCount: normalise(neutralCountHist).map((value) => round(value)),
 			recipes5

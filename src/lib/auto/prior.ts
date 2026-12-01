@@ -66,6 +66,9 @@ export function validatePrior(p: Prior): void {
 	finite(p.hue.arcWidth?.sd, 'hue.arcWidth.sd');
 	finite(p.hue.tailRate, 'hue.tailRate');
 	finite(p.hue.neutralChroma, 'hue.neutralChroma');
+	finite(p.hue.neutralTint?.mean, 'hue.neutralTint.mean');
+	finite(p.hue.neutralTint?.sd, 'hue.neutralTint.sd');
+	finite(p.hue.neutralTint?.gap, 'hue.neutralTint.gap');
 
 	if (!p.tone || typeof p.tone !== 'object') throw new Error('prior: tone must be an object');
 	finite(p.tone.minL?.mean, 'tone.minL.mean');
@@ -77,6 +80,15 @@ export function validatePrior(p: Prior): void {
 	finite(p.tone.gapConcentration, 'tone.gapConcentration');
 	if (!Array.isArray(p.tone.chromaByL)) throw new Error('prior: tone.chromaByL must be an array');
 	if (p.tone.chromaByL.length === 0) throw new Error('prior: tone.chromaByL must not be empty');
+	if (!Array.isArray(p.hueL)) throw new Error('prior: hueL must be an array');
+	if (p.hueL.length !== 24)
+		throw new Error(`prior: hueL must have length 24, got ${p.hueL.length}`);
+	p.hueL.forEach((entry, index) => {
+		finite(entry?.mean, `hueL[${index}].mean`);
+		finite(entry?.sd, `hueL[${index}].sd`);
+		finite(entry?.rank, `hueL[${index}].rank`);
+		finite(entry?.weight, `hueL[${index}].weight`);
+	});
 	p.tone.chromaByL.forEach((band, index) => {
 		finite(band?.lo, `tone.chromaByL[${index}].lo`);
 		finite(band?.hi, `tone.chromaByL[${index}].hi`);

@@ -7,6 +7,7 @@ import type { AutoTuning } from './types';
 
 export const DEFAULT_AUTO_TUNING: AutoTuning = {
 	wHue: 1,
+	wHueL: 1,
 	wTone: 1,
 	wPair: 0.35,
 	wSep: 1.4,
