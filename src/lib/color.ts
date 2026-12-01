@@ -1,5 +1,6 @@
 /*
- * Colour primitives: sRGB <-> HSV, sRGB <-> CIELAB (D65), CIEDE2000.
+ * Colour primitives: sRGB <-> HSV, sRGB <-> CIELAB (D65), sRGB <-> Oklab/Oklch,
+ * CIEDE2000.
  *
  * Hex strings are bare six lowercase digits ("f8fcda"). Format with formatHex().
  */
@@ -23,6 +24,19 @@ export interface Hsv {
 
 /** CIELAB as [L, a, b]. */
 export type Lab = [number, number, number];
+
+/** Oklab as [L, a, b]. L is 0..1, a and b are roughly -0.4..0.4. */
+export type Oklab = [number, number, number];
+
+/**
+ * Oklch, the cylindrical form of Oklab. `l` is 0..1, `c` is chroma (0..~0.4
+ * for sRGB colours) and `h` is hue in degrees, 0..360.
+ */
+export interface Oklch {
+	l: number;
+	c: number;
+	h: number;
+}
 
 export type Random = () => number;
 
@@ -195,6 +209,110 @@ export function mixHex(hexA: string, hexB: string, ratio?: number): string {
 	return rgbToHex(
 		labToRgb([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t])
 	);
+}
+
+/* ---------------- rgb <-> oklab / oklch ----------------
+ * Ottosson's Oklab (2020). Perceptually far more uniform than CIELAB or HSV,
+ * which makes it the natural space for sampling palettes and interpolating.
+ */
+
+const OKL_M1 = [
+	[0.4122214708, 0.5363325363, 0.0514459929],
+	[0.2119034982, 0.6806995451, 0.1073969566],
+	[0.0883024619, 0.2817188376, 0.6299787005]
+] as const;
+
+const OKL_M2 = [
+	[0.2104542553, 0.793617785, -0.0040720468],
+	[1.9779984951, -2.428592205, 0.4505937099],
+	[0.0259040371, 0.7827717662, -0.808675766]
+] as const;
+
+function linearToOklab(r: number, g: number, b: number): Oklab {
+	const l = Math.cbrt(OKL_M1[0][0] * r + OKL_M1[0][1] * g + OKL_M1[0][2] * b);
+	const m = Math.cbrt(OKL_M1[1][0] * r + OKL_M1[1][1] * g + OKL_M1[1][2] * b);
+	const s = Math.cbrt(OKL_M1[2][0] * r + OKL_M1[2][1] * g + OKL_M1[2][2] * b);
+	return [
+		OKL_M2[0][0] * l + OKL_M2[0][1] * m + OKL_M2[0][2] * s,
+		OKL_M2[1][0] * l + OKL_M2[1][1] * m + OKL_M2[1][2] * s,
+		OKL_M2[2][0] * l + OKL_M2[2][1] * m + OKL_M2[2][2] * s
+	];
+}
+
+function oklabToLinear([L, a, b]: Oklab): [number, number, number] {
+	const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+	const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+	const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+	return [
+		4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+		-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+		-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
+	];
+}
+
+export function rgbToOklab({ r, g, b }: Rgb): Oklab {
+	return linearToOklab(srgbToLinear(r), srgbToLinear(g), srgbToLinear(b));
+}
+
+/** True when every channel of the linear RGB triple lands in the 0..1 gamut. */
+function inGamutLinear(linear: readonly number[], epsilon = 1e-6): boolean {
+	return linear.every((channel) => channel >= -epsilon && channel <= 1 + epsilon);
+}
+
+export function isInGamut(oklch: Oklch, epsilon = 1e-4): boolean {
+	return inGamutLinear(oklabToLinear(oklchToOklab(oklch)), epsilon);
+}
+
+export function oklabToOklch([L, a, b]: Oklab): Oklch {
+	const c = Math.sqrt(a * a + b * b);
+	let h = (Math.atan2(b, a) * 180) / Math.PI;
+	if (h < 0) h += 360;
+	return { l: L, c, h };
+}
+
+export function oklchToOklab({ l, c, h }: Oklch): Oklab {
+	const rad = toRad(h);
+	return [l, c * Math.cos(rad), c * Math.sin(rad)];
+}
+
+export function oklabToRgb(oklab: Oklab): Rgb {
+	const [rl, gl, bl] = oklabToLinear(oklab);
+	const encode = (channel: number) => {
+		const c = channel <= 0.0031308 ? 12.92 * channel : 1.055 * Math.pow(channel, 1 / 2.4) - 0.055;
+		return c * 255;
+	};
+	return { r: encode(rl), g: encode(gl), b: encode(bl) };
+}
+
+export function hexToOklab(hex: string): Oklab {
+	return rgbToOklab(hexToRgb(hex));
+}
+
+export function hexToOklch(hex: string): Oklch {
+	return oklabToOklch(hexToOklab(hex));
+}
+
+/**
+ * Convert an Oklch colour to sRGB. When the colour falls outside the sRGB
+ * gamut, chroma is reduced (L and h held) until it fits, rather than clamping
+ * each channel separately, which shifts hue and lightness.
+ */
+export function oklchToRgb(oklch: Oklch): Rgb {
+	if (isInGamut(oklch)) return oklabToRgb(oklchToOklab(oklch));
+
+	let low = 0;
+	let high = oklch.c;
+	for (let i = 0; i < 24; i += 1) {
+		const mid = (low + high) / 2;
+		if (isInGamut({ l: oklch.l, c: mid, h: oklch.h })) low = mid;
+		else high = mid;
+	}
+	const clamped: Oklch = { l: oklch.l, c: low, h: oklch.h };
+	return oklabToRgb(oklchToOklab(clamped));
+}
+
+export function oklchToHex(oklch: Oklch): string {
+	return rgbToHex(oklchToRgb(oklch));
 }
 
 /* ---------------- CIEDE2000 ---------------- */
