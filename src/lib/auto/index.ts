@@ -15,12 +15,12 @@ import type { AutoOptions, AutoTuning, Prior, RecipePlan } from './types';
 import type { Oklch, Random } from '../color';
 import { hexToOklch, normaliseHex } from '../color';
 import { hueFamilies } from '../palette';
-import { clamp, gaussian, mulberry32, wrapHue } from '../stats';
+import { clamp, gaussian, mulberry32, normal, wrapHue } from '../stats';
 import { DEFAULT_AUTO_TUNING } from './tuning';
 import { validateAndLoad, validatePrior } from './prior';
 import { sampleRecipeWithPrior, overlayLocksOnPlan, type LockInfo } from './sample';
 import { repair } from './anneal';
-import { slotPlans, targetChroma } from './energy';
+import { slotPlans, sampleChroma } from './energy';
 
 export { prior, validatePrior, validateAndLoad } from './prior';
 export { DEFAULT_PALETTE } from './defaults';
@@ -48,16 +48,21 @@ function instantiate(
 	p: Prior,
 	random: Random
 ): (Oklch | null)[] {
-	const plans = slotPlans(plan, lockedFlags);
+	const plans = slotPlans(plan, lockedFlags, p);
+	const familyHue = dominantHue(plan);
 	return plans.map((slotPlan, slot) => {
 		if (lockedFlags[slot]) return null;
 		const targetL = slotPlan.targetL;
-		const targetC = targetChroma(p, targetL, slotPlan.neutral);
 		if (slotPlan.neutral) {
+			// Neutrals carry the corpus's faint tint rather than being pure grey:
+			// sample their chroma from the tint distribution and pull their hue
+			// toward the palette's own families.
+			const tint = p.hue.neutralTint;
+			const c = clamp(Math.abs(normal(tint.mean, tint.sd, random)), 0, 0.038);
 			return {
 				l: clamp(targetL + gaussian(random) * 0.02, 0, 1),
-				c: clamp(Math.abs(gaussian(random)) * 0.012, 0, 0.03),
-				h: wrapHue(random() * 360)
+				c,
+				h: wrapHue(familyHue + normal(0, Math.max(8, tint.gap), random))
 			};
 		}
 		const family = plan.families[slotPlan.family];
@@ -65,10 +70,24 @@ function instantiate(
 		const center = family ? family.center : random() * 360;
 		return {
 			l: clamp(targetL + gaussian(random) * 0.02, 0, 1),
-			c: clamp(targetC + gaussian(random) * 0.02, 0.02, 0.4),
+			c: sampleChroma(p, targetL, random),
 			h: wrapHue(center + gaussian(random) * (width / 3))
 		};
 	});
+}
+
+/** Circular mean hue of the plan's families; a neutral tint anchor. */
+function dominantHue(plan: RecipePlan): number {
+	if (plan.families.length === 0) return 0;
+	let x = 0;
+	let y = 0;
+	for (const family of plan.families) {
+		const rad = (family.center * Math.PI) / 180;
+		x += Math.cos(rad);
+		y += Math.sin(rad);
+	}
+	const angle = (Math.atan2(y, x) * 180) / Math.PI;
+	return angle < 0 ? angle + 360 : angle;
 }
 
 /** Merge a full tuning from the bundled defaults and any per-call override. */

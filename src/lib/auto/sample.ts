@@ -476,6 +476,16 @@ export function sampleRecipeWithPrior(
 	}
 	counts = counts.filter((count) => count > 0);
 
+	// Large palettes need more families than the five-colour catalog covers: a
+	// user asking for sixteen colours wants variety, not sixteen shades of one
+	// hue. Grow the family count toward a target of roughly one family per four
+	// chromatic slots, capped by what the corpus shows and by the slot count.
+	if (size > 5 && counts.length > 0) {
+		const chromatic = counts.reduce((sum, count) => sum + count, 0);
+		const wanted = clamp(Math.round(chromatic / 3.2), counts.length, Math.min(chromatic, 6));
+		if (wanted > counts.length) counts = splitCounts(chromatic, wanted, random);
+	}
+
 	/* ---------------- hue plan ---------------- */
 	const k = counts.length;
 	const centers: number[] = [];
