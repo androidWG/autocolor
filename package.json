@@ -1,10 +1,10 @@
 {
-	"name": "autocolor-svelte",
-	"version": "0.0.1",
+	"name": "autocolor",
+	"version": "0.1.0",
 	"private": true,
 	"type": "module",
+	"description": "Palette generator with cassette-backed Auto mode and computed harmony methods.",
 	"imports": {
-		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
@@ -22,17 +22,13 @@
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
 		"@inlang/paraglide-js": "^3.2.2",
-		"@sveltejs/adapter-auto": "^8.0.1",
+		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.2.0",
-		"@sveltejs/vite-devtools-svelte": "^0.11.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26",
-		"@vitejs/devtools": "^0.8.3",
-		"@vitejs/devtools-rolldown": "^0.8.3",
-		"@vitejs/devtools-vite": "^0.8.3",
-		"@vitejs/devtools-vitest": "^0.8.3",
 		"@vitest/browser-playwright": "^5.1.0",
+		"bits-ui": "^2.22.0",
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.24.1",
