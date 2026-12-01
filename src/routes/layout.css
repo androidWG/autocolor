@@ -1,1 +1,50 @@
 @import 'tailwindcss';
+
+@theme {
+	--font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+	--color-bg: #ffffff;
+	--color-panel: #ffffff;
+	--color-panel-raised: #fbfbfc;
+	--color-hover: #f2f2f5;
+	--color-line: #e6e6ea;
+	--color-line-strong: #d6d6dc;
+	--color-ink: #17171b;
+	--color-muted: #71717d;
+	--color-accent: #4b53f3;
+	--color-accent-soft: #eceeff;
+	--color-danger: #c22f2f;
+	--color-tool: #2a2a33;
+
+	--shadow-sm: 0 1px 2px rgba(16, 16, 24, 0.06);
+	--shadow-md: 0 10px 30px rgba(16, 16, 24, 0.14);
+	--shadow-lg: 0 24px 60px rgba(16, 16, 24, 0.2);
+
+	--radius-panel: 10px;
+	--radius-menu: 12px;
+	--radius-editor: 14px;
+}
+
+@layer base {
+	html,
+	body {
+		height: 100%;
+	}
+
+	body {
+		@apply bg-bg font-sans text-sm text-ink antialiased;
+	}
+
+	button:not(:disabled),
+	[role='button']:not(:disabled) {
+		cursor: pointer;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition: none !important;
+	}
+}

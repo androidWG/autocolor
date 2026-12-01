@@ -1,23 +1,23 @@
 <script lang="ts">
-	import type { Path } from '$app/types';
-	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import { locales, localizeHref } from '#lib/paraglide/runtime.js';
+	import { onMount } from 'svelte';
+	import { Tooltip } from 'bits-ui';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import './layout.css';
-	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	onMount(() => {
+		document.documentElement.lang = getLocale();
+	});
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<title>autocolor</title>
+	<meta name="description" content={m.app_description()} />
 </svelte:head>
 
-{@render children()}
-
-<div style="display:none">
-	{#each locales as locale (locale)}
-		<a href={resolve(localizeHref(page.url.pathname, { locale }) as Path)}>{locale}</a>
-	{/each}
-</div>
+<Tooltip.Provider delayDuration={120}>
+	{@render children()}
+</Tooltip.Provider>
