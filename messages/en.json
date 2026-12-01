@@ -1,6 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"app_description": "Generate colour palettes from a curated cassette or classic colour harmonies.",
+	"app_description": "Generate colour palettes with a curated-feel algorithm or classic colour harmonies.",
 	"method_caption": "Generate method",
 	"method_auto": "Auto",
 	"method_mono": "Monochromatic",
@@ -33,7 +33,7 @@
 	"action_copy_hex": "Copy hex",
 	"copy_hex": "Copy {hex}",
 	"status_ready": "Ready — press space for a new palette",
-	"status_auto": "Auto palette from the cassette ({ms} ms)",
+	"status_auto": "Auto palette ({ms} ms)",
 	"status_method": "{method} palette ({ms} ms)",
 	"status_copied": "Copied {hex}",
 	"status_copy_failed": "Copy failed",
@@ -43,5 +43,5 @@
 	"status_removed": "Removed {hex}",
 	"status_max_slots": "That is the widest palette this page handles ({max})",
 	"status_min_slots": "A palette needs at least {min} colours",
-	"status_cassette_error": "Could not load palettes: {error}"
+	"status_auto_error": "Could not generate a palette: {error}"
 }

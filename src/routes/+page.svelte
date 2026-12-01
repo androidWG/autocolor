@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import { cassette } from '#lib/cassette';
+	import { DEFAULT_PALETTE } from '#lib/auto/defaults';
 	import { formatHex, isHex, mixHex, normaliseHex, randomHex } from '#lib/color';
 	import { generate, METHODS } from '#lib/generator';
 	import type { Method } from '#lib/generator';
@@ -15,10 +15,9 @@
 	const MAX_SLOTS = 16;
 	const DEFAULT_SLOTS = 5;
 
-	const firstRow = cassette[0] ?? [];
 	const initialColours = Array.from(
 		{ length: DEFAULT_SLOTS },
-		(_, index) => firstRow[index] ?? randomHex()
+		(_, index) => DEFAULT_PALETTE[index] ?? randomHex()
 	);
 
 	let colours = $state<string[]>(initialColours);
@@ -92,7 +91,13 @@
 	function regenerate() {
 		const started = performance.now();
 		const slots = colours.map((colour, index) => (locked[index] ? colour : null));
-		const next = generate(slots, { method, cassette, random: Math.random });
+		let next: (string | null)[];
+		try {
+			next = generate(slots, { method, random: Math.random });
+		} catch (cause) {
+			showStatus(m.status_auto_error({ error: String(cause) }), true);
+			return;
+		}
 		colours = next.map((colour) => colour ?? randomHex());
 		const elapsed = Math.round(performance.now() - started);
 		showStatus(

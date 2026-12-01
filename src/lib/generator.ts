@@ -3,9 +3,10 @@
  *
  * Two families of method:
  *
- *   AUTO        picks a ready-made five-colour row out of the cassette and
- *               keeps going with further rows when the palette is wider than
- *               five, or when colours are locked.
+ *   AUTO        samples a curated-feel palette from a statistical prior that
+ *               was mined offline from the training cassette. Colours are
+ *               instantiated in Oklch and repaired against the prior plus a
+ *               perceptual separation term. No cassette is shipped at runtime.
  *
  *   everything  derives new colours from an anchor colour's hue, saturation
  *   else        and value.
@@ -14,8 +15,10 @@
  * the palette.
  */
 
-import { distance, hexToRgb, hsvToRgb, normaliseHex, randomHex, rgbToHex, rgbToHsv } from './color';
+import { hexToRgb, hsvToRgb, normaliseHex, randomHex, rgbToHex, rgbToHsv } from './color';
 import type { Random } from './color';
+import { generateFromPrior } from './auto/index';
+import type { AutoTuning } from './auto/types';
 
 export const METHODS = [
 	'AUTO',
@@ -41,12 +44,6 @@ export const HUE_OFFSETS = {
 export type WheelMethod = keyof typeof HUE_OFFSETS;
 
 export interface Tuning {
-	/** Minimum CIEDE2000 distance for an Auto candidate to be accepted. */
-	autoSeparation: number;
-	/** A row that contributes nothing is given up on after this many rolls. */
-	autoPatience: number;
-	/** Lower bound for the separation threshold when relaxing, in dE. */
-	autoMinSeparation: number;
 	/** How far saturation/value may drift for MONO, in percentage points. */
 	monoSpread: number;
 	/** How far saturation/value may drift for the other methods. */
@@ -56,9 +53,6 @@ export interface Tuning {
 }
 
 export const DEFAULT_TUNING: Tuning = {
-	autoSeparation: 30,
-	autoPatience: 40,
-	autoMinSeparation: 1.5,
 	monoSpread: 50,
 	chromaSpread: 40,
 	analogousSpread: 40
@@ -68,11 +62,11 @@ export interface GenerateOptions {
 	method?: Method;
 	random?: Random;
 	tuning?: Partial<Tuning>;
-	cassette?: readonly (readonly string[])[];
+	/** Override the Auto generator tuning (tests, evaluation). */
+	autoTuning?: Partial<AutoTuning>;
 }
 
 interface Context {
-	cassette?: readonly (readonly string[])[];
 	random: Random;
 	tuning: Tuning;
 	method: Method;
@@ -101,88 +95,6 @@ export function reflect(value: number, low: number, high: number): number {
 
 export function wrapHue(degrees: number): number {
 	return ((degrees % 360) + 360) % 360;
-}
-
-/** Distance from a candidate to the nearest colour already in the palette. */
-function nearestDistance(hex: string, palette: readonly (string | null)[]): number {
-	let nearest = Infinity;
-	for (const other of palette) {
-		if (other === null || other === undefined) continue;
-		nearest = Math.min(nearest, distance(hex, other));
-	}
-	return nearest;
-}
-
-function firstFreeSlot(palette: readonly (string | null)[]): number {
-	return palette.indexOf(null);
-}
-
-/* ------------------------------------------------------------------ */
-/* AUTO                                                                */
-/* ------------------------------------------------------------------ */
-
-function fillAuto(palette: (string | null)[], ctx: Context): (string | null)[] {
-	const { cassette, random, tuning } = ctx;
-	const separation = tuning.autoSeparation;
-
-	if (!cassette || cassette.length === 0) {
-		throw new Error('AUTO needs a cassette of palettes to draw from');
-	}
-
-	const complete = () => firstFreeSlot(palette) === -1;
-
-	/*
-	 * Nothing locked: take one row as-is. Rows deliberately contain adjacent
-	 * shades, so filtering here would flatten the look the palette is known
-	 * for. This is also what makes a five-slot palette a pure lookup.
-	 */
-	if (!palette.some((colour) => colour !== null)) {
-		const row = cassette[Math.floor(random() * cassette.length)];
-		for (let i = 0; i < palette.length && i < row.length; i += 1) {
-			palette[i] = row[i] ?? null;
-		}
-		if (complete()) return palette;
-	}
-
-	/*
-	 * Every remaining colour comes from a row we have not used yet, and has
-	 * to clear every colour already placed - not just the first three.
-	 * If the cassette runs dry at the current threshold we soften it, which
-	 * keeps generation finite for very wide palettes.
-	 */
-	let threshold = separation;
-	let fruitless = 0;
-	let guard = 0;
-
-	while (!complete()) {
-		if (guard++ > 20000) break;
-
-		const row = cassette[Math.floor(random() * cassette.length)];
-		let placed = 0;
-
-		for (const candidate of row) {
-			const slot = firstFreeSlot(palette);
-			if (slot === -1 || placed + 1 > row.length) break;
-			if (palette.indexOf(candidate) !== -1) continue;
-			if (nearestDistance(candidate, palette) < threshold) continue;
-			palette[slot] = candidate;
-			placed += 1;
-		}
-
-		if (placed > 0) {
-			fruitless = 0;
-			threshold = separation;
-			continue;
-		}
-
-		fruitless += 1;
-		if (fruitless >= tuning.autoPatience) {
-			fruitless = 0;
-			threshold = Math.max(tuning.autoMinSeparation, threshold * 0.8);
-		}
-	}
-
-	return palette;
 }
 
 /* ------------------------------------------------------------------ */
@@ -260,10 +172,9 @@ export function generate(
 		return normaliseHex(slot);
 	});
 
-	const ctx: Context = { cassette: opts.cassette, random, tuning, method };
+	if (method === 'AUTO') {
+		return generateFromPrior(palette, { random, tuning: opts.autoTuning });
+	}
 
-	if (method === 'AUTO') fillAuto(palette, ctx);
-	else fillHarmony(palette, ctx);
-
-	return palette;
+	return fillHarmony(palette, { random, tuning, method });
 }

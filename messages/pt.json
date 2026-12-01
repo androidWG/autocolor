@@ -1,6 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"app_description": "Gere paletas de cores a partir de um cassete curado ou de harmonias de cor clássicas.",
+	"app_description": "Gere paletas de cores com um algoritmo de aspeto curado ou harmonias de cor clássicas.",
 	"method_caption": "Método de geração",
 	"method_auto": "Automático",
 	"method_mono": "Monocromático",
@@ -33,7 +33,7 @@
 	"action_copy_hex": "Copiar hexadecimal",
 	"copy_hex": "Copiar {hex}",
 	"status_ready": "Pronto — prima espaço para uma nova paleta",
-	"status_auto": "Paleta automática do cassete ({ms} ms)",
+	"status_auto": "Paleta automática ({ms} ms)",
 	"status_method": "Paleta {method} ({ms} ms)",
 	"status_copied": "Copiado {hex}",
 	"status_copy_failed": "Falha ao copiar",
@@ -43,5 +43,5 @@
 	"status_removed": "{hex} removido",
 	"status_max_slots": "Esta é a maior paleta que esta página suporta ({max})",
 	"status_min_slots": "Uma paleta precisa de pelo menos {min} cores",
-	"status_cassette_error": "Não foi possível carregar as paletas: {error}"
+	"status_auto_error": "Não foi possível gerar uma paleta: {error}"
 }

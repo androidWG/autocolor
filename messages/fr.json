@@ -1,6 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"app_description": "Générez des palettes de couleurs à partir d'une cassette sélectionnée ou d'harmonies de couleurs classiques.",
+	"app_description": "Générez des palettes de couleurs avec un algorithme au rendu soigné ou des harmonies de couleurs classiques.",
 	"method_caption": "Méthode de génération",
 	"method_auto": "Automatique",
 	"method_mono": "Monochrome",
@@ -33,7 +33,7 @@
 	"action_copy_hex": "Copier l'hexadécimal",
 	"copy_hex": "Copier {hex}",
 	"status_ready": "Prêt — appuyez sur espace pour une nouvelle palette",
-	"status_auto": "Palette automatique issue de la cassette ({ms} ms)",
+	"status_auto": "Palette automatique ({ms} ms)",
 	"status_method": "Palette {method} ({ms} ms)",
 	"status_copied": "Copié {hex}",
 	"status_copy_failed": "Échec de la copie",
@@ -43,5 +43,5 @@
 	"status_removed": "{hex} supprimé",
 	"status_max_slots": "C'est la palette la plus large que cette page gère ({max})",
 	"status_min_slots": "Une palette nécessite au moins {min} couleurs",
-	"status_cassette_error": "Impossible de charger les palettes : {error}"
+	"status_auto_error": "Impossible de générer une palette : {error}"
 }
