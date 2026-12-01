@@ -1,56 +1,64 @@
-# sv
+# autocolor
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A small, client-only palette generator. It builds palettes of two to sixteen colours either from a curated cassette of palettes or from classic colour harmonies, and lets you lock, reorder, edit, copy, and export the result.
 
-## Creating a project
+## Stack
 
-If you're seeing this, you've probably already done this step. Congrats!
+- SvelteKit 3 with Svelte 5 runes
+- TypeScript (strict)
+- Tailwind CSS 4
+- Paraglide JS for translations
+- bits-ui for accessible primitives
+- Vitest for tests
+- `@sveltejs/adapter-static` for static output
 
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-pnpm dlx sv@1.7.1 create --template minimal --types ts --add prettier eslint vitest="usages:unit,component" tailwindcss="plugins:none" sveltekit-adapter="adapter:auto" paraglide="languageTags:en, pt, fr+demo:no" ai-tools="ide:opencode+optInSkills:svelte-mcp-feedback" devtools="plugins:rolldown,vite,vitest" --install pnpm autocolor-svelte
-```
-
-## Adding features
-
-Add features to your project with `sv add`:
+## Getting started
 
 ```sh
-npx sv add
+pnpm install
+pnpm dev
 ```
 
-For example, to add Tailwind CSS:
+Open the printed local URL. The app runs entirely in the browser; there is no server-side state.
+
+## Scripts
 
 ```sh
-npx sv add tailwindcss
+pnpm dev       # development server
+pnpm build     # production build into build/
+pnpm preview   # preview the production build
+pnpm check     # Svelte and TypeScript diagnostics
+pnpm lint      # Prettier and ESLint checks
+pnpm format    # format the repository
+pnpm test      # unit tests
 ```
 
-## Developing
+## Deploying to GitHub Pages
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+The project builds to a static site. Set `BASE_PATH` to the repository path when the site is served from a project page:
 
 ```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+BASE_PATH=/autocolor pnpm build
 ```
 
-## Building
+Leave `BASE_PATH` unset for a user or custom-domain site served from `/`. The included GitHub Actions workflow sets `BASE_PATH` from the repository name automatically.
 
-To create a production version of your app:
+## Project layout
 
-```sh
-npm run build
+```text
+src/lib/color.ts        colour conversions, CIEDE2000, mixing
+src/lib/generator.ts    Auto and harmony palette generation
+src/lib/cassette.json   bundled source palettes
+src/lib/components/     UI components
+src/lib/paraglide/      generated message functions and runtime
+src/routes/+page.svelte app state, persistence, shortcuts
+messages/               translation files (en, pt, fr)
 ```
 
-You can preview the production build with `npm run preview`.
+## Keyboard shortcuts
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+- `Space` — generate a new palette
+- `1`–`9` — toggle the lock on that swatch
+- `L` — lock every swatch
+- `U` — unlock every swatch
+- `Escape` — close the open menu, editor, or tooltip
