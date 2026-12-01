@@ -52,6 +52,8 @@ src/lib/cassette.json   bundled source palettes
 src/lib/components/     UI components
 src/lib/paraglide/      generated message functions and runtime
 src/routes/+page.svelte app state, persistence, shortcuts
+tests/                  Vitest specs (run by pnpm test)
+scripts/                offline prior trainer and evaluation
 messages/               translation files (en, pt, fr)
 ```
 

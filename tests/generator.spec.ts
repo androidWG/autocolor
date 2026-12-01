@@ -1,22 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { cassette } from './cassette';
-import { isHex } from './color';
-import { generate, HUE_OFFSETS, METHODS, type Method } from './generator';
+import { isHex } from '#lib/color';
+import { generate, HUE_OFFSETS, METHODS, type Method } from '#lib/generator';
+import { mulberry32 } from '#lib/stats';
 
 const seeded = () => 0.5;
 const isPalette = (palette: (string | null)[]) =>
 	palette.length > 0 && palette.every((colour) => colour !== null && isHex(colour));
 
 describe('generate', () => {
-	it('copies a whole cassette row for an unlocked Auto palette', () => {
+	it('produces an Auto palette without a cassette', () => {
 		const palette = generate([null, null, null, null, null], {
 			method: 'AUTO',
-			cassette,
-			random: seeded
+			random: mulberry32(1)
 		});
 		expect(isPalette(palette)).toBe(true);
-		const row = cassette.find((candidate) => candidate.join() === palette.join());
-		expect(row).toBeDefined();
 	});
 
 	it('keeps locked colours and does not mutate the input', () => {
@@ -25,6 +22,13 @@ describe('generate', () => {
 		expect(palette[0]).toBe('ff0000');
 		expect(isPalette(palette)).toBe(true);
 		expect(input).toEqual(['#ff0000', null, null]);
+	});
+
+	it('preserves Auto locks exactly and fills the rest', () => {
+		const input = ['#3366cc', null, null, null, null];
+		const palette = generate(input, { method: 'AUTO', random: mulberry32(7) });
+		expect(palette[0]).toBe('3366cc');
+		expect(isPalette(palette)).toBe(true);
 	});
 
 	it('produces a valid palette for every harmony method', () => {
@@ -38,9 +42,5 @@ describe('generate', () => {
 
 	it('throws for an unknown method', () => {
 		expect(() => generate([null], { method: 'NOPE' as Method })).toThrow(/unknown method/);
-	});
-
-	it('requires a cassette for Auto', () => {
-		expect(() => generate([null], { method: 'AUTO' })).toThrow();
 	});
 });

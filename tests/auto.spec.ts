@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import { isHex } from '#lib/color';
+import { generateFromPrior } from '#lib/auto/index';
+import { prior } from '#lib/auto/prior';
+import { paletteStats } from '#lib/palette';
+import { mulberry32 } from '#lib/stats';
+
+const SIZES = [2, 3, 4, 5, 6, 8, 12, 16];
+
+const valid = (palette: (string | null)[]) =>
+	palette.length > 0 && palette.every((colour) => colour !== null && isHex(colour));
+
+describe('generateFromPrior basics', () => {
+	it('produces a valid palette at every supported size', () => {
+		for (const size of SIZES) {
+			const palette = generateFromPrior(new Array(size).fill(null), {
+				random: mulberry32(size)
+			});
+			expect(valid(palette), `size ${size}`).toBe(true);
+			expect(palette).toHaveLength(size);
+			expect(new Set(palette).size).toBe(size);
+		}
+	});
+
+	it('is deterministic for a given seed and input', () => {
+		const input = [null, null, null, null, null];
+		const a = generateFromPrior(input, { random: mulberry32(42) });
+		const b = generateFromPrior(input, { random: mulberry32(42) });
+		expect(a).toEqual(b);
+	});
+
+	it('does not mutate its input', () => {
+		const input = ['#3366cc', null, null, null, null];
+		const copy = [...input];
+		generateFromPrior(input, { random: mulberry32(3) });
+		expect(input).toEqual(copy);
+	});
+
+	it('returns bare lowercase hex without a hash', () => {
+		const palette = generateFromPrior(new Array(5).fill(null), { random: mulberry32(9) });
+		for (const colour of palette) {
+			expect(colour).toMatch(/^[0-9a-f]{6}$/);
+		}
+	});
+});
+
+describe('locks', () => {
+	it('preserves locked colours exactly', () => {
+		const input = ['#3366cc', null, '#ff8800', null, null];
+		const palette = generateFromPrior(input, { random: mulberry32(11) });
+		expect(palette[0]).toBe('3366cc');
+		expect(palette[2]).toBe('ff8800');
+		expect(valid(palette)).toBe(true);
+	});
+
+	it('normalises a "#" prefix on a locked colour', () => {
+		const palette = generateFromPrior(['#3366CC', null, null], { random: mulberry32(13) });
+		expect(palette[0]).toBe('3366cc');
+	});
+
+	it('fills fully around an all-locked palette without changing it', () => {
+		const input = ['#3366cc', '#ff8800', '#22aa55'];
+		const palette = generateFromPrior(input, { random: mulberry32(15) });
+		expect(palette).toEqual(['3366cc', 'ff8800', '22aa55']);
+	});
+
+	it('works with a single locked colour at every size', () => {
+		for (const size of SIZES) {
+			const slots = new Array(size).fill(null);
+			slots[0] = '#c0392b';
+			const palette = generateFromPrior(slots, { random: mulberry32(size * 3) });
+			expect(valid(palette), `size ${size}`).toBe(true);
+			expect(palette[0]).toBe('c0392b');
+		}
+	});
+});
+
+describe('lock mode', () => {
+	const meanFamilies = (lock: string | null, lockMode: 'independent' | 'anchored'): number => {
+		let total = 0;
+		const count = 60;
+		for (let i = 0; i < count; i += 1) {
+			const palette = generateFromPrior([lock, null, null, null, null], {
+				random: mulberry32(500 + i),
+				lockMode
+			});
+			total += paletteStats(palette as string[]).families;
+		}
+		return total / count;
+	};
+
+	it('defaults to independent locks', () => {
+		// Same seed and slot values must give the same palette whether lockMode is
+		// omitted or explicitly set to 'independent'.
+		const explicit = generateFromPrior(['#3366cc', null, null, null, null], {
+			random: mulberry32(77),
+			lockMode: 'independent'
+		});
+		const implicit = generateFromPrior(['#3366cc', null, null, null, null], {
+			random: mulberry32(77)
+		});
+		expect(implicit).toEqual(explicit);
+	});
+
+	it('keeps the palette structure unrelated to the lock', () => {
+		const free = meanFamilies(null, 'independent');
+		const locked = meanFamilies('3366cc', 'independent');
+		// Locks must not collapse the palette onto the locked hue.
+		expect(Math.abs(free - locked)).toBeLessThan(0.4);
+	});
+
+	it('anchored locks pull the palette toward the locked hue', () => {
+		const independent = meanFamilies('3366cc', 'independent');
+		const anchored = meanFamilies('3366cc', 'anchored');
+		expect(anchored).toBeLessThan(independent - 0.3);
+	});
+
+	it('never generates a near-duplicate of a locked colour in either mode', () => {
+		for (const lockMode of ['independent', 'anchored'] as const) {
+			for (let i = 0; i < 20; i += 1) {
+				const palette = generateFromPrior(['#c0392b', null, null, null, null], {
+					random: mulberry32(900 + i),
+					lockMode
+				});
+				expect(new Set(palette).size).toBe(5);
+			}
+		}
+	});
+});
+
+describe('statistical smoke tests', () => {
+	const COUNT = 300;
+	const palettes = Array.from(
+		{ length: COUNT },
+		(_, i) =>
+			generateFromPrior(new Array(5).fill(null), { random: mulberry32(1000 + i) }) as string[]
+	);
+
+	it('never returns a duplicate colour', () => {
+		for (const palette of palettes) {
+			expect(new Set(palette).size).toBe(palette.length);
+		}
+	});
+
+	it('spreads hues across the wheel rather than collapsing to one mode', () => {
+		const hues = palettes.flatMap((palette) => paletteStats(palette).families);
+		// At least a handful of distinct family counts appear.
+		expect(new Set(hues).size).toBeGreaterThan(1);
+	});
+
+	it('produces palettes with a real tonal range on average', () => {
+		const ranges = palettes.map((palette) => paletteStats(palette).lRange);
+		const mean = ranges.reduce((sum, value) => sum + value, 0) / ranges.length;
+		expect(mean).toBeGreaterThan(0.2);
+	});
+
+	it('keeps median separation in a sensible band', () => {
+		const medians = palettes.map((palette) => paletteStats(palette).distances.median);
+		const mean = medians.reduce((sum, value) => sum + value, 0) / medians.length;
+		expect(mean).toBeGreaterThan(10);
+		expect(mean).toBeLessThan(80);
+	});
+});
+
+describe('prior artifact', () => {
+	it('has the expected histogram lengths', () => {
+		expect(prior.hue.familyCount).toHaveLength(6);
+		expect(prior.hue.centerBins).toHaveLength(24);
+		expect(prior.hue.gap2Bins).toHaveLength(24);
+		expect(prior.hue.gap3Bins).toHaveLength(24 * 24);
+		expect(prior.tone.chromaByL).toHaveLength(5);
+		expect(prior.structure.neutralCount).toHaveLength(6);
+		expect(prior.pair.pmi).toHaveLength(25 * 25);
+	});
+
+	it('normalises its distributions', () => {
+		const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+		expect(sum(prior.hue.centerBins)).toBeCloseTo(1, 3);
+		expect(sum(prior.hue.gap2Bins)).toBeCloseTo(1, 3);
+		expect(sum(prior.structure.neutralCount)).toBeCloseTo(1, 3);
+		expect(sum(prior.hue.familyCount)).toBeCloseTo(1, 3);
+	});
+
+	it('has consistent five-colour recipes', () => {
+		expect(prior.structure.recipes5.length).toBeGreaterThan(0);
+		for (const recipe of prior.structure.recipes5) {
+			expect(recipe.w).toBeGreaterThan(0);
+			const total = recipe.neutrals + recipe.counts.reduce((sum, count) => sum + count, 0);
+			expect(total).toBe(5);
+			expect(recipe.counts.length).toBe(recipe.families);
+		}
+	});
+});
