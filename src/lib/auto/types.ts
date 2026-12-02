@@ -23,6 +23,19 @@ export interface LogNormal {
 	sdLog: number;
 }
 
+/**
+ * Log-chroma statistics for one (hue bin, lightness band) cell.
+ *
+ * Chroma does not depend on lightness alone: sRGB simply cannot hold as much
+ * chroma in a red at L 0.6 as it can in an orange, so a single lightness-band
+ * target makes warm hues look washed out while cool hues look saturated. These
+ * cells carry the hue-specific expectation.
+ */
+export interface ChromaCell {
+	meanLog: number;
+	sdLog: number;
+}
+
 /** Chroma behaviour for one lightness band, plus its neutral rate. */
 export interface ChromaBand {
 	/** Inclusive lower bound of the band in Oklch lightness, 0..1. */
@@ -97,6 +110,12 @@ export interface Prior {
 		/** Dirichlet concentration for the gap proportions. */
 		gapConcentration: number;
 		chromaByL: ChromaBand[];
+		/**
+		 * Hue x lightness chroma cells, `HUE_BINS` hue bins by `chromaByL.length`
+		 * bands, flattened bin-major: index = hueBin * bands + bandIndex. Stats are
+		 * shrunk toward the matching `chromaByL` entry so sparse cells stay sane.
+		 */
+		chromaByHueL: ChromaCell[];
 	};
 	/**
 	 * Hue-conditioned lightness: how the corpus places each hue band on the

@@ -185,6 +185,7 @@ describe('prior artifact', () => {
 		expect(prior.hue.gap2Bins).toHaveLength(24);
 		expect(prior.hue.gap3Bins).toHaveLength(24 * 24);
 		expect(prior.tone.chromaByL).toHaveLength(5);
+		expect(prior.tone.chromaByHueL).toHaveLength(24 * prior.tone.chromaByL.length);
 		expect(prior.hueL).toHaveLength(24);
 		expect(prior.structure.neutralCount).toHaveLength(6);
 		expect(prior.pair.pmi).toHaveLength(25 * 25);
@@ -213,6 +214,26 @@ describe('prior artifact', () => {
 		expect(prior.hue.neutralTint.mean).toBeLessThan(0.04);
 		expect(prior.hue.neutralTint.gap).toBeGreaterThan(0);
 		expect(prior.hue.neutralTint.gap).toBeLessThanOrEqual(180);
+	});
+
+	it('expects more chroma from warm hues than cool at equal lightness', () => {
+		// sRGB cannot hold as much chroma in a blue as in an orange at the same
+		// lightness, so a hue-blind chroma target desaturates warm hues into
+		// beige while cool hues look electric. Cell index is hueBin * bands + band.
+		const bands = prior.tone.chromaByL.length;
+		const band = 2; // Oklch lightness 0.4..0.6
+		const meanChroma = (from: number, to: number) => {
+			let total = 0;
+			let n = 0;
+			for (let bin = 0; bin < 24; bin += 1) {
+				const hue = bin * 15 + 7.5;
+				if (hue < from || hue >= to) continue;
+				total += prior.tone.chromaByHueL[bin * bands + band].meanLog;
+				n += 1;
+			}
+			return Math.exp(total / n);
+		};
+		expect(meanChroma(15, 50)).toBeGreaterThan(meanChroma(220, 290) + 0.02);
 	});
 
 	it('normalises its distributions', () => {

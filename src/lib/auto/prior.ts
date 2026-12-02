@@ -80,6 +80,16 @@ export function validatePrior(p: Prior): void {
 	finite(p.tone.gapConcentration, 'tone.gapConcentration');
 	if (!Array.isArray(p.tone.chromaByL)) throw new Error('prior: tone.chromaByL must be an array');
 	if (p.tone.chromaByL.length === 0) throw new Error('prior: tone.chromaByL must not be empty');
+	if (!Array.isArray(p.tone.chromaByHueL))
+		throw new Error('prior: tone.chromaByHueL must be an array');
+	if (p.tone.chromaByHueL.length !== p.tone.chromaByL.length * 24)
+		throw new Error(
+			`prior: tone.chromaByHueL must have length ${p.tone.chromaByL.length * 24}, got ${p.tone.chromaByHueL.length}`
+		);
+	p.tone.chromaByHueL.forEach((cell, index) => {
+		finite(cell?.meanLog, `tone.chromaByHueL[${index}].meanLog`);
+		finite(cell?.sdLog, `tone.chromaByHueL[${index}].sdLog`);
+	});
 	if (!Array.isArray(p.hueL)) throw new Error('prior: hueL must be an array');
 	if (p.hueL.length !== 24)
 		throw new Error(`prior: hueL must have length 24, got ${p.hueL.length}`);

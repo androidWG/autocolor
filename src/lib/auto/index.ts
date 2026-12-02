@@ -70,7 +70,7 @@ function instantiate(
 		const center = family ? family.center : random() * 360;
 		return {
 			l: clamp(targetL + gaussian(random) * 0.02, 0, 1),
-			c: sampleChroma(p, targetL, random),
+			c: sampleChroma(p, targetL, center, random),
 			h: wrapHue(center + gaussian(random) * (width / 3))
 		};
 	});

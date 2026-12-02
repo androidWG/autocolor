@@ -123,9 +123,29 @@ function bandForL(p: Prior, l: number) {
 }
 
 /** Prior mean Oklch chroma for one (lightness, neutral) role; 0 for neutrals. */
-export function targetChroma(p: Prior, l: number, neutral: boolean): number {
+export function targetChroma(p: Prior, l: number, neutral: boolean, hue?: number): number {
 	if (neutral) return 0;
+	const cell = hue === undefined ? undefined : chromaCellFor(p, l, hue);
+	if (cell) return Math.exp(cell.meanLog);
 	return Math.exp(bandForL(p, l).meanLog);
+}
+
+/**
+ * Hue-aware chroma cell for a lightness and hue. Falls back to the plain
+ * lightness band when the prior predates the hue x lightness table.
+ */
+function chromaCellFor(p: Prior, l: number, hue: number) {
+	const bands = p.tone.chromaByL;
+	const cells = p.tone.chromaByHueL;
+	if (!cells || cells.length !== bands.length * HUE_BINS) return undefined;
+	let band = bands.length - 1;
+	for (let i = 0; i < bands.length; i += 1) {
+		if (l >= bands[i].lo && l < bands[i].hi) {
+			band = i;
+			break;
+		}
+	}
+	return cells[hueBinOf(hue) * bands.length + band];
 }
 
 /**
@@ -138,8 +158,9 @@ export function targetChroma(p: Prior, l: number, neutral: boolean): number {
  * quietly turn a planned hue family into a grey, which would erode the palette's
  * structure as the annealing pass runs.
  */
-export function sampleChroma(p: Prior, l: number, random: () => number): number {
-	const band = bandForL(p, l);
+export function sampleChroma(p: Prior, l: number, hue: number, random: () => number): number {
+	const cell = chromaCellFor(p, l, hue);
+	const band = cell ?? bandForL(p, l);
 	const logC = band.meanLog + Math.max(0.08, band.sdLog) * normal01(random);
 	return clamp(Math.exp(logC), 0.055, 0.4);
 }
@@ -267,7 +288,10 @@ export function energyOf(
 			toneN += 1;
 			continue;
 		}
-		const targetC = targetChroma(p, plans[slot].targetL, false);
+		// Target the chroma the corpus holds at this hue and lightness, not a
+		// lightness-only average: warm hues have far more headroom in sRGB than
+		// cool ones, so one target makes reds pale and blues electric.
+		const targetC = targetChroma(p, colour.l, false, colour.h);
 		toneSum +=
 			Math.pow((colour.l - plans[slot].targetL) / 0.12, 2) +
 			Math.pow((colour.c - targetC) / 0.08, 2) +

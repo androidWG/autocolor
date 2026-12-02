@@ -173,7 +173,7 @@ function breakDuplicate(
 	const plans = slotPlans(plan, lockedFlags);
 	const targetL = plans[slot]?.targetL ?? colour.l;
 	const neutral = plans[slot]?.neutral ?? false;
-	const targetC = targetChroma(p, targetL, neutral);
+	const targetC = targetChroma(p, targetL, neutral, colour.h);
 	const spread = 0.03 + tuning.jitter.l;
 
 	for (let attempt = 0; attempt < DEDUPE_ATTEMPTS; attempt += 1) {

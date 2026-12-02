@@ -16,6 +16,7 @@ import {
 	HUE_BIN_WIDTH,
 	PRIOR_NEUTRAL_CHROMA,
 	type ChromaBand,
+	type ChromaCell,
 	type HueLightness,
 	type Prior,
 	type Recipe
@@ -279,6 +280,45 @@ export function trainPrior(rows: string[][]): Prior {
 		});
 	}
 
+	/* ---------------- chroma by hue and lightness ---------------- */
+
+	// chromaByHueL: the same log-chroma statistics, split by hue bin as well as
+	// lightness. A hue-blind target systematically under-saturates warm hues
+	// (whose gamut ceiling is high) and over-saturates cool ones (whose ceiling
+	// is low), which reads as "washed-out reds and electric blues".
+	// Each cell is shrunk toward its lightness band so sparse cells stay sane.
+	const HUE_SHRINK = 10;
+	const bandCells: number[][][] = [];
+	for (let b = 0; b < 5; b += 1) {
+		const perHue: number[][] = [];
+		for (let h = 0; h < HUE_BINS; h += 1) perHue.push([]);
+		const lo = bandEdges[b];
+		const hi = bandEdges[b + 1];
+		for (const row of rows) {
+			for (const hex of row) {
+				const { l, c, h: hue } = oklchOf(hex);
+				const inBand = b === 4 ? l >= lo && l <= hi : l >= lo && l < hi;
+				if (!inBand || c < PRIOR_NEUTRAL_CHROMA) continue;
+				perHue[hueBin(hue)].push(Math.log(c + CHROMA_EPS));
+			}
+		}
+		bandCells.push(perHue);
+	}
+	const chromaByHueL: ChromaCell[] = [];
+	for (let h = 0; h < HUE_BINS; h += 1) {
+		for (let b = 0; b < 5; b += 1) {
+			const values = bandCells[b][h];
+			const band = chromaByL[b];
+			const n = values.length;
+			const blend = n / (n + HUE_SHRINK);
+			const stats = meanSd(values);
+			chromaByHueL.push({
+				meanLog: round(blend * stats.mean + (1 - blend) * band.meanLog),
+				sdLog: round(Math.max(0.05, blend * stats.sd + (1 - blend) * band.sdLog))
+			});
+		}
+	}
+
 	/* ---------------- hue-conditioned lightness ---------------- */
 
 	// hueL: for each hue bin, the lightness and within-palette lightness rank
@@ -420,7 +460,8 @@ export function trainPrior(rows: string[][]): Prior {
 			minRange: round(minRange),
 			gapShape: gapShape.map((value) => round(value)),
 			gapConcentration: round(gapConcentration),
-			chromaByL
+			chromaByL,
+			chromaByHueL
 		},
 		hueL,
 		structure: {
