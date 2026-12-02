@@ -13,7 +13,7 @@
  */
 
 import type { AutoTuning, Prior, RecipePlan } from './types';
-import { HUE_BIN_WIDTH, PRIOR_NEUTRAL_CHROMA } from './types';
+import { HUE_BINS, HUE_BIN_WIDTH, PRIOR_NEUTRAL_CHROMA } from './types';
 import type { Oklch, Random } from '../color';
 import {
 	clamp,
@@ -67,6 +67,15 @@ function sampleGap(hist: readonly number[], random: Random): number {
 function sampleWidth(p: Prior, random: Random, wild: boolean): number {
 	const base = normal(p.hue.arcWidth.mean, p.hue.arcWidth.sd, random);
 	return clamp(wild ? base * 1.5 : base, MIN_ARC, MAX_ARC);
+}
+
+/**
+ * Sample how far apart one family's members should sit, in hue degrees. The
+ * corpus spreads siblings across an arc instead of stacking them on one hue.
+ */
+function sampleSiblingSpread(p: Prior, random: Random): number {
+	const spread = normal(p.hue.siblingSpread.mean, p.hue.siblingSpread.sd, random);
+	return clamp(spread, 10, 90);
 }
 
 /** Sample the k-1 circular gaps that lay out k hue families. */
@@ -238,7 +247,8 @@ function assignLadder(
 	);
 	const freeCount = freeIdx.length;
 	const freeNeutrals = clamp(recipeNeutrals - lockedNeutrals, 0, freeCount);
-	const darkCount = Math.ceil(freeNeutrals / 2);
+	// Place neutrals where the corpus places them: mostly in the light half.
+	const darkCount = Math.round(freeNeutrals * (1 - p.tone.neutralLight));
 	const lightCount = freeNeutrals - darkCount;
 
 	const remaining: number[] = [];
@@ -266,6 +276,46 @@ function assignLadder(
 }
 
 /**
+ * Lay out `k` hue-family centres around the wheel.
+ *
+ * Only the first centre is drawn from the corpus hue histogram; the rest follow
+ * from drawn hue gaps, which flattens the layout and quietly under-samples hues
+ * that are popular but sit between common gaps (orange loses to blue). Draw
+ * several candidate layouts and keep one with probability proportional to how
+ * likely the corpus considers that whole set of hues.
+ */
+function sampleCenters(p: Prior, k: number, random: Random): number[] {
+	if (k <= 0) return [];
+	const density = p.hue.centerBins;
+	const candidates = k === 1 ? 1 : 3;
+	let best: number[] = [];
+	let bestWeight = -Infinity;
+	for (let c = 0; c < candidates; c += 1) {
+		const gaps = sampleGaps(p, k, random);
+		let acc = (weightedIndex(density, random) + random()) * HUE_BIN_WIDTH;
+		const centers = [wrapHue(acc)];
+		for (const gap of gaps) {
+			acc += gap;
+			centers.push(wrapHue(acc));
+		}
+		const weight = centers.reduce((sum, hue) => {
+			const bin = Math.min(HUE_BINS - 1, Math.floor(wrapHue(hue) / HUE_BIN_WIDTH));
+			return sum + Math.log(0.004 + (density[bin] ?? 0));
+		}, 0);
+		// Boltzmann-sample the candidates: the more corpus-plausible layout usually
+		// wins, but not always, so the hue mix does not collapse onto one pattern.
+		const u = Math.max(1e-9, random());
+		const gumbel = -Math.log(-Math.log(u));
+		const score = weight + 0.35 * gumbel;
+		if (score > bestWeight) {
+			bestWeight = score;
+			best = centers;
+		}
+	}
+	return best;
+}
+
+/**
  * Turn a structure recipe (neutral count + per-family counts) into a full plan.
  * Split out so the lock overlay can re-derive a plan from the same recipe.
  */
@@ -282,14 +332,7 @@ export function planFromRecipe(
 	const centers: number[] = [];
 	const widths: number[] = [];
 	if (k > 0) {
-		const gaps = sampleGaps(p, k, random);
-		const startBin = weightedIndex(p.hue.centerBins, random);
-		let acc = (startBin + random()) * HUE_BIN_WIDTH;
-		centers.push(wrapHue(acc));
-		for (const gap of gaps) {
-			acc += gap;
-			centers.push(wrapHue(acc));
-		}
+		centers.push(...sampleCenters(p, k, random));
 		for (let i = 0; i < k; i += 1) widths.push(sampleWidth(p, random, wild));
 	}
 	const families = counts.map((count, index) => ({
@@ -297,7 +340,15 @@ export function planFromRecipe(
 		width: widths[index] ?? 30,
 		count
 	}));
-	return { size, families, neutrals: recipeNeutrals, ladder: slotL, wild, accents: [] };
+	return {
+		size,
+		families,
+		neutrals: recipeNeutrals,
+		ladder: slotL,
+		wild,
+		accents: [],
+		siblingSpread: sampleSiblingSpread(p, random)
+	};
 }
 
 /**
@@ -367,7 +418,11 @@ export function overlayLocksOnPlan(
 }
 
 /** Reproduce the plan's slot roles from the plan and the lock flags. */
-export function slotRoles(plan: RecipePlan, lockedFlags: readonly boolean[]): SlotRole[] {
+export function slotRoles(
+	plan: RecipePlan,
+	lockedFlags: readonly boolean[],
+	lightShare = 0.5
+): SlotRole[] {
 	const size = plan.size;
 	const free: number[] = [];
 	for (let i = 0; i < size; i += 1) if (!lockedFlags[i]) free.push(i);
@@ -380,7 +435,7 @@ export function slotRoles(plan: RecipePlan, lockedFlags: readonly boolean[]): Sl
 		targetL
 	}));
 
-	const darkCount = Math.ceil(plan.neutrals / 2);
+	const darkCount = Math.round(plan.neutrals * (1 - lightShare));
 	const lightCount = plan.neutrals - darkCount;
 	for (let d = 0; d < darkCount && d < order.length; d += 1) roles[order[d]].neutral = true;
 	for (let q = 0; q < lightCount && q < order.length; q += 1) {
@@ -491,14 +546,7 @@ export function sampleRecipeWithPrior(
 	const centers: number[] = [];
 	const widths: number[] = [];
 	if (k > 0) {
-		const gaps = sampleGaps(p, k, random);
-		const startBin = weightedIndex(p.hue.centerBins, random);
-		let acc = (startBin + random()) * HUE_BIN_WIDTH;
-		centers.push(wrapHue(acc));
-		for (const gap of gaps) {
-			acc += gap;
-			centers.push(wrapHue(acc));
-		}
+		centers.push(...sampleCenters(p, k, random));
 		for (let i = 0; i < k; i += 1) widths.push(sampleWidth(p, random, wild));
 	}
 
@@ -539,6 +587,7 @@ export function sampleRecipeWithPrior(
 		width: widths[index] ?? 30,
 		count
 	}));
+	const siblingSpread = sampleSiblingSpread(p, random);
 
 	/* ---------------- wild accent ---------------- */
 	const accents: number[] = [];
@@ -565,12 +614,21 @@ export function sampleRecipeWithPrior(
 		const lockedFlags = new Array<boolean>(size).fill(false);
 		for (let i = 0; i < size; i += 1) if (conditionOn?.slots[i] ?? null) lockedFlags[i] = true;
 		const roles = slotRoles(
-			{ size, families, neutrals: freeNeutrals, ladder: slotL, wild, accents: [] },
-			lockedFlags
+			{ size, families, neutrals: freeNeutrals, ladder: slotL, wild, accents: [], siblingSpread },
+			lockedFlags,
+			p.tone.neutralLight
 		);
 		const slot = roles.find((role) => role.family === accentFamily && !lockedFlags[role.slot]);
 		if (slot) accents.push(slot.slot);
 	}
 
-	return { size, families, neutrals: freeNeutrals, ladder: slotL, wild, accents };
+	return {
+		size,
+		families,
+		neutrals: freeNeutrals,
+		ladder: slotL,
+		wild,
+		accents,
+		siblingSpread
+	};
 }

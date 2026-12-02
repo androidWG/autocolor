@@ -69,6 +69,9 @@ export function validatePrior(p: Prior): void {
 	finite(p.hue.neutralTint?.mean, 'hue.neutralTint.mean');
 	finite(p.hue.neutralTint?.sd, 'hue.neutralTint.sd');
 	finite(p.hue.neutralTint?.gap, 'hue.neutralTint.gap');
+	finite(p.hue.siblingSpread?.mean, 'hue.siblingSpread.mean');
+	finite(p.hue.siblingSpread?.sd, 'hue.siblingSpread.sd');
+	finite(p.tone.neutralLight, 'tone.neutralLight');
 
 	if (!p.tone || typeof p.tone !== 'object') throw new Error('prior: tone must be an object');
 	finite(p.tone.minL?.mean, 'tone.minL.mean');

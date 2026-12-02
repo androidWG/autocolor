@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { isHex } from '#lib/color';
+import { deltaE2000, hexToLab, hexToOklch, isHex } from '#lib/color';
 import { generateFromPrior } from '#lib/auto/index';
 import { prior } from '#lib/auto/prior';
-import { paletteStats } from '#lib/palette';
+import { hueFamilies, paletteStats, NEUTRAL_CHROMA } from '#lib/palette';
 import { mulberry32 } from '#lib/stats';
 
 const SIZES = [2, 3, 4, 5, 6, 8, 12, 16];
@@ -121,8 +121,10 @@ describe('lock mode', () => {
 	it('keeps the palette structure unrelated to the lock', () => {
 		const free = meanFamilies(null, 'independent');
 		const locked = meanFamilies('3366cc', 'independent');
-		// Locks must not collapse the palette onto the locked hue.
-		expect(Math.abs(free - locked)).toBeLessThan(0.4);
+		// An independent lock is an extra, unrelated colour, so it may add a
+		// family. What must not happen is the palette collapsing onto the locked
+		// hue, which would *reduce* the family count relative to a free palette.
+		expect(locked).toBeGreaterThan(free - 0.4);
 	});
 
 	it('anchored locks pull the palette toward the locked hue', () => {
@@ -178,6 +180,63 @@ describe('statistical smoke tests', () => {
 	});
 });
 
+describe('curated structure', () => {
+	const COUNT = 300;
+	const palettes = Array.from(
+		{ length: COUNT },
+		(_, i) =>
+			generateFromPrior(new Array(5).fill(null), { random: mulberry32(2000 + i) }) as string[]
+	);
+	const minPair = (palette: readonly string[]) => {
+		let min = Infinity;
+		for (let i = 0; i < palette.length; i += 1) {
+			for (let j = i + 1; j < palette.length; j += 1) {
+				min = Math.min(min, deltaE2000(hexToLab(palette[i]), hexToLab(palette[j])));
+			}
+		}
+		return min;
+	};
+
+	it('never ships a near-duplicate pair', () => {
+		// The annealer optimises an averaged energy, and hex rounding can move a
+		// colour a fraction of a dE, so allow a small margin under the guard.
+		for (const palette of palettes) {
+			expect(minPair(palette)).toBeGreaterThan(2.8);
+		}
+	});
+
+	it('spreads siblings of one hue across the family arc', () => {
+		// Two colours in the same hue family that also share a lightness read as
+		// one colour repeated. The corpus spreads siblings by hue, so the
+		// generated palette should too.
+		const widths: number[] = [];
+		for (const palette of palettes) {
+			for (const family of hueFamilies(palette)) {
+				if (family.members.length > 1) widths.push(family.width);
+			}
+		}
+		expect(widths.length).toBeGreaterThan(0);
+		const meanWidth = widths.reduce((sum, width) => sum + width, 0) / widths.length;
+		expect(meanWidth).toBeGreaterThan(15);
+	});
+
+	it('places most neutrals in the light half', () => {
+		let light = 0;
+		let dark = 0;
+		for (const palette of palettes) {
+			for (const hex of palette) {
+				const { l, c } = hexToOklch(hex);
+				if (c >= NEUTRAL_CHROMA) continue;
+				if (l >= 0.45) light += 1;
+				else dark += 1;
+			}
+		}
+		// The corpus prefers pale neutrals; the odd neutral should not always be
+		// dumped at the dark end.
+		expect(light).toBeGreaterThan(dark * 2);
+	});
+});
+
 describe('prior artifact', () => {
 	it('has the expected histogram lengths', () => {
 		expect(prior.hue.familyCount).toHaveLength(6);
@@ -214,6 +273,15 @@ describe('prior artifact', () => {
 		expect(prior.hue.neutralTint.mean).toBeLessThan(0.04);
 		expect(prior.hue.neutralTint.gap).toBeGreaterThan(0);
 		expect(prior.hue.neutralTint.gap).toBeLessThanOrEqual(180);
+	});
+
+	it('records how far family siblings spread and where neutrals sit', () => {
+		// Siblings sit apart in hue, and most neutrals are light.
+		expect(prior.hue.siblingSpread.mean).toBeGreaterThan(10);
+		expect(prior.hue.siblingSpread.mean).toBeLessThan(90);
+		expect(prior.hue.siblingSpread.sd).toBeGreaterThan(0);
+		expect(prior.tone.neutralLight).toBeGreaterThan(0.55);
+		expect(prior.tone.neutralLight).toBeLessThanOrEqual(1);
 	});
 
 	it('expects more chroma from warm hues than cool at equal lightness', () => {

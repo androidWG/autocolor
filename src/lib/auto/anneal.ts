@@ -18,7 +18,7 @@
 import type { AutoTuning, Prior, RecipePlan } from './types';
 import type { Oklch, Random } from '../color';
 import { deltaE2000, hexToLab, oklchToHex } from '../color';
-import { clamp, gaussian, wrapHue } from '../stats';
+import { clamp, gaussian, hueDelta, wrapHue } from '../stats';
 import { energyOf, slotPlans, targetChroma, type AutoState } from './energy';
 
 /** Reject any proposal this close (dE) to a locked colour. */
@@ -117,6 +117,12 @@ export function repair(
 		if (stagnant >= stagnantLimit) break;
 	}
 
+	/* ---------------- guarantee a minimum pairwise separation ---------------- */
+	// The annealer minimises an averaged energy, so a single pathological pair
+	// can survive. Two colours this close read as the same colour twice; nudge
+	// the later one off its sibling rather than ship it.
+	resolveNearDuplicates(bestState, plan, lockedFlags, p);
+
 	/* ---------------- convert to hex, breaking duplicates ---------------- */
 	const result: (string | null)[] = new Array<string | null>(size).fill(null);
 	const used = new Set<string>();
@@ -170,8 +176,9 @@ function breakDuplicate(
 	random: Random,
 	used: ReadonlySet<string>
 ): string {
-	const plans = slotPlans(plan, lockedFlags);
+	const plans = slotPlans(plan, lockedFlags, p);
 	const targetL = plans[slot]?.targetL ?? colour.l;
+	const targetHue = plans[slot]?.targetHue ?? colour.h;
 	const neutral = plans[slot]?.neutral ?? false;
 	const targetC = targetChroma(p, targetL, neutral, colour.h);
 	const spread = 0.03 + tuning.jitter.l;
@@ -180,7 +187,7 @@ function breakDuplicate(
 		const jittered: Oklch = {
 			l: clamp(targetL + gaussian(random) * spread, 0, 1),
 			c: clamp(targetC + gaussian(random) * (tuning.jitter.c + 0.02), 0, 0.4),
-			h: wrapHue(colour.h + gaussian(random) * 12)
+			h: wrapHue(targetHue + gaussian(random) * 12)
 		};
 		const hex = oklchToHex(jittered);
 		if (!used.has(hex)) return hex;
@@ -195,8 +202,88 @@ function breakDuplicate(
 	return initial;
 }
 
-/** In-place Fisher-Yates using the supplied deterministic source. */
-function shuffle(values: string[], random: Random): void {
+/** Smallest CIEDE2000 gap two free colours may keep in the finished palette. */
+const MIN_PAIR_DE = 3;
+
+/**
+ * Nudge apart any free pair that finished below `MIN_PAIR_DE`.
+ *
+ * The move is split between hue and lightness so it stays small: a hue step
+ * away from the sibling plus a lightness step. The hue stays within the slot's
+ * own family arc, so the repair never invents a colour the plan did not ask
+ * for.
+ */
+function resolveNearDuplicates(
+	state: AutoState,
+	plan: RecipePlan,
+	lockedFlags: readonly boolean[],
+	p: Prior
+): void {
+	const size = state.length;
+	const plans = slotPlans(plan, lockedFlags, p);
+	for (let pass = 0; pass < 12; pass += 1) {
+		let worstI = -1;
+		let worstJ = -1;
+		let worst = Infinity;
+		for (let i = 0; i < size; i += 1) {
+			const a = state[i];
+			if (!a) continue;
+			// Compare the colours that will actually ship: gamut mapping can pull
+			// two distinct Oklch values onto near-identical hex near black/white.
+			const labA = hexToLab(oklchToHex(a));
+			for (let j = i + 1; j < size; j += 1) {
+				const b = state[j];
+				if (!b) continue;
+				const dE = deltaE2000(labA, hexToLab(oklchToHex(b)));
+				if (dE < worst) {
+					worst = dE;
+					worstI = i;
+					worstJ = j;
+				}
+			}
+		}
+		if (worstI < 0 || worst >= MIN_PAIR_DE) return;
+
+		const a = state[worstI];
+		const b = state[worstJ];
+		if (!a || !b) return;
+		const slotPlan = plans[worstJ];
+
+		// Push the sibling away from the colour it collided with, on both axes.
+		const hueDirection = Math.sign(hueDelta(a.h, b.h)) || 1;
+		const hueStep = Math.min(30, 5 + (MIN_PAIR_DE - worst) * 5);
+		const cappedHue = slotPlan ? clampHueToPlan(b.h + hueDirection * hueStep, slotPlan) : b.h;
+		b.h = wrapHue(cappedHue);
+
+		// Near black or white the gamut collapses: a hue or chroma step barely
+		// changes the colour, so separation has to come from lightness. There,
+		// step back toward mid-lightness instead of further into the corner.
+		const atLightEdge = b.l > 0.9;
+		const atDarkEdge = b.l < 0.12;
+		const lightDirection = atLightEdge ? -1 : atDarkEdge ? 1 : b.l >= a.l ? 1 : -1;
+		const lightStep = Math.min(0.1, 0.02 + (MIN_PAIR_DE - worst) * 0.03);
+		b.l = clamp(b.l + lightDirection * lightStep, 0.04, 0.96);
+
+		// A near-grey has almost no hue to move; give it a little chroma back so
+		// the hue step actually registers, without crossing the neutral line.
+		if (b.c < 0.05) b.c = clamp(b.c + 0.008, 0.02, 0.05);
+	}
+}
+
+/** Clamp a hue to the slot's family arc, allowing a little overshoot. */
+function clampHueToPlan(
+	hue: number,
+	slotPlan: { targetHue: number; hueTolerance: number }
+): number {
+	const limit = Math.max(18, slotPlan.hueTolerance * 2);
+	const delta = hueDelta(slotPlan.targetHue, hue);
+	return (((slotPlan.targetHue + clamp(delta, -limit, limit)) % 360) + 360) % 360;
+}
+
+/** In-place Fisher-Yates using the supplied deterministic source. */ function shuffle(
+	values: string[],
+	random: Random
+): void {
 	for (let i = values.length - 1; i > 0; i -= 1) {
 		const j = Math.floor(random() * (i + 1));
 		[values[i], values[j]] = [values[j], values[i]];

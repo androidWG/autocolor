@@ -66,12 +66,12 @@ function instantiate(
 			};
 		}
 		const family = plan.families[slotPlan.family];
-		const width = family ? Math.max(family.width, 8) : 30;
 		const center = family ? family.center : random() * 360;
+		const hue = family ? slotPlan.targetHue : center;
 		return {
 			l: clamp(targetL + gaussian(random) * 0.02, 0, 1),
-			c: sampleChroma(p, targetL, center, random),
-			h: wrapHue(center + gaussian(random) * (width / 3))
+			c: sampleChroma(p, targetL, hue, random),
+			h: wrapHue(hue + gaussian(random) * (slotPlan.hueTolerance / 3))
 		};
 	});
 }

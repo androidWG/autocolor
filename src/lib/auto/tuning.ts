@@ -11,7 +11,7 @@ export const DEFAULT_AUTO_TUNING: AutoTuning = {
 	wTone: 1,
 	wPair: 0.35,
 	wSep: 1.4,
-	minSeparation: 6,
+	minSeparation: 8,
 	targetSeparation: 32,
 	maxSeparation: 70,
 	jitter: { l: 0.05, c: 0.03, h: 8 },

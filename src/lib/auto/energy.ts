@@ -41,6 +41,17 @@ export interface SlotPlan {
 	family: number;
 	neutral: boolean;
 	targetL: number;
+	/**
+	 * Hue this slot should aim for. A family's members are spread across its arc
+	 * instead of all pulling to the centre, which is what keeps two shades of one
+	 * hue from collapsing into a near-duplicate.
+	 */
+	targetHue: number;
+	/**
+	 * Allowed hue deviation from `targetHue`, in degrees. Derived from the
+	 * spacing between family siblings so members stay distinguishable.
+	 */
+	hueTolerance: number;
 }
 
 /**
@@ -62,7 +73,10 @@ export function slotPlans(
 	free.sort((a, b) => plan.ladder[a] - plan.ladder[b] || a - b);
 
 	const neutral = new Set<number>();
-	const darkCount = Math.ceil(plan.neutrals / 2);
+	// Mirror the corpus's preference for light neutrals, so the odd neutral is not
+	// always dumped at the dark end.
+	const lightShare = p?.tone.neutralLight ?? 0.5;
+	const darkCount = Math.round(plan.neutrals * (1 - lightShare));
 	const lightCount = plan.neutrals - darkCount;
 	for (let d = 0; d < darkCount && d < free.length; d += 1) neutral.add(free[d]);
 	for (let q = 0; q < lightCount && q < free.length; q += 1) neutral.add(free[free.length - 1 - q]);
@@ -101,9 +115,51 @@ export function slotPlans(
 		cp += 1;
 	}
 
+	// Spread each family's members across its arc. `chromatic` is ladder-sorted,
+	// so a family's slots come out in ascending lightness order; assign hue
+	// offsets in that same order and the siblings end up distinct on both axes.
+	const members = new Map<number, number[]>();
+	for (const slot of chromatic) {
+		const family = familyOf.get(slot) ?? -1;
+		if (family < 0) continue;
+		const list = members.get(family);
+		if (list) list.push(slot);
+		else members.set(family, [slot]);
+	}
+	const hueTarget = new Map<number, { targetHue: number; hueTolerance: number }>();
+	for (const [family, slots] of members) {
+		const descriptor = plan.families[family];
+		const center = descriptor?.center ?? 0;
+		const spread = Math.max(0, plan.siblingSpread);
+		const n = slots.length;
+		for (let k = 0; k < n; k += 1) {
+			if (n === 1) {
+				hueTarget.set(slots[k], {
+					targetHue: center,
+					hueTolerance: Math.max(9, Math.max(descriptor?.width ?? 0, 1))
+				});
+				continue;
+			}
+			const offset = (k / (n - 1) - 0.5) * spread;
+			const spacing = spread / (n - 1);
+			hueTarget.set(slots[k], {
+				targetHue: (((center + offset) % 360) + 360) % 360,
+				hueTolerance: Math.max(5, spacing * 0.6)
+			});
+		}
+	}
+
 	return plan.ladder.map((targetL, slot) => {
 		const family = familyOf.get(slot) ?? -1;
-		return { targetL, neutral: family < 0, family };
+		const hue = hueTarget.get(slot);
+		const center = family >= 0 ? (plan.families[family]?.center ?? 0) : 0;
+		return {
+			targetL,
+			neutral: family < 0,
+			family,
+			targetHue: hue?.targetHue ?? center,
+			hueTolerance: hue?.hueTolerance ?? 30
+		};
 	});
 }
 
@@ -249,8 +305,7 @@ export function energyOf(
 	for (let slot = 0; slot < size; slot += 1) {
 		const colour = colours[slot];
 		if (!colour || plans[slot].family < 0) continue;
-		const width = Math.max(plan.families[plans[slot].family].width, 1);
-		const scaled = hueDelta(colour.h, plan.families[plans[slot].family].center) / width;
+		const scaled = hueDelta(colour.h, plans[slot].targetHue) / plans[slot].hueTolerance;
 		hueSum += scaled * scaled;
 		hueN += 1;
 	}
@@ -318,18 +373,28 @@ export function energyOf(
 	}
 
 	/* separation */
+	// Score each colour by its *nearest* sibling rather than averaging over every
+	// pair. Averaging dilutes one clashing pair by the nine comfortable ones
+	// around it, so a palette can carry a near-duplicate and barely notice.
 	const targets = separationTargets(size, tuning);
-	let sepSum = 0;
-	let sepN = 0;
+	const nearest = new Array<number>(size).fill(Infinity);
 	for (let i = 0; i < size; i += 1) {
 		const pointI = points[i];
 		if (!pointI) continue;
 		for (let j = i + 1; j < size; j += 1) {
 			const pointJ = points[j];
 			if (!pointJ) continue;
-			sepSum += separationPenalty(deltaE2000(pointI.lab, pointJ.lab), targets);
-			sepN += 1;
+			const dE = deltaE2000(pointI.lab, pointJ.lab);
+			if (dE < nearest[i]) nearest[i] = dE;
+			if (dE < nearest[j]) nearest[j] = dE;
 		}
+	}
+	let sepSum = 0;
+	let sepN = 0;
+	for (let i = 0; i < size; i += 1) {
+		if (!points[i] || !Number.isFinite(nearest[i])) continue;
+		sepSum += separationPenalty(nearest[i], targets);
+		sepN += 1;
 	}
 
 	const energy =

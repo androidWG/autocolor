@@ -95,6 +95,12 @@ export interface Prior {
 		/** Oklch chroma below which a colour counts as neutral. */
 		neutralChroma: number;
 		/**
+		 * How far apart the members of one hue family sit, in degrees. The corpus
+		 * spreads siblings across an arc rather than clustering them on the centre;
+		 * collapsing them makes two colours read as near-duplicates.
+		 */
+		siblingSpread: { mean: number; sd: number };
+		/**
 		 * How the corpus tints its neutrals: the typical chroma of a neutral and
 		 * the mean hue distance from it to the palette's dominant family.
 		 */
@@ -110,6 +116,12 @@ export interface Prior {
 		/** Dirichlet concentration for the gap proportions. */
 		gapConcentration: number;
 		chromaByL: ChromaBand[];
+		/**
+		 * Share of neutrals that sit in the light half of the tonal ladder. The
+		 * corpus strongly prefers light neutrals, so forcing the odd neutral to
+		 * the dark end over-produces dark greys.
+		 */
+		neutralLight: number;
 		/**
 		 * Hue x lightness chroma cells, `HUE_BINS` hue bins by `chromaByL.length`
 		 * bands, flattened bin-major: index = hueBin * bands + bandIndex. Stats are
@@ -155,6 +167,11 @@ export interface RecipePlan {
 	wild: boolean;
 	/** Slot indices that should be treated as the far-out accent(s). */
 	accents: number[];
+	/**
+	 * Total hue degrees a multi-member family should span, sampled from the
+	 * prior so siblings read as a family rather than one repeated colour.
+	 */
+	siblingSpread: number;
 }
 
 export interface AutoTuning {

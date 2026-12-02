@@ -280,6 +280,39 @@ export function trainPrior(rows: string[][]): Prior {
 		});
 	}
 
+	/* ---------------- family sibling spread ---------------- */
+
+	// How far apart the members of one hue family sit. Measured on the same
+	// clustering the generator uses, so it is directly comparable.
+	const siblingWidths: number[] = [];
+	for (const row of rows) {
+		for (const family of hueFamilies(row)) {
+			if (family.members.length >= 2) siblingWidths.push(family.width);
+		}
+	}
+	const siblingStats = meanSd(siblingWidths);
+	const siblingSpread = {
+		mean: round(siblingWidths.length ? siblingStats.mean : 24),
+		sd: round(siblingWidths.length > 1 ? siblingStats.sd : 10)
+	};
+
+	/* ---------------- neutral placement ---------------- */
+
+	// The corpus puts most neutrals in the light half (pale backgrounds, off
+	// whites), so a rule that sends the odd neutral to the dark end over-produces
+	// dark greys.
+	let neutralTotal = 0;
+	let neutralLightCount = 0;
+	for (const row of rows) {
+		for (const hex of row) {
+			const { l, c } = oklchOf(hex);
+			if (c >= PRIOR_NEUTRAL_CHROMA) continue;
+			neutralTotal += 1;
+			if (l >= 0.45) neutralLightCount += 1;
+		}
+	}
+	const neutralLight = round(neutralTotal ? neutralLightCount / neutralTotal : 0.5);
+
 	/* ---------------- chroma by hue and lightness ---------------- */
 
 	// chromaByHueL: the same log-chroma statistics, split by hue bin as well as
@@ -452,7 +485,8 @@ export function trainPrior(rows: string[][]): Prior {
 			arcWidth: { mean: round(arcWidth.mean), sd: round(arcWidth.sd) },
 			tailRate: round(tailRate),
 			neutralChroma: round(PRIOR_NEUTRAL_CHROMA),
-			neutralTint
+			neutralTint,
+			siblingSpread
 		},
 		tone: {
 			minL: { mean: round(minL.mean), sd: round(minL.sd) },
@@ -461,7 +495,8 @@ export function trainPrior(rows: string[][]): Prior {
 			gapShape: gapShape.map((value) => round(value)),
 			gapConcentration: round(gapConcentration),
 			chromaByL,
-			chromaByHueL
+			chromaByHueL,
+			neutralLight
 		},
 		hueL,
 		structure: {
