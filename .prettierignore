@@ -16,3 +16,8 @@ bun.lockb
 
 # Dev-only evaluation output
 /evaluation/
+
+# Throwaway palette-curation tooling
+/curation/
+/scripts/curate.ts
+/scripts/analyze-curation.ts
