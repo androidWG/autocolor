@@ -1,0 +1,365 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import ContrastIcon from '@lucide/svelte/icons/contrast';
+	import CopyIcon from '@lucide/svelte/icons/copy';
+	import GlassesIcon from '@lucide/svelte/icons/glasses';
+	import LockIcon from '@lucide/svelte/icons/lock';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import { m } from '#lib/paraglide/messages.js';
+	import { METHODS } from '#lib/generator';
+	import type { Method } from '#lib/generator';
+	import { methodLabel } from '#lib/methods';
+	import { SWATCH_NOTCH_WIDTH } from '#lib/notch';
+	import { loadPersistedState, updatePersistedTheme, type TweakDraft } from '#lib/state';
+	import {
+		currentThemePreference,
+		setThemePreference,
+		type AppTheme,
+		type ThemePreference
+	} from '#lib/theme';
+	import Navigation from '#lib/components/Navigation.svelte';
+	import SwatchSurface from '#lib/components/SwatchSurface.svelte';
+	import Button from '#lib/components/kit/Button.svelte';
+	import ColorCode from '#lib/components/kit/ColorCode.svelte';
+	import ColorName from '#lib/components/kit/ColorName.svelte';
+	import Dialog from '#lib/components/kit/Dialog.svelte';
+	import GlassPanel from '#lib/components/kit/GlassPanel.svelte';
+	import IconButton from '#lib/components/kit/IconButton.svelte';
+	import SelectMenu from '#lib/components/kit/SelectMenu.svelte';
+	import Slider from '#lib/components/kit/Slider.svelte';
+	import Stat from '#lib/components/kit/Stat.svelte';
+	import SurfaceProvider from '#lib/components/kit/SurfaceProvider.svelte';
+	import SwatchOverlay from '#lib/components/kit/SwatchOverlay.svelte';
+	import Tag from '#lib/components/kit/Tag.svelte';
+
+	const THEMES: readonly AppTheme[] = ['light', 'dark'];
+	const DARK_SWATCH = { hex: '2274a5', name: m.kit_swatch_dark_name };
+	const LIGHT_SWATCH = { hex: 'e7eb90', name: m.kit_swatch_light_name };
+
+	let themePreference = $state<ThemePreference>('system');
+	let methodGlass = $state('AUTO');
+	let methodTransparent = $state('AUTO');
+	let dialogLightOpen = $state(false);
+	let dialogDarkOpen = $state(false);
+	let notchOpen = $state(false);
+	let sliderValues = $state<TweakDraft>({
+		hue: 0,
+		saturation: -21,
+		brightness: 44,
+		temperature: 0
+	});
+
+	let methodOptions = $derived(
+		METHODS.map((option) => ({
+			value: option,
+			label: methodLabel(option)
+		}))
+	);
+
+	let swatches = $derived([
+		{ hex: DARK_SWATCH.hex, name: DARK_SWATCH.name() },
+		{ hex: LIGHT_SWATCH.hex, name: LIGHT_SWATCH.name() }
+	]);
+
+	let themeButtons = $derived<{ value: ThemePreference; label: string }[]>([
+		{ value: 'system', label: m.kit_theme_system() },
+		{ value: 'light', label: m.kit_theme_light() },
+		{ value: 'dark', label: m.kit_theme_dark() }
+	]);
+
+	onMount(() => {
+		themePreference = loadPersistedState().state?.theme ?? currentThemePreference();
+	});
+
+	function chooseTheme(preference: ThemePreference) {
+		themePreference = preference;
+		setThemePreference(preference, document.documentElement);
+		updatePersistedTheme(preference);
+	}
+
+	function openDialog(theme: AppTheme) {
+		if (theme === 'light') dialogLightOpen = true;
+		else dialogDarkOpen = true;
+	}
+</script>
+
+<svelte:head>
+	<title>{m.kit_title()}</title>
+</svelte:head>
+
+{#snippet primitiveShowcase(theme: AppTheme)}
+	<section class="flex flex-col gap-4">
+		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
+			{m.kit_section_controls()}
+		</h3>
+		<div class="flex flex-wrap items-center gap-2">
+			<Button>{m.kit_button_filled()}</Button>
+			<Button variant="clear">{m.kit_button_clear()}</Button>
+			<Button tone="danger">{m.kit_button_danger()}</Button>
+			{#if theme === 'dark'}
+				<Button variant="clear" tone="danger">{m.kit_button_danger_clear()}</Button>
+			{/if}
+			<Button disabled>{m.kit_button_disabled()}</Button>
+		</div>
+		<div class="flex flex-wrap items-center gap-2">
+			<IconButton icon={CopyIcon} label={m.kit_icon_copy()} />
+			<IconButton icon={ContrastIcon} label={m.kit_icon_contrast()} variant="glass" />
+			<IconButton icon={LockIcon} label={m.kit_icon_locked()} pressed />
+			<IconButton icon={GlassesIcon} label={m.kit_icon_colorblind()} size="sm" />
+			<IconButton icon={CopyIcon} label={m.kit_icon_copy()} variant="glass" size="sm" />
+			<IconButton icon={SettingsIcon} label={m.kit_icon_settings()} disabled />
+		</div>
+		<div class="flex flex-wrap items-start gap-6">
+			<Slider
+				label={m.kit_slider_hue()}
+				value={sliderValues.hue}
+				min={0}
+				max={360}
+				track="hue"
+				onValueChange={(next: number) => {
+					sliderValues.hue = next;
+				}}
+			/>
+			<Slider
+				label={m.kit_slider_saturation()}
+				value={sliderValues.saturation}
+				min={-100}
+				max={100}
+				track="saturation"
+				onValueChange={(next: number) => {
+					sliderValues.saturation = next;
+				}}
+			/>
+			<Slider
+				label={m.kit_slider_brightness()}
+				value={sliderValues.brightness}
+				min={-100}
+				max={100}
+				track="brightness"
+				onValueChange={(next: number) => {
+					sliderValues.brightness = next;
+				}}
+			/>
+			<Slider
+				label={m.kit_slider_temperature()}
+				value={sliderValues.temperature}
+				min={-100}
+				max={100}
+				track="temperature"
+				onValueChange={(next: number) => {
+					sliderValues.temperature = next;
+				}}
+			/>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-4">
+		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
+			{m.kit_section_overlay()}
+		</h3>
+		<p class="max-w-xl text-xs leading-5 text-app-ink-muted">{m.kit_overlay_note()}</p>
+		<div class="grid gap-4 lg:grid-cols-2">
+			{#each swatches as swatch (swatch.hex)}
+				<SwatchSurface
+					hex={swatch.hex}
+					{notchOpen}
+					notchWidth={SWATCH_NOTCH_WIDTH.medium}
+					class="h-56 w-full"
+				>
+					<SwatchOverlay hex={swatch.hex} class="flex h-full flex-col justify-between p-4">
+						<div class="flex items-center gap-2">
+							<IconButton
+								icon={CopyIcon}
+								label={m.kit_icon_copy()}
+								variant="glass"
+								size="sm"
+								tooltipSide="bottom"
+							/>
+							<IconButton
+								icon={ContrastIcon}
+								label={m.kit_icon_contrast()}
+								size="sm"
+								tooltipSide="bottom"
+							/>
+						</div>
+						<div class="flex flex-wrap items-center gap-2">
+							<ColorCode hex={swatch.hex} />
+							<ColorCode hex={swatch.hex} variant="transparent" />
+							<ColorName name={swatch.name} />
+						</div>
+					</SwatchOverlay>
+				</SwatchSurface>
+			{/each}
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-4">
+		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
+			{m.kit_section_menu()}
+		</h3>
+		<div class="flex flex-wrap items-start gap-4">
+			<SelectMenu
+				value={methodGlass}
+				options={methodOptions}
+				onValueChange={(next: string) => {
+					methodGlass = next;
+				}}
+				triggerLabel={m.kit_menu_trigger()}
+			/>
+			<SelectMenu
+				variant="transparent"
+				value={methodTransparent}
+				options={methodOptions}
+				onValueChange={(next: string) => {
+					methodTransparent = next;
+				}}
+				triggerLabel={m.kit_menu_trigger()}
+			/>
+			<SelectMenu
+				value={methodGlass}
+				options={methodOptions}
+				onValueChange={() => {}}
+				triggerLabel={m.kit_menu_trigger()}
+				disabled
+			/>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-4">
+		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
+			{m.kit_section_feedback()}
+		</h3>
+		<GlassPanel class="flex flex-wrap items-center gap-4 rounded-option-list p-4">
+			<Tag tone="pass">{m.kit_tag_pass()}</Tag>
+			<Tag tone="fail">{m.kit_tag_fail()}</Tag>
+			<Tag tone="neutral">{m.kit_tag_neutral()}</Tag>
+			<Stat label={m.kit_stat_label()} value={m.kit_stat_value()} />
+			<Stat
+				variant="icon"
+				icon={ContrastIcon}
+				label={m.kit_icon_contrast()}
+				value={m.kit_stat_value()}
+			/>
+			<ColorCode hex="2274a5" />
+			<ColorCode hex="2274a5" variant="transparent" />
+		</GlassPanel>
+		<div class="flex flex-wrap items-center gap-2">
+			<Button onclick={() => openDialog(theme)}>{m.kit_dialog_open()}</Button>
+		</div>
+	</section>
+{/snippet}
+
+<main class="min-h-dvh bg-app-bg px-6 py-8 text-app-ink">
+	<div class="mx-auto flex w-full max-w-[1320px] flex-col gap-8">
+		<header class="flex flex-col gap-4 border-b border-app-line pb-6">
+			<div class="flex flex-col gap-1">
+				<h1 class="font-display text-2xl font-bold tracking-tight">{m.kit_title()}</h1>
+				<p class="max-w-2xl text-sm leading-6 text-app-ink-muted">{m.kit_subtitle()}</p>
+			</div>
+			<div class="flex flex-wrap items-center gap-2">
+				<span class="mr-1 text-xs font-medium text-app-ink-muted">{m.kit_theme_label()}</span>
+				{#each themeButtons as option (option.value)}
+					<Button
+						variant={themePreference === option.value ? 'filled' : 'clear'}
+						onclick={() => chooseTheme(option.value)}
+					>
+						{option.label}
+					</Button>
+				{/each}
+				<span class="mx-1 h-5 w-px bg-app-line" aria-hidden="true"></span>
+				<Button variant={notchOpen ? 'filled' : 'clear'} onclick={() => (notchOpen = !notchOpen)}>
+					{m.kit_notch_toggle()}
+				</Button>
+			</div>
+		</header>
+
+		<section class="flex flex-col gap-4">
+			<h2 class="font-display text-lg font-bold">{m.kit_section_navigation()}</h2>
+			<div class="flex flex-col gap-6 rounded-[24px] border border-app-line bg-app-bg">
+				{#each THEMES as theme (theme)}
+					<div class="flex flex-col gap-2">
+						<h3
+							class="px-4 pt-4 font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase"
+						>
+							{theme === 'light' ? m.kit_light_panel() : m.kit_dark_panel()}
+						</h3>
+						<div class="overflow-hidden rounded-[18px] border border-app-line">
+							<SurfaceProvider {theme} class="bg-app-bg text-app-ink">
+								<Navigation
+									mode="default"
+									method="COMPLEMENTARY"
+									onMethodChange={(next: Method) => {
+										methodGlass = next;
+									}}
+									onColorblind={() => {}}
+									onTweak={() => {}}
+									onSettings={() => {}}
+								/>
+							</SurfaceProvider>
+							<SurfaceProvider {theme} class="bg-app-bg text-app-ink">
+								<Navigation
+									mode="colorblind"
+									colorblindType="protanopia"
+									onColorblindTypeChange={() => {}}
+									onBack={() => {}}
+									onSettings={() => {}}
+								/>
+							</SurfaceProvider>
+							<SurfaceProvider {theme} class="bg-app-bg text-app-ink">
+								<Navigation mode="contrast" onBack={() => {}} onSettings={() => {}} />
+							</SurfaceProvider>
+							<SurfaceProvider {theme} class="bg-app-bg text-app-ink">
+								<Navigation
+									mode="tweak"
+									tweakDraft={sliderValues}
+									onTweakDraftChange={(draft: TweakDraft) => {
+										sliderValues = draft;
+									}}
+									onTweakConfirm={() => {}}
+									onBack={() => {}}
+									onSettings={() => {}}
+								/>
+							</SurfaceProvider>
+						</div>
+					</div>
+				{/each}
+			</div>
+		</section>
+
+		<div class="grid gap-6 xl:grid-cols-2">
+			{#each THEMES as theme (theme)}
+				<SurfaceProvider
+					{theme}
+					class="flex flex-col gap-8 rounded-[32px] border border-app-line bg-app-bg p-6 text-app-ink"
+				>
+					<h2 class="font-display text-lg font-bold">
+						{theme === 'light' ? m.kit_light_panel() : m.kit_dark_panel()}
+					</h2>
+					{@render primitiveShowcase(theme)}
+				</SurfaceProvider>
+			{/each}
+		</div>
+	</div>
+</main>
+
+<SurfaceProvider theme="light">
+	<Dialog
+		bind:open={dialogLightOpen}
+		title={m.kit_dialog_title()}
+		description={m.kit_dialog_description()}
+		cancelLabel={m.kit_dialog_close()}
+		confirmLabel={m.kit_dialog_confirm()}
+		confirmTone="danger"
+	/>
+</SurfaceProvider>
+
+<SurfaceProvider theme="dark">
+	<Dialog
+		bind:open={dialogDarkOpen}
+		title={m.kit_dialog_title()}
+		description={m.kit_dialog_description()}
+		cancelLabel={m.kit_dialog_close()}
+		confirmLabel={m.kit_dialog_confirm()}
+		confirmTone="danger"
+	/>
+</SurfaceProvider>
