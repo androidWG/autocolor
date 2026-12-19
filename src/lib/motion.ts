@@ -1,0 +1,43 @@
+/** Shared motion configuration from the Figma Animation page. */
+export interface SpringPreset {
+	stiffness: number;
+	damping: number;
+	precision: number;
+}
+
+export const MOTION_EASE = {
+	swift: 'cubic-bezier(0.514, -0.002, 0.251, 1)',
+	settle: 'cubic-bezier(0, 0, 0.58, 1)'
+} as const;
+
+export const MOTION_DURATION = {
+	fast: 150,
+	controls: 500,
+	card: 550,
+	fade: 400,
+	addBubble: 600,
+	tag: 900
+} as const;
+
+export const SPRING_PRESETS = {
+	notch: { stiffness: 0.26, damping: 0.86, precision: 0.001 },
+	controls: { stiffness: 0.24, damping: 0.82, precision: 0.001 },
+	card: { stiffness: 0.22, damping: 0.78, precision: 0.001 },
+	bubble: { stiffness: 0.3, damping: 0.7, precision: 0.001 }
+} satisfies Record<string, SpringPreset>;
+
+export type SpringPresetName = keyof typeof SPRING_PRESETS;
+
+export function springOptions(name: SpringPresetName = 'notch'): SpringPreset {
+	return SPRING_PRESETS[name];
+}
+
+/** Reduced motion collapses transitions to an instant state change. */
+export function effectiveDuration(durationMs: number, reducedMotion: boolean): number {
+	return reducedMotion ? 0 : durationMs;
+}
+
+export function prefersReducedMotion(): boolean {
+	if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+	return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
