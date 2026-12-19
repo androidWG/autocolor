@@ -11,6 +11,10 @@ autocolor is a client-only palette generator built with SvelteKit. A palette has
 
 Users can lock individual swatches, add a Lab-midpoint colour between two swatches, remove a swatch, drag to reorder, edit a colour in HSV/hex, copy a hex value, and export the palette as `palette.txt`. State lives in `localStorage` under `autocolor.state.v1`.
 
+## Redesign roadmap
+
+`REDESIGN_ROADMAP.md` is the source of truth for redesign work. Always read it before redesign work, work one requested step at a time, and update it after every step with status, decisions, and verification. The roadmap covers the Figma visual system, design tokens, component kit, state migration, and feature phases; current AGENTS visual-language notes remain valid only where the roadmap has not replaced them yet.
+
 ## Stack and constraints
 
 - SvelteKit 3, Svelte 5 runes, TypeScript in strict mode.
