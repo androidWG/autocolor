@@ -1,0 +1,26 @@
+<script lang="ts">
+	import { setContext, untrack } from 'svelte';
+	import type { Snippet } from 'svelte';
+	import { overlayToneFor } from '#lib/overlay';
+	import { SURFACE_CONTEXT_KEY, getSurfaceContext, type SurfaceContextState } from '#lib/surface';
+
+	type Props = {
+		hex: string;
+		class?: string;
+		children?: Snippet;
+	};
+
+	let { hex, class: className = '', children }: Props = $props();
+	let tone = $derived(overlayToneFor(hex));
+
+	const parent = untrack(() => ({ ...getSurfaceContext() }));
+	const surface = $state<SurfaceContextState>(untrack(() => ({ ...parent, overlayTone: tone })));
+	$effect(() => {
+		surface.overlayTone = tone;
+	});
+	setContext(SURFACE_CONTEXT_KEY, surface);
+</script>
+
+<div data-overlay-tone={tone} class={['text-scheme-ink', className].filter(Boolean).join(' ')}>
+	{@render children?.()}
+</div>

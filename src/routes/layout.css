@@ -1,34 +1,441 @@
 @import 'tailwindcss';
 
-@theme {
-	--font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+/* Material variables resolve per element; never leak into nested components. */
+@property --material-fill {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-ink {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-shine {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-stroke-base {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-stroke-width {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-shadow {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-blur {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-blend {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-fill-hover {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-shadow-hover {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-ink-hover {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-blur-hover {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-shine-hover {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-stroke-base-hover {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-fill-disabled {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-shadow-disabled {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-ink-disabled {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-disabled-opacity {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-blur-disabled {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-shine-disabled {
+	syntax: '*';
+	inherits: false;
+}
+@property --material-stroke-base-disabled {
+	syntax: '*';
+	inherits: false;
+}
 
-	--color-bg: #ffffff;
-	--color-panel: #ffffff;
-	--color-panel-raised: #fbfbfc;
-	--color-hover: #f2f2f5;
-	--color-line: #e6e6ea;
-	--color-line-strong: #d6d6dc;
-	--color-ink: #17171b;
-	--color-muted: #71717d;
-	--color-accent: #4b53f3;
-	--color-accent-soft: #eceeff;
-	--color-danger: #c22f2f;
-	--color-tool: #2a2a33;
+/*
+ * Raw design values live in :root. Theme and overlay-tone blocks only switch
+ * the active scheme aliases; components consume those aliases through the
+ * shared material utility so every glass recipe stays centralized here.
+ */
+:root {
+	/* Resolved material paints. */
+	--glass-bg: #ffffff59;
+	--glass-bg-darker: #ffffff99;
+	--glass-bg-light: #ffffff26;
+	--glass-dark-bg: #00000040;
+	--glass-dark-bg-dark: #00000066;
+	--glass-dark-bg-darker: #000000a6;
+	--glass-stroke-light: #ffffff33;
+	--glass-danger: #c6362f;
+	--glass-danger-light: #c6362fbf;
+	--ink-light: #f5f5f5;
+	--ink-dark: #191919;
+	--ink-disabled-light: #ffffff80;
+	--ink-disabled-dark: #19191980;
 
+	/* Conic shine strokes: bright rim at the top (50% after from 180deg). */
+	--shine-light: conic-gradient(
+		from 180deg,
+		#ffffff00 0%,
+		#ffffff1b 13%,
+		#ffffff52 25%,
+		#ffffffa3 38%,
+		#ffffffcc 50%,
+		#ffffffa3 63%,
+		#ffffff52 75%,
+		#ffffff1b 88%,
+		#ffffff00 100%
+	);
+	--shine-dark: conic-gradient(
+		from 180deg,
+		#ffffff00 0%,
+		#ffffff0e 13%,
+		#ffffff29 25%,
+		#ffffff52 38%,
+		#ffffff66 50%,
+		#ffffff52 63%,
+		#ffffff29 75%,
+		#ffffff0e 88%,
+		#ffffff00 100%
+	);
+	--shine-dark-strong: conic-gradient(
+		from 180deg,
+		#ffffff00 0%,
+		#ffffff10 13%,
+		#ffffff31 25%,
+		#ffffff62 38%,
+		#ffffff7a 50%,
+		#ffffff62 63%,
+		#ffffff31 75%,
+		#ffffff10 88%,
+		#ffffff00 100%
+	);
+
+	/* Slider track gradients. */
+	--track-hue: linear-gradient(
+		90deg,
+		#f36158 0%,
+		#f3bf4a 14%,
+		#cbd84e 29%,
+		#50c990 43%,
+		#56bfe6 57%,
+		#696be2 71%,
+		#ca69db 86%,
+		#f36158 100%
+	);
+	--track-saturation: linear-gradient(90deg, #ffffff 0%, #f36158 100%);
+	--track-brightness: linear-gradient(90deg, #000000 0%, #ffffff 100%);
+	--track-temperature: linear-gradient(90deg, #4d72cf 0%, #f7f4f0 50%, #eca24e 100%);
+
+	/* Material blur values. */
+	--material-blur-strong: 16px;
+	--material-blur-menu: 50px;
+	--material-blur-trigger: 4px;
+	--material-blur-thumb: 8px;
+
+	/* Elevation / effect styles. */
+	--elevation-light:
+		0 0.25px 2.21px #0000000a, 0 0.6px 5.32px #0000000e, 0 1.13px 10.02px #00000012,
+		0 2.01px 17.87px #00000015, 0 3.76px 33.42px #0000001a, 0 9px 80px #00000024;
+	--elevation-medium:
+		0 1px 2.21px #00000009, 0 2.39px 5.32px #0000000c, 0 4.51px 10.02px #0000000f,
+		0 8.04px 17.87px #00000012, 0 15.04px 33.42px #00000016, 0 36px 80px #0000001f;
+	--elevation-strong:
+		0 1.8px 2.21px #00000009, 0 4.32px 5.32px #0000000c, 0 8.14px 10.02px #0000000f,
+		0 14.52px 17.87px #00000012, 0 27.16px 33.42px #00000016, 0 65px 80px #0000001f;
+	--elevation-menu:
+		0 2.77px 2.21px #00000005, 0 12.52px 10.02px #00000009, 0 22.34px 17.87px #0000000b,
+		0 41.78px 33.42px #0000000d, 0 100px 80px #00000012, 0 6.65px 5.32px #00000007;
+	--elevation-tag:
+		-0.11px 0.19px 5.44px -0.54px #0000001c, -0.3px 0.51px 14.72px -1.47px #00000017,
+		-0.5px 0.87px 24.98px -2.5px #00000013, -0.71px 1.23px 35.23px -3.53px #0000000b,
+		-0.9px 1.55px 44.51px -4.46px #00000004, -1.01px 1.74px 49.95px -5px #00000000;
+
+	/* Motion tokens. */
+	--motion-duration-fast: 150ms;
+	--motion-ease-out: cubic-bezier(0, 0, 0.58, 1);
+	--motion-ease-swift: cubic-bezier(0.514, -0.002, 0.251, 1);
+	--motion-ease-settle: cubic-bezier(0, 0, 0.58, 1);
+}
+
+/* ---------------- Light app theme ---------------- */
+:root,
+[data-theme='light'] {
+	color-scheme: light;
+
+	--app-bg: #ffffff;
+	--app-panel: #ffffff;
+	--app-panel-raised: #f5f5f3;
+	--app-hover: #f0f0ed;
+	--app-line: #e6e6e2;
+	--app-line-strong: #d4d4ce;
+	--app-ink: #191919;
+	--app-muted: #6b6b66;
+	--app-brand: #302e29;
+	--app-brand-muted: #302e29a6;
+	--app-accent: #4b53f3;
+	--app-accent-soft: #eceeff;
+	--app-danger: #c22f2f;
+	--app-success: #1a7f37;
+	--app-tool: #2a2a33;
+
+	--scheme-ink: #191919;
+	--scheme-ink-muted: rgba(25, 25, 25, 0.5);
+	--scheme-ink-disabled: #19191980;
+	--scheme-fill: var(--glass-bg);
+	--scheme-fill-light: var(--glass-bg-light);
+	--scheme-fill-strong: var(--glass-bg-darker);
+	--scheme-fill-darker: var(--glass-bg-darker);
+	--scheme-transparent-hover-fill: var(--glass-bg-light);
+	--scheme-trigger-hover-fill: var(--glass-bg-darker);
+	--scheme-trigger-stroke-base: #0000001a;
+	--scheme-trigger-hover-base: #00000033;
+	--scheme-transparent-trigger-hover-base: #ffffff1a;
+	--scheme-shine: var(--shine-light);
+	--scheme-shine-strong: var(--shine-light);
+	--scheme-shine-base: #ffffff1a;
+	--scheme-menu-fill: var(--glass-bg-darker);
+	--scheme-menu-transparent-fill: var(--glass-bg);
+	--scheme-menu-shine: var(--shine-light);
+	--scheme-menu-stroke-base: #00000033;
+	--scheme-thumb-fill: var(--glass-bg-darker);
+	--scheme-thumb-fill-hover: #ffffffcc;
+	--scheme-code-stroke-base: #ffffff33;
+	--scheme-code-dark-stroke-base: #00000033;
+}
+
+/* ---------------- Dark app theme ---------------- */
+[data-theme='dark'] {
+	color-scheme: dark;
+
+	--app-bg: #151515;
+	--app-panel: #1f1f1f;
+	--app-panel-raised: #262626;
+	--app-hover: #2a2a2a;
+	--app-line: #333333;
+	--app-line-strong: #454545;
+	--app-ink: #f5f5f5;
+	--app-muted: #a3a3a3;
+	--app-brand: #ffffff;
+	--app-brand-muted: #f3ede0a6;
+	--app-accent: #7b82ff;
+	--app-accent-soft: #26294a;
+	--app-danger: #ff8a8a;
+	--app-success: #4ade80;
+	--app-tool: #f5f5f5;
+
+	--scheme-ink: #f5f5f5;
+	--scheme-ink-muted: rgba(245, 245, 245, 0.5);
+	--scheme-ink-disabled: #ffffff80;
+	--scheme-fill: var(--glass-dark-bg);
+	--scheme-fill-light: var(--glass-dark-bg-dark);
+	--scheme-fill-strong: var(--glass-dark-bg-dark);
+	--scheme-fill-darker: var(--glass-dark-bg-darker);
+	--scheme-transparent-hover-fill: var(--glass-dark-bg);
+	--scheme-trigger-hover-fill: var(--glass-dark-bg-dark);
+	--scheme-trigger-stroke-base: #0000001a;
+	--scheme-trigger-hover-base: #0000001a;
+	--scheme-transparent-trigger-hover-base: #0000001a;
+	--scheme-shine: var(--shine-dark);
+	--scheme-shine-strong: var(--shine-dark-strong);
+	--scheme-shine-base: #0000001a;
+	--scheme-menu-fill: var(--glass-dark-bg-dark);
+	--scheme-menu-transparent-fill: var(--glass-dark-bg-dark);
+	--scheme-menu-shine: var(--shine-dark-strong);
+	--scheme-menu-stroke-base: #0000001a;
+	--scheme-thumb-fill: var(--glass-dark-bg-dark);
+	--scheme-thumb-fill-hover: #00000080;
+	--scheme-code-stroke-base: #00000033;
+	--scheme-code-dark-stroke-base: #00000033;
+}
+
+/* ---------------- Swatch overlay tones ---------------- */
+/* "dark" tone = dark ink / light materials; "light" tone = light ink / dark materials. */
+[data-overlay-tone='dark'] {
+	--scheme-ink: #191919;
+	--scheme-ink-muted: rgba(25, 25, 25, 0.5);
+	--scheme-ink-disabled: #19191980;
+	--scheme-fill: var(--glass-bg);
+	--scheme-fill-light: var(--glass-bg-light);
+	--scheme-fill-strong: var(--glass-bg-darker);
+	--scheme-fill-darker: var(--glass-bg-darker);
+	--scheme-transparent-hover-fill: var(--glass-bg-light);
+	--scheme-trigger-hover-fill: var(--glass-bg-darker);
+	--scheme-trigger-stroke-base: #0000001a;
+	--scheme-trigger-hover-base: #00000033;
+	--scheme-transparent-trigger-hover-base: #ffffff1a;
+	--scheme-shine: var(--shine-light);
+	--scheme-shine-strong: var(--shine-light);
+	--scheme-shine-base: #ffffff1a;
+	--scheme-menu-fill: var(--glass-bg-darker);
+	--scheme-menu-transparent-fill: var(--glass-bg);
+	--scheme-menu-shine: var(--shine-light);
+	--scheme-menu-stroke-base: #00000033;
+	--scheme-thumb-fill: var(--glass-bg-darker);
+	--scheme-thumb-fill-hover: #ffffffcc;
+	--scheme-code-stroke-base: #ffffff33;
+	--scheme-code-dark-stroke-base: #00000033;
+}
+
+[data-overlay-tone='light'] {
+	--scheme-ink: #f5f5f5;
+	--scheme-ink-muted: rgba(245, 245, 245, 0.5);
+	--scheme-ink-disabled: #ffffff80;
+	--scheme-fill: var(--glass-dark-bg);
+	--scheme-fill-light: var(--glass-dark-bg-dark);
+	--scheme-fill-strong: var(--glass-dark-bg-dark);
+	--scheme-fill-darker: var(--glass-dark-bg-darker);
+	--scheme-transparent-hover-fill: var(--glass-dark-bg);
+	--scheme-trigger-hover-fill: var(--glass-dark-bg-dark);
+	--scheme-trigger-stroke-base: #0000001a;
+	--scheme-trigger-hover-base: #0000001a;
+	--scheme-transparent-trigger-hover-base: #0000001a;
+	--scheme-shine: var(--shine-dark);
+	--scheme-shine-strong: var(--shine-dark-strong);
+	--scheme-shine-base: #0000001a;
+	--scheme-menu-fill: var(--glass-dark-bg-dark);
+	--scheme-menu-transparent-fill: var(--glass-dark-bg-dark);
+	--scheme-menu-shine: var(--shine-dark-strong);
+	--scheme-menu-stroke-base: #0000001a;
+	--scheme-thumb-fill: var(--glass-dark-bg-dark);
+	--scheme-thumb-fill-hover: #00000080;
+	--scheme-code-stroke-base: #00000033;
+	--scheme-code-dark-stroke-base: #00000033;
+}
+
+@theme inline {
+	--font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-display: 'Space Grotesk', 'DM Sans', system-ui, sans-serif;
+	--font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+	/* Existing token names stay available while the old UI is replaced. */
+	--color-bg: var(--app-bg);
+	--color-panel: var(--app-panel);
+	--color-panel-raised: var(--app-panel-raised);
+	--color-hover: var(--app-hover);
+	--color-line: var(--app-line);
+	--color-line-strong: var(--app-line-strong);
+	--color-ink: var(--app-ink);
+	--color-muted: var(--app-muted);
+	--color-accent: var(--app-accent);
+	--color-accent-soft: var(--app-accent-soft);
+	--color-danger: var(--app-danger);
+	--color-tool: var(--app-tool);
+
+	/* Semantic redesign app-theme aliases. */
+	--color-app-bg: var(--app-bg);
+	--color-app-surface: var(--app-panel);
+	--color-app-surface-raised: var(--app-panel-raised);
+	--color-app-hover: var(--app-hover);
+	--color-app-line: var(--app-line);
+	--color-app-line-strong: var(--app-line-strong);
+	--color-app-ink: var(--app-ink);
+	--color-app-ink-muted: var(--app-muted);
+	--color-app-brand: var(--app-brand);
+	--color-app-brand-muted: var(--app-brand-muted);
+	--color-app-danger: var(--app-danger);
+	--color-app-success: var(--app-success);
+	--color-app-accent: var(--app-accent);
+
+	/* Raw material paint tokens. */
+	--color-glass-bg: var(--glass-bg);
+	--color-glass-bg-darker: var(--glass-bg-darker);
+	--color-glass-bg-light: var(--glass-bg-light);
+	--color-glass-dark-bg: var(--glass-dark-bg);
+	--color-glass-dark-bg-dark: var(--glass-dark-bg-dark);
+	--color-glass-dark-bg-darker: var(--glass-dark-bg-darker);
+	--color-glass-stroke-light: var(--glass-stroke-light);
+	--color-glass-danger: var(--glass-danger);
+	--color-glass-danger-light: var(--glass-danger-light);
+	--color-ink-light: var(--ink-light);
+	--color-ink-dark: var(--ink-dark);
+
+	/* Active scheme context (app theme normally, overlay tone over swatches). */
+	--color-scheme-ink: var(--scheme-ink);
+	--color-scheme-ink-muted: var(--scheme-ink-muted);
+	--color-context-ink: var(--scheme-ink);
+	--color-context-ink-muted: var(--scheme-ink-muted);
+
+	--color-scrim: rgba(0, 0, 0, 0.35);
+
+	/* Named elevation / effect tokens. */
 	--shadow-sm: 0 1px 2px rgba(16, 16, 24, 0.06);
 	--shadow-md: 0 10px 30px rgba(16, 16, 24, 0.14);
 	--shadow-lg: 0 24px 60px rgba(16, 16, 24, 0.2);
+	--shadow-track: inset 0 0 3px #00000059, inset 0 2px 4px #00000026;
+	--shadow-light: var(--elevation-light);
+	--shadow-medium: var(--elevation-medium);
+	--shadow-strong: var(--elevation-strong);
+	--shadow-menu: var(--elevation-menu);
+	--shadow-tag: var(--elevation-tag);
+	--shadow-glass-light: var(--elevation-light);
+	--shadow-glass-medium: var(--elevation-medium);
+	--shadow-glass-strong: var(--elevation-strong);
+
+	--blur-glass: var(--material-blur-strong);
+	--blur-menu: var(--material-blur-menu);
+	--blur-trigger: var(--material-blur-trigger);
+	--blur-thumb: var(--material-blur-thumb);
 
 	--radius-panel: 10px;
 	--radius-menu: 12px;
 	--radius-editor: 14px;
+	--radius-control: 24px;
+	--radius-swatch: 24px;
+	--radius-swatch-hover: 18px;
+	--radius-option-list: 26px;
+	--radius-trigger: 46px;
+	--radius-color-code: 12px;
+	--radius-tooltip: 8px;
+	--radius-dialog: 24px;
+	--radius-tag: 24px;
+
+	--ease-swift: var(--motion-ease-swift);
+	--ease-settle: var(--motion-ease-settle);
 }
 
 @layer base {
 	html,
 	body {
 		height: 100%;
+	}
+
+	html {
+		background-color: var(--app-bg);
 	}
 
 	body {
@@ -41,10 +448,133 @@
 	}
 }
 
+/*
+ * Shared material recipe. Components set semantic component materials through
+ * CSS custom properties in src/lib/ui.ts. Rest material is always defined;
+ * hover/open/highlighted and disabled states fall back to the rest values
+ * unless overridden.
+ */
+@utility material {
+	/* Resolve all material inputs on the element itself before composing states.
+	 * Tailwind emits `--material-*: initial` in its universal reset, so nested
+	 * fallback chains on var(--material-*) break; these private properties are
+	 * not emitted there and are declared non-inheriting above. */
+	--_material-fill: var(--material-fill, transparent);
+	--_material-fill-hover: var(--material-fill-hover, var(--_material-fill));
+	--_material-fill-disabled: var(--material-fill-disabled, var(--_material-fill));
+	--_material-ink: var(--material-ink, var(--scheme-ink));
+	--_material-ink-hover: var(--material-ink-hover, var(--_material-ink));
+	--_material-ink-disabled: var(--material-ink-disabled, var(--_material-ink));
+	--_material-shadow: var(--material-shadow, none);
+	--_material-shadow-hover: var(--material-shadow-hover, var(--_material-shadow));
+	--_material-shadow-disabled: var(--material-shadow-disabled, var(--_material-shadow));
+	--_material-shine: var(--material-shine, none);
+	--_material-shine-hover: var(--material-shine-hover, none);
+	--_material-shine-disabled: var(--material-shine-disabled, var(--_material-shine));
+	--_material-stroke-base: var(--material-stroke-base, transparent);
+	--_material-stroke-base-hover: var(--material-stroke-base-hover, var(--_material-stroke-base));
+	--_material-stroke-base-disabled: var(
+		--material-stroke-base-disabled,
+		var(--_material-stroke-base)
+	);
+	--_material-blur: var(--material-blur, 0px);
+	--_material-blur-hover: var(--material-blur-hover, var(--_material-blur));
+	--_material-blur-disabled: var(--material-blur-disabled, var(--_material-blur));
+
+	position: relative;
+	background-color: var(--_material-fill);
+	color: var(--_material-ink);
+	box-shadow: var(--_material-shadow);
+	-webkit-backdrop-filter: var(--material-backdrop, blur(var(--_material-blur)));
+	backdrop-filter: var(--material-backdrop, blur(var(--_material-blur)));
+	transition:
+		background-color var(--motion-duration-fast) var(--motion-ease-out),
+		box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+		color var(--motion-duration-fast) var(--motion-ease-out),
+		opacity var(--motion-duration-fast) var(--motion-ease-out),
+		-webkit-backdrop-filter var(--motion-duration-fast) var(--motion-ease-out),
+		backdrop-filter var(--motion-duration-fast) var(--motion-ease-out);
+
+	&::before,
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		border-radius: inherit;
+		padding: var(--material-stroke-width, 1px);
+		mix-blend-mode: var(--material-blend, overlay);
+		pointer-events: none;
+		-webkit-mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		-webkit-mask-composite: xor;
+		mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		mask-composite: exclude;
+		transition:
+			background-color var(--motion-duration-fast) var(--motion-ease-out),
+			opacity var(--motion-duration-fast) var(--motion-ease-out);
+	}
+
+	&::before {
+		background-image: var(--_material-shine);
+		background-color: var(--_material-stroke-base);
+	}
+
+	/* Hover-only shine fades in over the resting shine when a recipe defines one. */
+	&::after {
+		background-image: var(--_material-shine-hover);
+		background-color: transparent;
+		opacity: 0;
+	}
+
+	&:not(:disabled):not([aria-disabled='true']):not([data-disabled]):is(:hover, [data-highlighted]),
+	&[data-state='open'] {
+		background-color: var(--_material-fill-hover);
+		box-shadow: var(--_material-shadow-hover);
+		color: var(--_material-ink-hover);
+		-webkit-backdrop-filter: var(--material-backdrop, blur(var(--_material-blur-hover)));
+		backdrop-filter: var(--material-backdrop, blur(var(--_material-blur-hover)));
+
+		&::before {
+			background-color: var(--_material-stroke-base-hover);
+		}
+
+		&::after {
+			opacity: 1;
+		}
+	}
+
+	&:disabled,
+	&[aria-disabled='true'],
+	&[data-disabled] {
+		background-color: var(--_material-fill-disabled);
+		box-shadow: var(--_material-shadow-disabled);
+		color: var(--_material-ink-disabled);
+		opacity: var(--material-disabled-opacity, 1);
+		cursor: not-allowed;
+		-webkit-backdrop-filter: var(--material-backdrop, blur(var(--_material-blur-disabled)));
+		backdrop-filter: var(--material-backdrop, blur(var(--_material-blur-disabled)));
+
+		&::before {
+			background-image: var(--_material-shine-disabled);
+			background-color: var(--_material-stroke-base-disabled);
+		}
+
+		&::after {
+			opacity: 0;
+		}
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
 	*::after {
 		transition: none !important;
+		animation: none !important;
+		scroll-behavior: auto !important;
 	}
 }
