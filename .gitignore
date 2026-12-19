@@ -35,3 +35,6 @@ project.inlang/cache/
 /curation/
 /scripts/curate.ts
 /scripts/analyze-curation.ts
+
+# Local redesign roadmap (keep untracked)
+/REDESIGN_ROADMAP.md
