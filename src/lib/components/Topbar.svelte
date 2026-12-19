@@ -3,7 +3,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { METHODS } from '#lib/generator';
 	import type { Method } from '#lib/generator';
-	import { methodHint, methodLabel } from '#lib/methods';
+	import { methodLabel } from '#lib/methods';
 	import { primaryButtonClass } from '#lib/ui';
 
 	let {
@@ -27,7 +27,7 @@
 	<div class="flex min-w-0 flex-wrap items-center gap-2 max-[720px]:flex-[1_1_100%]">
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger
-				class="group grid min-w-[208px] grid-cols-[1fr_auto] grid-rows-[auto_auto] items-center gap-x-3 rounded-panel border border-line-strong bg-panel px-3 py-1.5 text-left text-ink shadow-sm transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[720px]:min-w-0 max-[720px]:flex-[1_1_auto]"
+				class="group grid min-w-[208px] grid-cols-[1fr_auto] grid-rows-[auto_auto] items-center gap-x-3 rounded-panel border border-line-strong bg-panel px-3 py-1.5 text-left text-ink shadow-sm transition-colors duration-150 ease-out hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[720px]:min-w-0 max-[720px]:flex-[1_1_auto]"
 			>
 				<span class="col-start-1 row-start-1 text-[10px] tracking-[0.08em] text-muted uppercase">
 					{m.method_caption()}
@@ -36,7 +36,7 @@
 					{methodLabel(method)}
 				</span>
 				<span
-					class="col-start-2 row-span-2 size-2 -translate-y-0.5 rotate-45 border-r-[1.5px] border-b-[1.5px] border-muted transition-transform duration-150 group-data-[state=open]:rotate-[225deg]"
+					class="col-start-2 row-span-2 size-2 -translate-y-0.5 rotate-45 border-r-[1.5px] border-b-[1.5px] border-muted transition-transform duration-150 ease-out group-data-[state=open]:rotate-[225deg]"
 				></span>
 			</DropdownMenu.Trigger>
 
@@ -53,8 +53,7 @@
 						{#each METHODS as option (option)}
 							<DropdownMenu.RadioItem
 								value={option}
-								title={methodHint(option)}
-								class="flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-ink outline-none select-none data-[highlighted]:bg-hover data-[state=checked]:bg-accent-soft data-[state=checked]:font-semibold data-[state=checked]:text-accent"
+								class="flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-ink transition-colors duration-150 ease-out outline-none select-none data-[highlighted]:bg-hover data-[state=checked]:bg-accent-soft data-[state=checked]:font-semibold data-[state=checked]:text-accent"
 							>
 								{#snippet children({ checked })}
 									<span>{methodLabel(option)}</span>

@@ -2,17 +2,28 @@
 	import { onMount } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { DEFAULT_PALETTE } from '#lib/auto/defaults';
-	import { formatHex, isHex, mixHex, normaliseHex, randomHex } from '#lib/color';
-	import { generate, METHODS } from '#lib/generator';
+	import { formatHex, mixHex, normaliseHex, randomHex } from '#lib/color';
+	import { generate } from '#lib/generator';
 	import type { Method } from '#lib/generator';
 	import { methodLabel } from '#lib/methods';
+	import { navigationModeFor } from '#lib/navigation';
+	import {
+		DEFAULT_TWEAK_DRAFT,
+		loadPersistedState,
+		MAX_SLOTS,
+		MIN_SLOTS,
+		savePersistedState,
+		type ColorblindType,
+		type PersistedState,
+		type SwatchView,
+		type TweakDraft
+	} from '#lib/state';
+	import { setThemePreference } from '#lib/theme';
+	import type { ThemePreference } from '#lib/theme';
+	import Navigation from '#lib/components/Navigation.svelte';
 	import Bottombar from '#lib/components/Bottombar.svelte';
 	import Swatch from '#lib/components/Swatch.svelte';
-	import Topbar from '#lib/components/Topbar.svelte';
 
-	const STORAGE_KEY = 'autocolor.state.v1';
-	const MIN_SLOTS = 2;
-	const MAX_SLOTS = 16;
 	const DEFAULT_SLOTS = 5;
 
 	const initialColours = Array.from(
@@ -23,60 +34,49 @@
 	let colours = $state<string[]>(initialColours);
 	let locked = $state<boolean[]>(initialColours.map(() => false));
 	let method = $state<Method>('AUTO');
+	let themePreference = $state<ThemePreference>('system');
+	let activeView = $state<SwatchView>('default');
+	let colorblindType = $state<ColorblindType>('protanopia');
+	let tweakActive = $state(false);
+	let tweakDraft = $state<TweakDraft>({ ...DEFAULT_TWEAK_DRAFT });
 	let dragging = $state(false);
 	let version = $state(0);
 	let status = $state('');
 	let error = $state(false);
 	let ready = $state(false);
 	let statusTimer: ReturnType<typeof setTimeout> | null = null;
+	let navigationMode = $derived(navigationModeFor(activeView, tweakActive));
 
 	$effect(() => {
 		if (!ready) return;
-		const snapshot = {
+		const snapshot: PersistedState = {
+			version: 2,
 			colours: [...colours],
 			locked: [...locked],
 			method,
-			methodRandomised: false
+			theme: themePreference,
+			activeView,
+			colorblindType,
+			tweakActive,
+			tweakDraft: { ...tweakDraft }
 		};
-		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-		} catch {
-			/* storage is best-effort */
-		}
+		savePersistedState(snapshot, localStorage);
 	});
 
 	function restore(): boolean {
-		try {
-			const raw = localStorage.getItem(STORAGE_KEY);
-			if (!raw) return false;
-			const saved = JSON.parse(raw) as {
-				colours?: unknown;
-				locked?: unknown;
-				method?: unknown;
-			};
-			if (!Array.isArray(saved.colours) || saved.colours.length < MIN_SLOTS) return false;
-			if (!saved.colours.every((value) => typeof value === 'string' && isHex(value))) {
-				return false;
-			}
-			const savedColours = (saved.colours as string[])
-				.map((value) => normaliseHex(value))
-				.slice(0, MAX_SLOTS);
-			const savedLocked =
-				Array.isArray(saved.locked) && saved.locked.length === savedColours.length
-					? (saved.locked as unknown[]).map((value) => Boolean(value))
-					: savedColours.map(() => false);
-			colours = savedColours;
-			locked = savedLocked;
-			if (
-				typeof saved.method === 'string' &&
-				(METHODS as readonly string[]).includes(saved.method)
-			) {
-				method = saved.method as Method;
-			}
-			return true;
-		} catch {
-			return false;
-		}
+		const loaded = loadPersistedState(localStorage);
+		if (!loaded.state) return false;
+		const saved = loaded.state;
+		colours = [...saved.colours];
+		locked = [...saved.locked];
+		method = saved.method;
+		themePreference = saved.theme;
+		activeView = saved.activeView;
+		colorblindType = saved.colorblindType;
+		tweakActive = saved.tweakActive;
+		tweakDraft = { ...saved.tweakDraft };
+		setThemePreference(saved.theme, document.documentElement);
+		return true;
 	}
 
 	function showStatus(message: string, isError = false) {
@@ -123,6 +123,24 @@
 	function setMethod(value: Method) {
 		method = value;
 		regenerate();
+	}
+
+	function openColorblind() {
+		activeView = 'split';
+		tweakActive = false;
+	}
+
+	function openTweak() {
+		tweakActive = true;
+	}
+
+	function backToDefault() {
+		activeView = 'default';
+		tweakActive = false;
+	}
+
+	function confirmTweak() {
+		tweakActive = false;
 	}
 
 	function toggleLock(index: number) {
@@ -271,11 +289,27 @@
 </script>
 
 <div class="flex h-dvh flex-col overflow-hidden bg-bg">
-	<Topbar {method} onMethodChange={setMethod} onGenerate={regenerate} />
+	<Navigation
+		mode={navigationMode}
+		{method}
+		{colorblindType}
+		{tweakDraft}
+		onMethodChange={setMethod}
+		onColorblindTypeChange={(value: ColorblindType) => {
+			colorblindType = value;
+		}}
+		onTweakDraftChange={(draft: TweakDraft) => {
+			tweakDraft = draft;
+		}}
+		onColorblind={openColorblind}
+		onTweak={openTweak}
+		onBack={backToDefault}
+		onTweakConfirm={confirmTweak}
+	/>
 
 	<main
 		id="palette"
-		class="flex min-h-0 flex-1 gap-0.5 bg-bg max-[720px]:flex-col"
+		class="flex min-h-0 flex-1 gap-0.5 bg-bg"
 		style="--slots: {colours.length}"
 		role="list"
 	>

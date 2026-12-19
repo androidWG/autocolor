@@ -3,6 +3,8 @@
 	import { Tooltip } from 'bits-ui';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { loadPersistedState } from '#lib/state';
+	import { initAppTheme } from '#lib/theme';
 	import './layout.css';
 	import type { LayoutProps } from './$types';
 
@@ -10,6 +12,8 @@
 
 	onMount(() => {
 		document.documentElement.lang = getLocale();
+		const stored = loadPersistedState().state;
+		return initAppTheme(stored?.theme ?? 'system');
 	});
 </script>
 

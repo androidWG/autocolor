@@ -123,10 +123,9 @@
 		class="relative z-[2] flex max-w-full flex-col items-center gap-1 max-[720px]:absolute max-[720px]:top-1/2 max-[720px]:left-4 max-[720px]:max-w-[calc(100%-240px)] max-[720px]:-translate-y-1/2 max-[720px]:items-start"
 	>
 		<button
-			class="appearance-none rounded-lg border-0 bg-transparent px-[calc(30px/var(--slots,5))] py-1 text-[length:clamp(9px,calc(150px/var(--slots,5)),21px)] leading-tight font-bold tracking-[0.01em] whitespace-nowrap uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current max-[720px]:text-[length:clamp(13px,4.6vw,19px)] {dark
+			class="appearance-none rounded-lg border-0 bg-transparent px-[calc(30px/var(--slots,5))] py-1 text-[length:clamp(9px,calc(150px/var(--slots,5)),21px)] leading-tight font-bold tracking-[0.01em] whitespace-nowrap uppercase transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current max-[720px]:text-[length:clamp(13px,4.6vw,19px)] {dark
 				? 'hover:bg-white/55'
 				: 'hover:bg-ink/8'}"
-			title={m.copy_hex({ hex: hexLabel })}
 			aria-label={m.copy_hex({ hex: hexLabel })}
 			onclick={() => onCopyHex(hexLabel)}
 		>
@@ -208,9 +207,8 @@
 
 	{#if index < total - 1}
 		<button
-			class="absolute top-1/2 right-0 z-[4] grid size-[clamp(30px,calc(29px+5.5cqw),46px)] translate-x-1/2 -translate-y-1/2 scale-[0.7] place-items-center rounded-full border-2 border-white/90 bg-white/35 text-white opacity-0 shadow-sm backdrop-blur-[2px] transition-[opacity,transform,background-color] duration-150 group-hover/swatch:scale-100 group-hover/swatch:opacity-100 hover:bg-white/75 hover:text-ink focus-visible:scale-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white max-[720px]:hidden"
+			class="absolute top-1/2 right-0 z-[4] grid size-[clamp(30px,calc(29px+5.5cqw),46px)] translate-x-1/2 -translate-y-1/2 scale-[0.7] place-items-center rounded-full border-2 border-white/90 bg-white/35 text-white opacity-0 shadow-sm backdrop-blur-[2px] transition-[opacity,transform,background-color,color] duration-150 ease-out group-hover/swatch:scale-100 group-hover/swatch:opacity-100 hover:bg-white/75 hover:text-ink focus-visible:scale-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white max-[720px]:hidden"
 			aria-label={m.tool_add()}
-			title={m.tool_add()}
 			onclick={onAdd}
 		>
 			<Icon name="add" class="size-[52%]" />
