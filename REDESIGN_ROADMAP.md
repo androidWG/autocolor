@@ -169,6 +169,10 @@ Do not clone all 149 Figma components one-for-one, and do not mirror Figma's var
 - No new animation framework required; Svelte motion/reactivity + SVG path geometry + CSS transforms/opacity suffice.
 - Existing AGENTS visual-language bullet (“white surfaces, near-black ink, blue accent”) is stale once the redesign lands; update it in Phase 1.
 - **Desktop only for now:** no mobile/tablet layout in this redesign pass (Figma has desktop 1448×1024 frames only). Mobile is explicitly deferred until the user requests it later.
+- **Regression guardrails (learned 2026-12-19, Step 1.1a cleanup):**
+  - Semantic recipe classes in `materials.css` must live in `@layer components`; unlayered CSS beats Tailwind utilities (e.g. `.material-dialog`'s `@apply material` `position: relative` overrode `fixed`, so only the dialog overlay blur showed).
+  - Never overwrite a bits-ui-owned attribute: `RadioItem` owns `data-state` (checked/unchecked) and the shared `material` hover/open rule matches `[data-state='open']`; OptionRow uses `data-open` for open/closed motion (bits-ui keeps `data-state` and `data-checked` is derived from state).
+  - Structural refactors (recipes → CSS, motion constants → `data-state`/`data-open`, file moves) must render identically to the pre-refactor commit and match Figma. Diff against the previous commit and inspect `/kit`, `/notch`, and the main page in light/dark; do not change typography, icon stroke widths, labels, wrapper/flex structure, or animations as part of cleanup unless Figma explicitly requires it. Navigation mode labels use Interface/ui (`font-sans 14px/16px normal`), contrast mode has no center dropdown, colorblind options are bare names, and Tweak Palette sliders stay direct flex children filling `max-w-[800px]`.
 
 ## Review decisions (2026-12-16 feedback)
 
