@@ -24,7 +24,6 @@
 		index: number;
 		total: number;
 		locked: boolean;
-		dragging: boolean;
 		disabled?: boolean;
 		onRemove: () => void;
 		onToggleLock: () => void;
@@ -33,7 +32,6 @@
 		onMove: (from: number, to: number) => void;
 		onHexChange: (hex: string) => void;
 		onContrast: () => void;
-		onDragStateChange: (active: boolean) => void;
 	};
 
 	let {
@@ -41,7 +39,6 @@
 		index,
 		total,
 		locked,
-		dragging,
 		disabled = false,
 		onRemove,
 		onToggleLock,
@@ -49,8 +46,7 @@
 		onAdd,
 		onMove,
 		onHexChange,
-		onContrast,
-		onDragStateChange
+		onContrast
 	}: Props = $props();
 
 	let editorOpen = $state(false);
@@ -63,13 +59,13 @@
 
 	let hexLabel = $derived(formatHex(hex));
 	let colourName = $derived(nearestColorName(hexLabel) ?? hexLabel.slice(1).toUpperCase());
-	let active = $derived(!disabled && (hovered || focused || dragging || editorOpen));
+	let active = $derived(!disabled && (hovered || focused || isDragging || editorOpen));
 
 	const controlButtonClass =
 		'material-swatch-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-scheme-ink';
 
 	$effect(() => {
-		if (dragging) editorOpen = false;
+		if (isDragging) editorOpen = false;
 	});
 
 	$effect(() => {
@@ -101,13 +97,11 @@
 		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
 		isDragging = true;
 		editorOpen = false;
-		onDragStateChange(true);
 	}
 
 	function endDrag() {
 		isDragging = false;
 		dropSide = null;
-		onDragStateChange(false);
 	}
 
 	function dragOver(event: DragEvent) {
@@ -126,7 +120,6 @@
 		const from = Number(event.dataTransfer?.getData('text/plain'));
 		const side = dropSide;
 		dropSide = null;
-		onDragStateChange(false);
 		if (!Number.isInteger(from) || side === null) return;
 		const target = index + (side === 'after' ? 1 : 0);
 		onMove(from, from < target ? target - 1 : target);

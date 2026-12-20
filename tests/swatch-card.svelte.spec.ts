@@ -94,6 +94,32 @@ describe('SwatchCard', () => {
 		expect(getComputedStyle(code).color).toBe('rgb(25, 25, 25)');
 	});
 
+	it('opens only the dragged card while a drag is in progress', async () => {
+		const screen = await render(SwatchCardHarness, { pair: true });
+		const cards = screen.container.querySelectorAll<HTMLElement>('[role="listitem"]');
+		expect(cards).toHaveLength(2);
+		const [first, second] = cards;
+		const firstHandle = first.querySelector<HTMLElement>('[aria-label="Drag"]')!;
+		const path = (card: HTMLElement) => card.querySelector('svg path')!.getAttribute('d') ?? '';
+		expect(path(first)).toContain('M 24 0');
+		expect(path(second)).toContain('M 24 0');
+
+		firstHandle.dispatchEvent(
+			new DragEvent('dragstart', {
+				bubbles: true,
+				cancelable: true,
+				dataTransfer: new DataTransfer()
+			})
+		);
+		await expect.poll(() => path(first)).toContain('M 18 0');
+		expect(path(second)).toContain('M 24 0');
+		const secondControls = second.querySelector<HTMLElement>('.material-swatch-controls')!;
+		expect(getComputedStyle(secondControls).opacity).toBe('0');
+
+		firstHandle.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
+		await expect.poll(() => path(first)).toContain('M 24 0');
+	});
+
 	it('renders the notch drag handle flat with grab cursors and keeps contrast a button', async () => {
 		const onContrast = vi.fn();
 		const screen = await render(SwatchCardHarness, { hex: '2274a5', onContrast });

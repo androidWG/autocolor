@@ -43,7 +43,6 @@
 	let colorblindType = $state<ColorblindType>(initial.colorblindType);
 	let tweakActive = $state(initial.tweakActive);
 	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
-	let dragging = $state(false);
 	let version = $state(0);
 	let status = $state('');
 	let error = $state(false);
@@ -268,7 +267,6 @@
 					{index}
 					total={colours.length}
 					locked={locked[index] ?? false}
-					{dragging}
 					onRemove={() => removeColour(index)}
 					onToggleLock={() => toggleLock(index)}
 					onCopyHex={(value: string) => copyText(clipboardHex(value))}
@@ -276,9 +274,6 @@
 					onMove={moveColour}
 					onHexChange={(value: string) => updateColour(index, value)}
 					onContrast={() => (activeView = 'contrast')}
-					onDragStateChange={(active: boolean) => {
-						dragging = active;
-					}}
 				/>
 			{/each}
 		{/key}

@@ -6,6 +6,7 @@
 		hex?: string;
 		locked?: boolean;
 		theme?: 'light' | 'dark';
+		pair?: boolean;
 		onCopyHex?: (hex: string) => void;
 		onToggleLock?: () => void;
 		onContrast?: () => void;
@@ -15,6 +16,7 @@
 		hex = '2274a5',
 		locked = false,
 		theme = 'light',
+		pair = false,
 		onCopyHex = () => {},
 		onToggleLock = () => {},
 		onContrast = () => {}
@@ -28,7 +30,6 @@
 			index={0}
 			total={2}
 			{locked}
-			dragging={false}
 			onRemove={() => {}}
 			{onToggleLock}
 			{onCopyHex}
@@ -36,7 +37,21 @@
 			onMove={() => {}}
 			onHexChange={() => {}}
 			{onContrast}
-			onDragStateChange={() => {}}
 		/>
+		{#if pair}
+			<SwatchCard
+				hex="e7eb90"
+				index={1}
+				total={2}
+				locked={false}
+				onRemove={() => {}}
+				onToggleLock={() => {}}
+				onCopyHex={() => {}}
+				onAdd={() => {}}
+				onMove={() => {}}
+				onHexChange={() => {}}
+				onContrast={() => {}}
+			/>
+		{/if}
 	</div>
 </Tooltip.Provider>
