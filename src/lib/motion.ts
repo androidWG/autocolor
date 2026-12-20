@@ -41,3 +41,19 @@ export function prefersReducedMotion(): boolean {
 	if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
 	return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+/** Dropdown row stagger delays (ms) from the Figma Animation page. */
+export const DROPDOWN_ROW_DELAYS = [0, 30, 60, 90, 120, 150, 180, 220] as const;
+
+/** Delay for row `index` in a dropdown with `count` rows. */
+export function dropdownRowDelay(index: number, count: number): number {
+	if (count === DROPDOWN_ROW_DELAYS.length) {
+		return DROPDOWN_ROW_DELAYS[Math.max(0, Math.min(index, count - 1))];
+	}
+	return Math.max(0, index) * 30;
+}
+
+/** Reverse stagger delay when a dropdown closes. */
+export function dropdownRowCloseDelay(index: number, count: number): number {
+	return dropdownRowDelay(Math.max(0, count - 1 - Math.max(0, index)), count);
+}

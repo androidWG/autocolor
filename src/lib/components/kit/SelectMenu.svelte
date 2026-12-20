@@ -5,8 +5,12 @@
 		menuTriggerBaseClass,
 		menuTriggerGlassClass,
 		menuTriggerWidthClass,
-		menuTriggerTransparentClass
+		menuTriggerTransparentClass,
+		menuChevronClass,
+		menuChevronOpenClass,
+		menuChevronClosedClass
 	} from '#lib/ui';
+	import { chooseDropdownSide, dropdownListHeight, type DropdownSide } from '#lib/dropdown';
 	import OptionList from './OptionList.svelte';
 	import OptionRow from './OptionRow.svelte';
 
@@ -42,6 +46,8 @@
 	}: Props = $props();
 
 	let open = $state(false);
+	let triggerEl = $state<HTMLButtonElement | null>(null);
+	let side = $state<DropdownSide>('bottom');
 	let selectedLabel = $derived(options.find((option) => option.value === value)?.label ?? '');
 	let triggerClass = $derived(
 		[
@@ -53,30 +59,48 @@
 			.filter(Boolean)
 			.join(' ')
 	);
+
+	function handleOpenChange(next: boolean): void {
+		if (next && triggerEl) {
+			const rect = triggerEl.getBoundingClientRect();
+			side = chooseDropdownSide({
+				triggerTop: rect.top,
+				triggerBottom: rect.bottom,
+				naturalHeight: dropdownListHeight(options.length),
+				viewportHeight: window.innerHeight,
+				sideOffset: 6
+			});
+		}
+		open = next;
+	}
 </script>
 
-<DropdownMenu.Root bind:open>
+<DropdownMenu.Root {open} onOpenChange={handleOpenChange}>
 	<DropdownMenu.Trigger
+		bind:ref={triggerEl}
 		class={triggerClass}
 		aria-label={`${triggerLabel} ${selectedLabel}`.trim()}
 		{disabled}
 	>
 		<span class="min-w-0 flex-1 truncate text-center">{selectedLabel}</span>
 		<ChevronDownIcon
-			class={[
-				'size-6 shrink-0 transition-transform duration-150 ease-out',
-				open ? 'rotate-180' : ''
-			]
+			class={[menuChevronClass, open ? menuChevronOpenClass : menuChevronClosedClass]
 				.filter(Boolean)
 				.join(' ')}
 			strokeWidth={1.8}
 			aria-hidden="true"
 		/>
 	</DropdownMenu.Trigger>
-	<OptionList {align} {variant} widthClass={listWidthClass}>
+	<OptionList {side} {align} {variant} widthClass={listWidthClass} {open}>
 		<DropdownMenu.RadioGroup {value} onValueChange={(next) => onValueChange(String(next))}>
-			{#each options as option (option.value)}
-				<OptionRow value={option.value} label={option.label} />
+			{#each options as option, index (option.value)}
+				<OptionRow
+					value={option.value}
+					label={option.label}
+					{index}
+					count={options.length}
+					{open}
+				/>
 			{/each}
 		</DropdownMenu.RadioGroup>
 	</OptionList>

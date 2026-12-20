@@ -2,7 +2,16 @@
 	import { Dialog as BitsDialog } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 	import { getSurfaceContext } from '#lib/surface';
-	import { dialogContentClass, dialogOverlayClass } from '#lib/ui';
+	import {
+		dialogBodyInMotionClass,
+		dialogBodyOutMotionClass,
+		dialogCancelInMotionClass,
+		dialogCancelOutMotionClass,
+		dialogConfirmInMotionClass,
+		dialogConfirmOutMotionClass,
+		dialogContentClass,
+		dialogOverlayClass
+	} from '#lib/ui';
 	import Button from './Button.svelte';
 
 	type Props = {
@@ -32,6 +41,11 @@
 	}: Props = $props();
 
 	const surface = getSurfaceContext();
+	const bodyMotionClass = $derived(open ? dialogBodyInMotionClass : dialogBodyOutMotionClass);
+	const cancelMotionClass = $derived(open ? dialogCancelInMotionClass : dialogCancelOutMotionClass);
+	const confirmMotionClass = $derived(
+		open ? dialogConfirmInMotionClass : dialogConfirmOutMotionClass
+	);
 
 	function cancel(): void {
 		open = false;
@@ -63,7 +77,12 @@
 				</div>
 				{#if description}
 					<BitsDialog.Description
-						class="font-sans text-[16px] leading-[21px] font-normal text-scheme-ink"
+						class={[
+							'font-sans text-[16px] leading-[21px] font-normal text-scheme-ink',
+							bodyMotionClass
+						]
+							.filter(Boolean)
+							.join(' ')}
 					>
 						{description}
 					</BitsDialog.Description>
@@ -73,9 +92,20 @@
 				{/if}
 			</div>
 			<div class="flex h-8 w-full items-stretch gap-4">
-				<Button variant="filled" class="h-8 flex-1" onclick={cancel}>{cancelLabel}</Button>
+				<Button
+					variant="filled"
+					class={['h-8 flex-1', cancelMotionClass].join(' ')}
+					onclick={cancel}
+				>
+					{cancelLabel}
+				</Button>
 				{#if confirmLabel}
-					<Button variant="filled" tone={confirmTone} class="h-8 flex-1" onclick={confirm}>
+					<Button
+						variant="filled"
+						tone={confirmTone}
+						class={['h-8 flex-1', confirmMotionClass].join(' ')}
+						onclick={confirm}
+					>
 						{confirmLabel}
 					</Button>
 				{/if}

@@ -124,7 +124,7 @@ export const menuTriggerClass = `${menuTriggerBaseClass} ${menuTriggerWidthClass
 export const glassTriggerClass = menuTriggerClass;
 
 export const optionListBaseClass =
-	'material z-50 flex flex-col rounded-option-list border border-transparent p-2 outline-none [--material-shine:var(--scheme-menu-shine)] [--material-shine-hover:var(--scheme-menu-shine)] [--material-stroke-base:var(--scheme-menu-stroke-base)] [--material-stroke-base-hover:var(--scheme-menu-stroke-base)] [--material-shadow:var(--elevation-menu)] [--material-shadow-hover:var(--elevation-menu)] [--material-blur:var(--material-blur-menu)] [--material-blur-hover:var(--material-blur-menu)] [--material-ink:var(--scheme-ink)]';
+	'material motion-option-list z-50 flex flex-col overflow-hidden rounded-option-list border border-transparent p-2 outline-none [--material-shine:var(--scheme-menu-shine)] [--material-shine-hover:var(--scheme-menu-shine)] [--material-stroke-base:var(--scheme-menu-stroke-base)] [--material-stroke-base-hover:var(--scheme-menu-stroke-base)] [--material-shadow:var(--elevation-menu)] [--material-shadow-hover:var(--elevation-menu)] [--material-blur:var(--material-blur-menu)] [--material-blur-hover:var(--material-blur-menu)] [--material-ink:var(--scheme-ink)]';
 
 export const optionListGlassClass = `${optionListBaseClass} [--material-fill:var(--scheme-menu-fill)]`;
 
@@ -156,10 +156,35 @@ export const sliderRangeClass = 'absolute h-full rounded-full bg-scheme-ink';
 export const sliderThumbClass =
 	'material block size-4 rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent [--material-fill:var(--scheme-thumb-fill)] [--material-shine:var(--scheme-shine)] [--material-stroke-base:var(--scheme-shine-base)] [--material-shadow:var(--elevation-light)] [--material-blur:var(--material-blur-thumb)] [--material-fill-hover:var(--scheme-thumb-fill-hover)] [--material-shadow-hover:var(--elevation-strong)] [--material-disabled-opacity:0.4]';
 
-export const dialogOverlayClass = 'fixed inset-0 z-50 bg-scrim backdrop-blur-[2px]';
+export const dialogOverlayClass =
+	'motion-dialog-overlay fixed inset-0 z-50 bg-scrim backdrop-blur-[2px]';
 
 export const dialogContentClass =
-	'material fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[349px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-dialog border border-transparent p-4 outline-none [--material-fill:var(--scheme-fill)] [--material-shine:var(--scheme-shine)] [--material-stroke-base:var(--scheme-shine-base)] [--material-shadow:var(--elevation-menu)] [--material-blur:var(--material-blur-menu)] [--material-ink:var(--scheme-ink)]';
+	'material motion-dialog-panel fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[349px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-dialog border border-transparent p-4 outline-none [--material-fill:var(--scheme-fill)] [--material-shine:var(--scheme-shine)] [--material-stroke-base:var(--scheme-shine-base)] [--material-shadow:var(--elevation-menu)] [--material-blur:var(--material-blur-menu)] [--material-ink:var(--scheme-ink)]';
+
+export const dialogBodyInMotionClass = 'motion-dialog-body-in';
+
+export const dialogBodyOutMotionClass = 'motion-dialog-body-out';
+
+export const dialogCancelInMotionClass = 'motion-dialog-action-in [--motion-action-in-delay:100ms]';
+
+export const dialogCancelOutMotionClass =
+	'motion-dialog-action-out [--motion-action-out-position-delay:0ms] [--motion-action-out-scale-delay:150ms] [--motion-action-out-fade-delay:300ms]';
+
+export const dialogConfirmInMotionClass = 'motion-dialog-action-in';
+
+export const dialogConfirmOutMotionClass =
+	'motion-dialog-action-out [--motion-action-out-position-delay:50ms] [--motion-action-out-scale-delay:200ms] [--motion-action-out-fade-delay:350ms]';
+
+export const optionRowInMotionClass = 'motion-option-row-in';
+
+export const optionRowOutMotionClass = 'motion-option-row-out';
+
+export const menuChevronClass = 'size-6 shrink-0 transition-transform duration-[250ms]';
+
+export const menuChevronOpenClass = 'rotate-180 ease-[cubic-bezier(0,0,0.58,1)]';
+
+export const menuChevronClosedClass = 'rotate-0 ease-[cubic-bezier(0.42,0,1,1)]';
 
 export const tagBaseClass =
 	'material inline-flex h-5 items-center gap-1 overflow-hidden rounded-tag border border-transparent pl-2 font-display text-[11px] leading-[12px] font-bold whitespace-nowrap select-none [--material-stroke-width:1px]';
