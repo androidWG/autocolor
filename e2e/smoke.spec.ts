@@ -57,6 +57,32 @@ test('Space regenerates the palette without mutating locks', async ({ page }) =>
 	expect(state.colours?.[0]).toBe(state.colours?.[0]?.toLowerCase());
 });
 
+test('swatch cards sit side by side with 8px gaps and toggle locks on hover', async ({ page }) => {
+	await page.goto('/');
+	const swatches = page.locator('#palette [role="listitem"]');
+	await expect(swatches).toHaveCount(5);
+	const boxes = await swatches.evaluateAll((els) =>
+		els.map((el) => {
+			const rect = el.getBoundingClientRect();
+			return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+		})
+	);
+	for (let i = 1; i < boxes.length; i += 1) {
+		expect(boxes[i].left - boxes[i - 1].right).toBeCloseTo(8, 1);
+	}
+	expect(boxes[0].top).toBeCloseTo(boxes[1].top, 1);
+	expect(boxes[0].bottom).toBeCloseTo(boxes[1].bottom, 1);
+	expect(boxes[0].bottom).toBeGreaterThan(boxes[0].top + 400);
+
+	await swatches.nth(0).hover();
+	const lockButton = swatches.nth(0).getByRole('button', { name: 'Lock', exact: true });
+	await lockButton.click();
+	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(true);
+	await expect(swatches.nth(0).getByRole('button', { name: 'Unlock', exact: true })).toBeVisible();
+	await swatches.nth(0).getByRole('button', { name: 'Unlock', exact: true }).click();
+	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(false);
+});
+
 test('lock all and unlock all update every lock', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);

@@ -22,6 +22,8 @@ describe('material tokens and kit guardrails', () => {
 		expect(css).toContain('--glass-dark-bg-dark: #00000066;');
 		expect(css).toContain('--glass-dark-bg-darker: #000000a6;');
 		expect(css).toContain('--glass-stroke-light: #ffffff33;');
+		expect(css).toContain('--glass-pill-light: #ffffff59;');
+		expect(css).toContain('--glass-pill-dark: #00000040;');
 		expect(css).toContain('--glass-danger: #c6362f;');
 		expect(css).toContain('--glass-danger-light: #c6362fbf;');
 		expect(css).toContain('--ink-light: #f5f5f5;');
@@ -68,7 +70,9 @@ describe('material tokens and kit guardrails', () => {
 			'material-dialog',
 			'material-slider-thumb',
 			'material-panel',
-			'material-navigation'
+			'material-navigation',
+			'material-swatch-controls',
+			'material-swatch-button'
 		]) {
 			expect(materials, recipe).toContain(`.${recipe}`);
 		}
