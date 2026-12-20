@@ -333,6 +333,37 @@
 		--material-shadow: var(--elevation-tag);
 	}
 
+	.material-swatch-controls {
+		@apply material;
+		border: 1px solid transparent;
+		--material-fill: var(--scheme-overlay-fill);
+		--material-shine: var(--scheme-shine);
+		--material-stroke-base: var(--scheme-code-stroke-base);
+		--material-shadow: var(--elevation-medium);
+		--material-blur: var(--material-blur-strong);
+		--material-ink: var(--scheme-ink);
+		--material-fill-hover: var(--scheme-overlay-fill);
+		--material-shadow-hover: var(--elevation-medium);
+	}
+
+	.material-swatch-button {
+		@apply material;
+		--material-ink: var(--scheme-ink);
+		--material-fill: transparent;
+		--material-fill-hover: var(--scheme-overlay-fill);
+		--material-shine-hover: var(--scheme-shine);
+		--material-stroke-base-hover: var(--scheme-shine-base);
+		--material-shadow-hover: var(--elevation-light);
+		--material-blur-hover: var(--material-blur-strong);
+		width: 44px;
+		height: 44px;
+	}
+
+	.material-swatch-button[data-size='sm'] {
+		width: 36px;
+		height: 36px;
+	}
+
 	.material-color-code {
 		@apply material;
 		border: 0.49px solid transparent;

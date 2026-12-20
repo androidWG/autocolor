@@ -11,7 +11,7 @@
 
 <span
 	class={cn(
-		'inline-flex items-center font-sans text-[14px] leading-[16px] font-medium text-scheme-ink-muted',
+		'inline-flex items-center font-sans text-[14px] leading-[16px] font-normal text-scheme-ink opacity-60',
 		className
 	)}
 >

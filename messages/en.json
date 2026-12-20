@@ -114,5 +114,6 @@
 	"kit_section_navigation": "Navigation shell",
 	"kit_nav_default": "Default",
 	"nav_colorblind_action": "Color blindness",
-	"nav_tweak_action": "Tweak palette"
+	"nav_tweak_action": "Tweak palette",
+	"tool_contrast": "Check contrast"
 }

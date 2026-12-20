@@ -23,6 +23,7 @@
 		topRadius?: number;
 		bottomRadius?: number;
 		class?: string;
+		surfaceClass?: string;
 		children?: Snippet;
 	};
 
@@ -35,6 +36,7 @@
 		topRadius = SWATCH_TOP_RADIUS,
 		bottomRadius = SWATCH_BOTTOM_RADIUS,
 		class: className = '',
+		surfaceClass = '',
 		children
 	}: Props = $props();
 
@@ -83,7 +85,7 @@
 
 <div bind:clientWidth={boxWidth} bind:clientHeight={boxHeight} class={rootClass}>
 	<svg
-		class="pointer-events-none absolute inset-0 size-full"
+		class={cn('pointer-events-none absolute inset-0 size-full', surfaceClass)}
 		viewBox="0 0 {Math.max(boxWidth, 1)} {Math.max(boxHeight, 1)}"
 		aria-hidden="true"
 		focusable="false"

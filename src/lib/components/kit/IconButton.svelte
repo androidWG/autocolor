@@ -12,7 +12,11 @@
 		disabled?: boolean;
 		tooltipSide?: 'top' | 'right' | 'bottom' | 'left';
 		class?: string;
+		draggable?: boolean | 'true' | 'false';
+		buttonRef?: HTMLButtonElement | null;
 		onclick?: (event: MouseEvent) => void;
+		ondragstart?: (event: DragEvent) => void;
+		ondragend?: (event: DragEvent) => void;
 	};
 
 	let {
@@ -24,7 +28,11 @@
 		disabled = false,
 		tooltipSide = 'top',
 		class: className = '',
-		onclick
+		draggable,
+		buttonRef = $bindable(null),
+		onclick,
+		ondragstart,
+		ondragend
 	}: Props = $props();
 
 	// The design's 26/20px icon boxes include internal glyph padding (the drawn glyph
@@ -37,6 +45,7 @@
 	{#snippet trigger(triggerProps)}
 		<button
 			{...triggerProps}
+			bind:this={buttonRef}
 			type="button"
 			class={cn(
 				'material-icon-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
@@ -47,7 +56,10 @@
 			aria-label={label}
 			aria-pressed={pressed}
 			{disabled}
+			{draggable}
 			{onclick}
+			{ondragstart}
+			{ondragend}
 		>
 			<Icon size={iconSize} strokeWidth={2} aria-hidden="true" />
 		</button>

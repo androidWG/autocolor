@@ -31,7 +31,7 @@
 	import { setThemePreference, type ThemePreference } from '#lib/theme';
 	import Navigation from '#lib/components/shell/Navigation.svelte';
 	import Bottombar from '#lib/components/Bottombar.svelte';
-	import Swatch from '#lib/components/Swatch.svelte';
+	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
 
 	const initial = createDefaultState();
 
@@ -257,13 +257,13 @@
 
 	<main
 		id="palette"
-		class="flex min-h-0 flex-1 gap-0.5 bg-bg"
+		class="flex min-h-0 flex-1 gap-2 bg-bg px-4 pb-4"
 		style="--slots: {colours.length}"
 		role="list"
 	>
 		{#key version}
 			{#each colours as hex, index (index)}
-				<Swatch
+				<SwatchCard
 					{hex}
 					{index}
 					total={colours.length}
@@ -275,6 +275,7 @@
 					onAdd={() => addColourAfter(index)}
 					onMove={moveColour}
 					onHexChange={(value: string) => updateColour(index, value)}
+					onContrast={() => (activeView = 'contrast')}
 					onDragStateChange={(active: boolean) => {
 						dragging = active;
 					}}

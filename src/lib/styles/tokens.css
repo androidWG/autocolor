@@ -100,6 +100,8 @@
 	--glass-dark-bg-dark: #00000066;
 	--glass-dark-bg-darker: #000000a6;
 	--glass-stroke-light: #ffffff33;
+	--glass-pill-light: #ffffff59;
+	--glass-pill-dark: #00000040;
 	--glass-danger: #c6362f;
 	--glass-danger-light: #c6362fbf;
 	--ink-light: #f5f5f5;
@@ -244,6 +246,7 @@
 	--scheme-ink-muted: rgba(25, 25, 25, 0.5);
 	--scheme-ink-disabled: #19191980;
 	--scheme-fill: var(--glass-bg);
+	--scheme-overlay-fill: var(--glass-pill-light);
 	--scheme-fill-light: var(--glass-bg-light);
 	--scheme-fill-strong: var(--glass-bg-darker);
 	--scheme-fill-darker: var(--glass-bg-darker);
@@ -271,6 +274,7 @@
 	--scheme-ink-muted: rgba(245, 245, 245, 0.5);
 	--scheme-ink-disabled: #ffffff80;
 	--scheme-fill: var(--glass-dark-bg);
+	--scheme-overlay-fill: var(--glass-pill-dark);
 	--scheme-fill-light: var(--glass-dark-bg-dark);
 	--scheme-fill-strong: var(--glass-dark-bg-dark);
 	--scheme-fill-darker: var(--glass-dark-bg-darker);
@@ -334,6 +338,8 @@
 	--color-glass-dark-bg-dark: var(--glass-dark-bg-dark);
 	--color-glass-dark-bg-darker: var(--glass-dark-bg-darker);
 	--color-glass-stroke-light: var(--glass-stroke-light);
+	--color-glass-pill-light: var(--glass-pill-light);
+	--color-glass-pill-dark: var(--glass-pill-dark);
 	--color-glass-danger: var(--glass-danger);
 	--color-glass-danger-light: var(--glass-danger-light);
 	--color-ink-light: var(--ink-light);

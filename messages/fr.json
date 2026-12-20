@@ -114,5 +114,6 @@
 	"kit_section_navigation": "Barre de navigation",
 	"kit_nav_default": "Par défaut",
 	"nav_colorblind_action": "Daltonisme",
-	"nav_tweak_action": "Ajuster la palette"
+	"nav_tweak_action": "Ajuster la palette",
+	"tool_contrast": "Vérifier le contraste"
 }
