@@ -105,6 +105,7 @@ Users can lock individual swatches, add a Lab-midpoint colour between two swatch
 | `src/lib/methods.ts`                    | Translated method labels and menu hints                                                                |
 | `src/lib/state/`                        | Persisted state schema, validation, v1→v2 migration (`schema.ts`) and localStorage IO (`storage.ts`)   |
 | `src/lib/palette/operations.ts`         | Pure palette operations: size, add midpoint, remove, move, lock, update                                |
+| `src/lib/color-names.ts`                | Nearest colour name via bundled `color-name-list/bestof` table (CIEDE2000, memoised)                   |
 | `src/lib/contrast.ts`                   | WCAG luminance and contrast ratio (shared with overlay tone and Contrast Check)                        |
 | `src/lib/dropdown.ts`                   | Dropdown list height and side-selection geometry (pure, tested)                                        |
 | `src/lib/ui.ts`                         | `cn()` class joiner and layout-only constants                                                          |
@@ -113,7 +114,7 @@ Users can lock individual swatches, add a Lab-midpoint colour between two swatch
 | `src/lib/styles/motion.css`             | Dialog/dropdown/overlay keyframes and `motion-*` utilities (moved from `layout.css` in 1.1a)           |
 | `src/lib/components/kit/`               | New semantic primitives; icons are direct `@lucide/svelte` imports                                     |
 | `src/lib/components/shell/`             | New app shell (Navigation, settings) placed in Phase 1                                                 |
-| `src/lib/components/palette/`           | New palette components placed in Phases 1–5                                                            |
+| `src/lib/components/palette/`           | New palette components placed in Phases 1–5 (`SwatchCard.svelte` landed in Step 1.2)                   |
 | `src/lib/components/Topbar.svelte`      | Legacy, removed in Step 1.1a/1.4 as replaced                                                           |
 | `src/lib/components/Swatch.svelte`      | Legacy, removed in Step 1.1a–1.3 as replaced                                                           |
 | `src/lib/components/ColorEditor.svelte` | SV pad, hue bar, hex input, preview, readout (rebuilt in Step 1.3)                                     |
