@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DROPDOWN_ROW_DELAYS, dropdownRowCloseDelay, dropdownRowDelay } from '#lib/motion';
 
-const css = readFileSync(new URL('../src/routes/layout.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/lib/styles/motion.css', import.meta.url), 'utf8');
 
 describe('overlay and dropdown motion', () => {
 	it('staggers dropdown rows using the animation timeline delays', () => {
@@ -35,8 +35,10 @@ describe('overlay and dropdown motion', () => {
 		}
 		expect(css).toContain('@utility motion-dialog-panel');
 		expect(css).toContain('@utility motion-option-list');
-		expect(css).toContain('@utility motion-option-row-in');
-		expect(css).toContain('@utility motion-option-row-out');
+		expect(css).toContain('@utility motion-option-row');
+		expect(css).toContain("&[data-state='closed']");
 		expect(css).toContain('animation: none !important;');
+		expect(css).toContain('transition: none !important;');
+		expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
 	});
 });

@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import {
+	DEFAULT_TWEAK_DRAFT,
+	MAX_SLOTS,
+	normaliseV2State,
+	parseV2State,
+	STATE_MIGRATIONS,
+	TWEAK_DRAFT_LIMITS,
+	sanitizeTweakDraft,
+	type PersistedState
+} from '#lib/state/schema';
+
+const V2_STATE: PersistedState = {
+	version: 2,
+	colours: ['1d2b2a', '2f6f6a'],
+	locked: [true, false],
+	method: 'ANALOGOUS',
+	theme: 'dark',
+	activeView: 'contrast',
+	colorblindType: 'deuteranopia',
+	tweakActive: true,
+	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 }
+};
+
+describe('state v2 validation', () => {
+	it('parses a valid v2 snapshot', () => {
+		expect(parseV2State(JSON.stringify(V2_STATE))).toEqual(V2_STATE);
+	});
+
+	it('fills defaults for missing new fields and clamps tweak drafts', () => {
+		const normalised = normaliseV2State({
+			version: 2,
+			colours: ['#abc', '2274A5'],
+			locked: ['yes'],
+			method: 'NOPE',
+			theme: 'sepia',
+			activeView: 'unknown',
+			colorblindType: 'unknown',
+			tweakActive: 'yes',
+			tweakDraft: {
+				hue: 999,
+				saturation: -999,
+				brightness: Number.NaN,
+				temperature: 'hot'
+			}
+		});
+
+		expect(normalised).not.toBeNull();
+		expect(normalised?.colours).toEqual(['aabbcc', '2274a5']);
+		expect(normalised?.locked).toEqual([true, false]);
+		expect(normalised?.method).toBe('AUTO');
+		expect(normalised?.theme).toBe('system');
+		expect(normalised?.activeView).toBe('default');
+		expect(normalised?.colorblindType).toBe('protanopia');
+		expect(normalised?.tweakActive).toBe(false);
+		expect(normalised?.tweakDraft).toEqual({
+			hue: TWEAK_DRAFT_LIMITS.hue.max,
+			saturation: TWEAK_DRAFT_LIMITS.saturation.min,
+			brightness: DEFAULT_TWEAK_DRAFT.brightness,
+			temperature: DEFAULT_TWEAK_DRAFT.temperature
+		});
+	});
+
+	it('caps colours at the 16-slot maximum', () => {
+		const colours = Array.from({ length: 20 }, () => 'abcdef');
+		const normalised = normaliseV2State({ version: 2, colours, locked: [] });
+		expect(normalised?.colours).toHaveLength(MAX_SLOTS);
+		expect(normalised?.locked).toHaveLength(MAX_SLOTS);
+	});
+
+	it('rejects corrupt or invalid snapshots safely', () => {
+		expect(parseV2State(null)).toBeNull();
+		expect(parseV2State('{not json')).toBeNull();
+		expect(parseV2State(JSON.stringify({ version: 1, colours: ['aabbcc', 'ddeeff'] }))).toBeNull();
+		expect(parseV2State(JSON.stringify({ version: 2, colours: ['only-one'] }))).toBeNull();
+		expect(
+			parseV2State(JSON.stringify({ version: 2, colours: ['aabbcc', 'not-a-colour'] }))
+		).toBeNull();
+	});
+});
+
+describe('state schema helpers', () => {
+	it('registers version migrations through a registry map', () => {
+		const legacy = JSON.stringify({
+			colours: ['#1D2B2A', '2f6f6a'],
+			locked: [true, false],
+			method: 'TRIADIC'
+		});
+		const migrated = STATE_MIGRATIONS[1](legacy);
+		expect(migrated?.version).toBe(2);
+		expect(migrated?.colours).toEqual(['1d2b2a', '2f6f6a']);
+		expect(STATE_MIGRATIONS[99]).toBeUndefined();
+	});
+
+	it('sanitizes tweak drafts in a loop over the shared bounds', () => {
+		expect(
+			sanitizeTweakDraft({ hue: 500, saturation: -500, brightness: 5, temperature: NaN })
+		).toEqual({
+			hue: TWEAK_DRAFT_LIMITS.hue.max,
+			saturation: TWEAK_DRAFT_LIMITS.saturation.min,
+			brightness: 5,
+			temperature: DEFAULT_TWEAK_DRAFT.temperature
+		});
+	});
+});

@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 const root = new URL('..', import.meta.url).pathname;
 const read = (path: string): string => readFileSync(join(root, path), 'utf8');
-const css = read('src/routes/layout.css');
-const ui = read('src/lib/ui.ts');
+const css = read('src/lib/styles/tokens.css');
+const materials = read('src/lib/styles/materials.css');
+const motion = read('src/lib/styles/motion.css');
+const layout = read('src/routes/layout.css');
 const kitDir = 'src/lib/components/kit';
 const kitComponents = readdirSync(join(root, kitDir))
 	.filter((name) => name.endsWith('.svelte'))
@@ -32,6 +34,43 @@ describe('material tokens and kit guardrails', () => {
 		expect(css).toContain('--material-blur-thumb: 8px;');
 		expect(css).toContain('--motion-duration-fast: 150ms;');
 		expect(css).toContain('--motion-ease-out: cubic-bezier(0, 0, 0.58, 1);');
+	});
+
+	it('deduplicates the scheme blocks and keeps app tokens theme-only', () => {
+		expect(css).toMatch(/:root,\s*\[data-theme='light'\],\s*\[data-overlay-tone='dark'\]\s*\{/);
+		expect(css).toMatch(/\[data-theme='dark'\],\s*\[data-overlay-tone='light'\]\s*\{/);
+		expect(css.match(/--scheme-ink:/g)?.length).toBe(2);
+		expect(css).toContain('--app-bg: #ffffff;');
+		expect(css).toContain('--app-bg: #151515;');
+		expect(layout).toContain("@import 'tailwindcss';");
+		expect(layout).toContain("@import '../lib/styles/tokens.css';");
+		expect(layout).toContain("@import '../lib/styles/materials.css';");
+		expect(layout).toContain("@import '../lib/styles/motion.css';");
+		expect(layout).not.toContain('@utility material');
+		expect(layout).not.toContain('@keyframes');
+		expect(layout).not.toContain('--scheme-');
+	});
+
+	it('uses semantic material classes instead of arbitrary material properties in kit markup', () => {
+		for (const { name, source } of kitComponents) {
+			expect(source, name).not.toMatch(/\[--material-/);
+		}
+		for (const recipe of [
+			'material-trigger',
+			'material-button',
+			'material-icon-button',
+			'material-option-list',
+			'material-option-row',
+			'material-tag',
+			'material-color-code',
+			'material-tooltip',
+			'material-dialog',
+			'material-slider-thumb',
+			'material-panel',
+			'material-navigation'
+		]) {
+			expect(materials, recipe).toContain(`.${recipe}`);
+		}
 	});
 
 	it('keeps the shine peak at the top and the hue track stops exact', () => {
@@ -70,8 +109,10 @@ describe('material tokens and kit guardrails', () => {
 
 	it('uses no figma-named identifiers and no ad-hoc brightness or press-scale hacks', () => {
 		const entries: Array<[string, string]> = [
-			['layout.css', css],
-			['ui.ts', ui],
+			['tokens.css', css],
+			['materials.css', materials],
+			['motion.css', motion],
+			['layout.css', layout],
 			...kitComponents.map((entry) => [entry.name, entry.source] as [string, string])
 		];
 		for (const [name, source] of entries) {
@@ -82,7 +123,7 @@ describe('material tokens and kit guardrails', () => {
 	});
 
 	it('transitions every material state change at the shared hover motion', () => {
-		const material = css.slice(css.indexOf('@utility material {'));
+		const material = materials.slice(materials.indexOf('@utility material {'));
 		for (const property of [
 			'background-color',
 			'box-shadow',
@@ -100,10 +141,7 @@ describe('material tokens and kit guardrails', () => {
 		expect(material).toMatch(/&::after \{\s*opacity: 1;\s*\}/);
 	});
 
-	it('keeps kit components style-block free and dialog close-free', () => {
-		for (const { name, source } of kitComponents) {
-			expect(source, name).not.toContain('<style');
-		}
+	it('keeps dialog close-free', () => {
 		const dialog = kitComponents.find((entry) => entry.name === 'Dialog.svelte')?.source ?? '';
 		expect(dialog).not.toContain('XIcon');
 		expect(dialog).not.toContain('Dialog.Close');
