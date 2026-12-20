@@ -1,0 +1,582 @@
+# autocolor redesign roadmap
+
+Source-of-truth roadmap for the full Figma redesign of **autocolor**. This file is written for both the user and future agents: work one requested phase/step at a time, and keep this file current after every step.
+
+> **Plan-mode note:** this document was saved in `/home/anna/.opencode/plan/redesign-roadmap.md` for Plannotator review, approved on 2026-12-17, and copied to `REDESIGN_ROADMAP.md` at the repository root in Step 0.1. `AGENTS.md` points to this file as the source of truth for redesign work.
+
+## Status legend
+
+- `[ ]` todo
+- `[~]` in progress
+- `[x]` done
+- `[!]` blocked / needs decision
+
+## How to use this roadmap (agents)
+
+1. Read `AGENTS.md` and this file before any redesign work.
+2. Build only the phase and step the user asks for. Unless told otherwise, follow the listed order and finish one step before starting the next.
+3. Before editing, check the step's files, acceptance criteria, and any open decisions.
+4. After the step is verified, update this file:
+   - change the step checkbox (`[ ]` → `[~]` → `[x]`, or `[!]` with reason);
+   - add a dated note under **Progress log** with files touched, decisions made, verification run, and anything left over;
+   - update **Current position / next up**;
+   - add newly discovered design facts or constraints under **Design notes**.
+5. Do not delete completed history. If scope changes, edit the roadmap explicitly and note why.
+
+## Current position
+
+- Branch: `redesign`
+- Current step: **Phase 1, Step 1.1a — Styling foundation and structural cleanup complete** (verified 2026-12-19). Phase 0 foundations and Step 1.1 navigation remain complete; the old palette/bottom bar UI and temporary `/kit` + `/notch` routes remain in place until 1.2–1.4. **Next up: Phase 1, Step 1.2 — Swatch cards and palette layout**.
+- Figma file re-checked on **2026-12-17** after user updates: new **`Generator/Preview/Light`** frame (`261:6602`), renamed **`Generator/Preview/Dark`** frame (`261:5652`), new **Tooltip** component set (`261:6463`) with previews in `Generator/Default`, `Generator/Preview/Light`, and `Generator/Preview/Dark`; Figma Styles inventory added below. Current page stats: 150 components, 1078 instances, 613 text nodes, 430 frames.
+- Already present as uncommitted prototype:
+  - `src/lib/notch.ts` — parametric swatch silhouette path generator, including top notch.
+  - `src/routes/notch/+page.svelte` — `/notch` visual harness with notch in/out and narrow/medium/wide controls.
+  - `tests/notch.test.ts` — path fixture and collapse tests.
+  - Prototype message keys in `messages/{en,fr,pt}.json` (not final copy).
+- Pre-existing unrelated user changes on branch: `TODO.md`, `.idea/` files. Leave them alone unless asked.
+
+## Scope and design inventory
+
+The redesign replaces the current compact white/blue interface with the Figma design in file **`autocolor`**, pages **`App`** and **`Animation`**.
+
+Top-level desktop frames in `App` (1448×1024 unless noted): `Generator/Default` (`74:3177`), `Generator/Preview/Light` (`261:6602`, added 2026-12-17), `Generator/Preview/Dark` (`261:5652`, renamed 2026-12-17; previously Dark Preview), `Generator/Contrast Drag` (`259:5297`), `Generator/Contrast Check` (`32:1579`), `Generator/Colorblind` (`176:1026`), `Generator/Twweak Palette` (`246:1623`, Figma's spelling). Current page stats: 150 components, 1078 instances, 613 text nodes, 430 frames. `Animation` page has `Contrast Check` and `Add Color` timelines. The `Default`, `Preview/Light`, and `Preview/Dark` frames each include a **Tooltip preview** group showing the custom tooltip over a swatch control (example label: “Copy color HEX code”); the Tooltip component set is `261:6463`.
+
+**Units:** all `px` values in this roadmap are **Figma units = CSS px at 1:1** (Figma desktop frames are 1448×1024). They have not been scaled/converted. Any value taken from Figma CSS output may include fractional px (e.g. `0.49px` borders). Gaps in the redesign palette are **8px** (Figma `gap:8px`), not the old app's 2px.
+
+### New visual system
+
+- Full-height rounded swatch cards, **8px palette gaps** (`gap:8px`, outer padding `0 16px 16px`), bottom glass hex pill + color name.
+- 62px navigation bar with brand, mode label, icon buttons, method/dropdown controls, undo/settings/actions.
+- Light and dark **app themes**; both light and dark preview frames are now in Figma (see notes below).
+- Glass/blur surfaces, conic-gradient shine strokes, layered shadows, hover/disabled states.
+- **Use Figma Styles as the material source of truth.** Glass fills, strokes/shine gradients, blur radii, and shadows come from the named Figma Styles below — do not invent per-component hex values or blur radii. Figma uses only **2–3 dark/light background shades** plus a few documented exceptions; keep that restriction in code tokens and recipes.
+- Custom **Tooltip** component only — never the browser's native tooltip (no `title` attribute for UI hints); see Tooltip notes below.
+- Fonts:
+  - Headings/badges: **Space Grotesk**; preview wordmark is **Space Mono Bold 28px** (`auto` + italic `color`).
+  - Interface / body: **DM Sans**
+  - Data / hex / stats: **Space Mono**
+
+### Two color contexts — app theme vs swatch overlay (important)
+
+Do **not** trust Figma variant naming (`Background=Dark/Light`, `Color Scheme=Dark/Light`, `Type=Glass/Transparent`, etc.) to define behavior; it is inconsistent and was built for prototyping. Implement two explicit, semantic contexts instead:
+
+1. **App-theme controls** — anything placed on the page background or other non-swatch surfaces (navigation, menus, dialogs, page buttons/status): follows the **app light/dark theme**, so always light ink on dark surfaces and dark ink on light surfaces.
+2. **Swatch-overlay controls** — anything rendered over a swatch (hex pill, color name, hover controls/actions, contrast previews/tags/stats, overlay glass): reacts to the **color underneath it**, not the app theme. Darker swatch colors get light overlay ink/glass; lighter swatch colors get dark overlay ink/glass. Derive this from the actual swatch color's luminance/contrast, so it works identically in light and dark app themes.
+
+In code, use semantic props/helpers for this (e.g. surface context + auto overlay tone from swatch luminance) rather than Figma's Dark/Light labels. Document the derivation and test both themes × light/dark swatches. Figma property names should only be used to locate layers, never as required component APIs or enums.
+
+- Figma variables already inspected:
+  - `Swatch Roundedness: 24`, `Swatch Roundedness Hover: 18`
+  - `Disabled Swatch Opacity: 40`
+  - `Blur/Strong: 16`
+  - sample swatch colors `Colors/Swatch 1..5`
+  - font tokens and text styles listed above.
+
+### Figma Styles inventory and material rules (inspected 2026-12-17)
+
+The mockup's surfaces are driven by local Figma Styles, not arbitrary colors. Implementation must map these named styles to semantic tokens/recipes and reuse them; only 2–3 background shades per light/dark app theme, with documented exceptions. Phase 0.2 must read exact resolved values from the style definitions and record any overrides.
+
+- **Glass paint styles (fills):** `Glass/Background`, `Glass/Background Darker`, `Glass/Background Light`, `Glass/Dark/Background`, `Glass/Dark/Background Dark`, `Glass/Dark/Background Darker`.
+- **Glass stroke/shine styles:** `Glass/Stroke`, `Glass/Stroke Light`, `Glass/Shine Dark`, `Glass/Shine Light`, `Glass/Dark/Stroke`.
+- **Effect styles:** `Glass/Medium`; `Shadow/Light`, `Shadow/Medium`, `Shadow/Strong`, `Shadow/Extra Strong`; `Combined/Strong Blur/Light`, `Combined/Strong Blur/Medium`, `Combined/Strong Blur/Strong`, `Combined/Strong Blur/Extra Strong`.
+- **Text paint styles observed:** `Light Text`, `Very Light Text`, `Light Dark Text`, `Dark Text`, `Danger Light` (plus existing `Interface/*`, `Data/*`, `Body/*`, `Headings/*`, `Display/*` text styles).
+- **Observed usages / values from context output (verify exact style definitions in Phase 0.2):**
+  - Glass fills are translucent light/dark layers (e.g. option list `Glass/Background` `#ffffff59` with `backdrop-filter: blur(50px)`; dark tooltip `#000000a6`).
+  - Conic shine strokes (`Glass/Shine Light` / `Glass/Shine Dark`) run symmetric white transparent → subtle → bright (`#ffffff00 → #ffffff1b/#0e → #ffffff52/#29 → #ffffffa3/#52 → #ffffffcc/#66`) around the perimeter; light/dark styles use different trims.
+  - Layered shadows appear on menus/hex pills (6-layer soft black stack, e.g. `Shadow/Light`, `Shadow/Medium`); the tooltip uses `Shadow/Light`.
+  - Option List radius `26px`; mode trigger radius `46px`; color-code radius `12px`; tooltip radius `8px`; swatch radius via `Swatch Roundedness` variable.
+  - `Blur/Strong: 16` variable exists, but menus use style-specific blur values (e.g. 50px option list) — follow the Figma Styles/effect style values rather than assuming one global blur.
+
+### Tooltip component and previews (inspected 2026-12-17; clarified by user)
+
+- Component set: **`Tooltip`** (`261:6463`, in `Components`); preview groups appear in `Generator/Default` (`261:6601`), `Generator/Preview/Light` (`261:6609`), and `Generator/Preview/Dark` (`261:7079`), each showing a cursor over a swatch hex pill with tooltip text (“Copy color HEX code”).
+- **User clarification 2026-12-17:** only the **dark tooltip** style exists, and that single dark tooltip is used in **both light and dark color schemes**. Do not add a light-tooltip variant or adapt its colors per theme/swatch.
+- Geometry/type: inline/fitted pill, `padding: 4px 10px`, `gap: 10px`, `height: 28px` (`width:150px` in preview), radius `8px`, centered `Interface/label` text: **DM Sans Regular 13px/18px**.
+- Styling (both app themes): fill style `Glass/Dark/Background Darker` (`#000000a6`), stroke style `Glass/Shine Dark` conic stroke, effect style `Shadow/Light` layered shadow, ink `#f5f5f5`.
+- **Rule:** all UI tooltips use this custom dark glass component in both color schemes (bits-ui tooltip primitive under the hood); the browser's native tooltip must never appear in the app — do not rely on HTML `title` for hints, and ensure icon-only controls get the custom tooltip with accessible description/focus behavior.
+
+### Dark mode preview notes (inspected 2026-12-16; frame renamed `Generator/Preview/Dark` 2026-12-17)
+
+From frame **`Generator/Preview/Dark`** (`261:5652`, 1448×1024, `background:#151515`):
+
+- Navigation (app-theme context): dark glass controls; wordmark `auto` at `#f3ede0a6` + `color` italic `#ffffff`; center mode dropdown open with glass trigger (`Glass/Dark/Background` + `Glass/Shine Dark`, radius 46px), chevron-up, and dark option list (`Glass/Dark/Background Dark`, radius 26px, `backdrop-filter: blur(50px)`, layered shadow, conic shine border). Right side has 3 icons (contrast/colorblind/settings-like) in light ink `#f5f5f5`.
+- Page + swatches: dark page `#151515`; swatch cards keep their color fills. Dark colours (`#2274a5`, `#632b30`) show light overlay pill text/controls; light colours (`#e7eb90`, `#fadf63`, `#e6af2e`) show dark overlay pill text/controls (`#191919`). Swatch hover shows controls/actions; swatch name at 60% opacity.
+- **Audit note:** Figma layers labelled `Color Scheme=Dark` on the dark swatches include a 0.7 opacity rectangle in the preview. Treat this as an observed rendering detail to verify in Phase 0.2 — do not infer a component API from the label. Confirm whether dark swatches are dimmed only in dark app theme or always, and whether overlay tone should follow raw swatch luminance before/after dimming.
+- Dark glass tokens seen: dark glass fills around `#0000001a`–`#0000004d`, conic white shine border (`transparent → #ffffff0e → #ffffff29 → #ffffff52 → #ffffff66`, mirrored), white-ish ink `#f5f5f5`, glass blur up to 50px on menus (design token `Blur/Strong: 16` also exists).
+- Light/dark ink pairs seen: light text `#f5f5f5`, dark text `#191919`; hover controls tint follows swatch-aware ink (`#191919` on light swatches).
+- The preview shows Contrast Drag and Contrast Check swatch views alongside Default, plus open dropdown, hover controls, and a tooltip preview, in dark app theme — use it as the primary dark-mode visual reference for Phase 1 and later phases.
+
+### Light mode preview notes (inspected 2026-12-17)
+
+From frame **`Generator/Preview/Light`** (`261:6602`, 1448×1024, `background:#ffffff`):
+
+- Light app theme shows the same palette/generator structure with a white page, dark ink (`#191919`) for app-theme controls, wordmark `auto` at `#302e29a6` and italic `color` at `#302e29`, and Navigation padding `8px 42px` / 62px height.
+- Open mode dropdown uses the light glass trigger (`Glass/Dark/Background` + `Glass/Shine Light`, radius `46px`) with glass Option List (`Glass/Background`, radius `26px`, `backdrop-filter: blur(50px)`, layered shadow, conic stroke); selected option row shows checkmark, dark text.
+- Palette shows swatch views including Default, Contrast Drag, Contrast Check, hover actions; bottom chips/names remain swatch-overlay adaptive (light chips + dark text on light swatches, dark/transparent on dark swatches). A `Tooltip preview` group is present; the single dark tooltip style is used in both color schemes (see Tooltip notes above).
+- Use `Generator/Preview/Light` as the primary light-app reference for glass/surfaces and menu open state in Phase 1+; keep `Generator/Default` for resting/default swatch states.
+
+### Figma component families to implement
+
+Do not clone all 149 Figma components one-for-one, and do not mirror Figma's variant names as enums/props. Those `View`/`State`/`Background`/`Color Scheme` labels only describe prototyping structures and visual states. Normalize into a small, semantically named Svelte component set that covers these visual families (e.g. swatch card states as actually needed, overlay tone auto-derived from swatch color, app theme from theme context):
+
+- `Color` / swatch: resting/hover card, default preview, contrast preview, disabled/dimmed, shades, split, contrast-drag interactions; overlay adaptive ink (see two-context rule above).
+- Navigation shell: brand, mode caption, method dropdown, icon controls, per-mode layouts/states.
+- Icon button: transparent vs glass, medium/small, resting/hover/disabled; follows app theme on background, or adaptive overlay tone when on a swatch.
+- Controls / Actions: hover action stack (grip, contrast, arrow-up, close/remove, copy, move, rows etc.).
+- `Color Code`, `Name`, `Stat`, `Tag` (Pass/Fail), `Color Shade`, `Basic Contrast Check`.
+- Dropdown trigger, icon dropdown, option list, option row.
+- Slider, labelled slider, thumb, Palette Adjustment (Hue, Saturation, Brightness, Temperature).
+- Button variants (clear/filled, neutral/light/danger styles, resting/hover/disabled).
+- Dialog.
+- Tooltip: custom **dark glass pill used in both light and dark color schemes** (single style; see Tooltip notes above); wraps bits-ui tooltip primitive, shows on hover/focus with accessible description, never uses native browser `title` tooltip.
+- Icons: use **Lucide Svelte** (`@lucide/svelte`), not a hand-rolled icon set. Follow https://lucide.dev/guide/svelte/getting-started: `pnpm install @lucide/svelte`, import per-icon (`import Camera from '@lucide/svelte/icons/camera'`) for tree-shaking; map the Figma icon list (columns-3, chart-pie, eye, copy, contrast, contrast-up, contrast-text, x, plus, rows-3, move-horizontal, square-pen, swatch-book, grip, check, search, triangle, arrow-up/down, chevron-down/up, settings, settings-2, blend, circle-person-arms-spread, undo-2, etc.) to matching Lucide names. **No generic icon wrapper/component around Lucide.** If a glyph has no Lucide equivalent, use the closest match, or inline that specific SVG in the component that needs it.
+
+### New user-facing features
+
+- **Contrast Check**: in-swatch large/small/UI text previews, automatic foreground contrast, AA/AAA Pass/Fail tags, ΔH/ΔL/LC stats, contrast drag interactions, color code/name, result states for black/white foregrounds.
+- **Colorblind Test**: filter dropdown (e.g. Protanopia; inspect full option list in Figma), split original/simulated swatch cards with divider/arrows. Simulation is display-only and never mutates palette or locks.
+- **Tweak Palette**: four global sliders (Hue, Saturation, Brightness, Temperature), live preview row, apply/cancel/reset, respects locks.
+- **Additional swatch views**: Shades and Split; hover controls/actions; disabled state.
+- **Color names**: swatch display includes human-readable names (e.g. “Rich Cerulean”, “Lime Cream”). Use **meodai/color-names** (https://github.com/meodai/color-names, npm `color-name-list`) for nearest-name lookup; choose an appropriate subset/compact table due to full-list size.
+
+### Motion from Figma `Animation` page
+
+- Notch appear/disappear and width change on swatches.
+- Card reorder/removal spring motion; controls/actions slide/fade; tag pop/rotate; focus swipe stats; add-color bubble scale/rotate/spring.
+- Observed timing examples from `get_motion_context`:
+  - corner fillet radius `0 → 18` over ~0.5s, `cubic-bezier(.514, -.002, .251, 1)`
+  - corner pieces translate `±23px`, ~0.5s, `cubic-bezier(0, 0, .58, 1)`
+  - tag pop/scale/rotate around 0.8–1.0s; fade ~0.4s
+  - cursor/control slides 0.5–0.6s
+- Implementation direction already prototyped: one parametric SVG path for the swatch silhouette; persistent Svelte `Spring` values drive depth/width; no boolean operations or path-string swapping.
+- All motion must be interruptible/reversible and respect `prefers-reduced-motion` (instant/short opacity fallback).
+
+### Existing behavior to keep
+
+- 2–16 colors; Auto prior sampler with locks; harmony methods.
+- Lock/unlock individual and all; add Lab midpoint; remove (min 2); drag reorder with lock; edit HSV/hex; copy hex with Clipboard fallback; export `palette.txt`; status line error clear-after-4s.
+- Keyboard shortcuts: Space generate, `1`–`9` toggle locks, `L` lock all, `U` unlock all, Escape close overlays; don't trigger while typing in inputs/menus/dialogs.
+- Persistence under `autocolor.state.v1` (migrate safely to v2; don't lose old state).
+- Static GitHub Pages build; client-only (`ssr = false`, `prerender = true`); no cassette in runtime/build; base-path safety.
+
+### Constraints and guardrails
+
+- SvelteKit 3, Svelte 5 runes, strict TypeScript, Paraglide for every user-facing string in `en.json`, `pt.json`, `fr.json`, bits-ui for menus/popovers/sliders/tooltips/dialogs.
+- **Styling (decided 2026-12-19, replaces the earlier "utilities only / no `<style>`" rule):** Tailwind 4 utilities for layout, spacing, sizing, typography, grid, and simple state variants in markup. Material recipes (glass fills, strokes/shine, blur, shadows, ink, hover/disabled/transition wiring) live in **plain CSS** keyed by a semantic class and `data-*` attributes — never as `[--material-*:...]` arbitrary-property strings in TypeScript. Design tokens in `src/lib/styles/tokens.css` (theme/overlay blocks, `@theme`, `@property`); material recipes in `src/lib/styles/materials.css`; `src/routes/layout.css` imports both and keeps base/global rules. `src/lib/ui.ts` shrinks to `cn()` plus a few layout-only constants. Scoped component `<style>` blocks are allowed for genuinely bespoke visuals (SV pad, swatch silhouette). No Sass/preprocessor — native CSS nesting, custom properties, `@property`, `@theme`, `@layer`, and `@utility` cover authoring needs.
+- **Icons:** direct per-icon `@lucide/svelte/icons/<name>` imports; never a generic wrapper around Lucide and never a hand-rolled icon set. Delete `Icon.svelte`/`icons.ts` in Step 1.1a.
+- **Glass/surface styles:** implement glass fills, conic stroke/shine, blur radii, shadows, and text paint colors as shared tokens/recipes matching Figma Styles; keep 2–3 light/dark background shades with documented exceptions; no ad-hoc component glass values. Use custom tooltip component everywhere, never native browser tooltips.
+- Color/geometry/tweak/simulation logic stays pure and unit-tested. Locks are immutable during generation, tweaks, and commit.
+- No new animation framework required; Svelte motion/reactivity + SVG path geometry + CSS transforms/opacity suffice.
+- Existing AGENTS visual-language bullet (“white surfaces, near-black ink, blue accent”) is stale once the redesign lands; update it in Phase 1.
+- **Desktop only for now:** no mobile/tablet layout in this redesign pass (Figma has desktop 1448×1024 frames only). Mobile is explicitly deferred until the user requests it later.
+
+## Review decisions (2026-12-16 feedback)
+
+- **Roadmap path:** `REDESIGN_ROADMAP.md` at repo root, linked from `AGENTS.md`; always read + update per step.
+- **Two color contexts:** app-theme controls follow app light/dark; swatch-overlay controls derive light/dark from the swatch color beneath them. Ignore misleading Figma property names.
+- **Units:** Figma units = CSS px at 1:1; palette gaps are 8px. State any non-1:1 conversion explicitly if one is ever introduced.
+- **Components first:** add an early normalized component-kit step (Phase 0.5) before screen integration; refine components as they are used rather than trying to perfect all of them upfront or cloning all Figma variants.
+- **Icons:** use `@lucide/svelte` per Lucide Svelte docs.
+- **Responsive/mobile:** desktop only for now; mobile layout deferred to a later request.
+- **Fonts:** load from **Google Fonts**, scoped to only needed families/weights/styles.
+- **Color names:** use meodai/color-names (`color-name-list`).
+
+## Review decisions (2026-12-19 cleanup planning)
+
+- **New Step 1.1a before 1.2:** styling foundation (CSS recipes + optional scoped `<style>`) and structural cleanup happen before swatch-card work, not deferred to Phase 8. Old components/routes are still removed in 8.1 as planned.
+- **Styling model:** Tailwind for layout/spacing/typography/simple states; material recipes in plain CSS keyed by semantic class + `data-*`; tokens in `src/lib/styles/tokens.css`, materials in `src/lib/styles/materials.css`; `ui.ts` shrinks to `cn()` + layout constants; scoped `<style>` allowed for bespoke visuals. **No Sass/preprocessor.**
+- **Icons:** no wrapper around Lucide — direct `@lucide/svelte/icons/<name>` imports only; hand-rolled `Icon.svelte`/`icons.ts` removed in 1.1a; missing glyphs are inlined per-component.
+- **Testing (TDD + browser/E2E):** TDD for pure logic; Vitest browser component tests for interactions; Playwright Test E2E against the static build (smoke, persistence/migration, base path, no-cassette); deterministic Playwright visual snapshots for kit/swatches in light/dark; axe accessibility pass in Phase 7 QA. Test files use `.spec.ts`.
+- **Tests are the source of truth — never move the goalposts:** if a test fails and correctly asserts intended behaviour, fix the code; never edit/weaken/skip/delete the test to pass. Only change a test when intended behaviour changes, and say so explicitly. Written to AGENTS.md and global memory.
+
+## Review decisions (2026-12-17 approval feedback)
+
+- **Roadmap approved** with three follow-ups; user will continue with implementation at a later date. Do not start Phase 0.1 until asked.
+- **Follow Figma Styles for glass materials:** use the named Figma styles for blur radii, glass/stroke/background colors and shadows; keep the mockup's limited 2–3 background shades per app theme (few documented exceptions).
+- **Custom tooltip only:** reviewed new Tooltip component and `Default` / `Preview/Light` / `Preview/Dark` previews; browser native tooltips must never be used in the app.
+- **Tooltip color rule (user clarification 2026-12-17):** only the dark tooltip version exists and it is used for both color schemes (light and dark app themes). No light tooltip variant.
+- **Light preview added:** reviewed `Generator/Preview/Light` (`261:6602`) for light app-theme glass and menu reference.
+
+## Open questions / review notes
+
+Can be answered in Plannotator annotations; defaults listed.
+
+1. **Theme default + control placement:** follow system `prefers-color-scheme` by default; allow explicit light/dark override persisted in state. Confirm where the app-theme switch lives in Figma navigation or settings (dark preview shows right-side icons but no explicit labelled theme toggle yet). (Default: system default + override in settings, persisted.)
+2. **Palette size / lock-all / export / settings placement:** map existing actions to Figma navigation, menus, dialog, and/or bottom controls during Phase 1; inspect Figma variants before coding. (Default: preserve all actions with accessible labels and shortcuts; don't lose capability.)
+3. **Shades / Split / Contrast Drag semantics:** inspect exact Figma layer content/prototype notes before implementing Phase 5/2.3; treat visual result as reference, but define clean semantic states instead of copying Figma variant names.
+
+---
+
+## Design notes
+
+### Audit 2026-12-17 (Phase 0.2)
+
+**Source and limitation:** Figma Desktop MCP is not present in the current tool catalog. The values below are compiled from the 2026-12-17 Figma inspection already recorded in this roadmap. Any value marked **(provisional)** is a best-effort concrete value to unblock Phase 0 and must be checked against the named Figma Style definitions when Figma MCP access returns; no per-component ad-hoc values may be introduced in the meantime.
+
+#### App themes and surface budget
+
+| Role                                   | Light app theme             | Dark app theme                          | Notes                                               |
+| -------------------------------------- | --------------------------- | --------------------------------------- | --------------------------------------------------- |
+| Page (`app-bg`)                        | `#ffffff`                   | `#151515`                               | From `Preview/Light` and `Preview/Dark`.            |
+| Raised surface (`app-panel`)           | `#ffffff`                   | `#1f1f1f`                               | Inputs/menus fall back to glass materials.          |
+| Secondary surface (`app-panel-raised`) | `#f5f5f3` **(provisional)** | `#262626` **(provisional)**             | Kept inside the 2–3 shade budget.                   |
+| Hover/control fill (`app-hover`)       | `#f0f0ed` **(provisional)** | `#2a2a2a` **(provisional)**             | Third background shade; interactions only.          |
+| Ink (`app-ink`)                        | `#191919`                   | `#f5f5f5`                               | Light Text `#f5f5f5`, Dark Text `#191919`.          |
+| Muted ink (`app-muted`)                | `#6b6b66` **(provisional)** | `#a3a3a3` **(provisional)**             | Wordmark light `#302e29a6`, dark `#f3ede0a6`.       |
+| Brand ink                              | `#302e29`                   | `#ffffff`                               | Italic `color` wordmark.                            |
+| Brand muted                            | `#302e29a6`                 | `#f3ede0a6`                             | Regular `auto` wordmark.                            |
+| Accent / soft                          | `#4b53f3` / `#eceeff`       | `#7b82ff` / `#26294a` **(provisional)** | Preserves old accent and gives dark-theme contrast. |
+| Danger / success                       | `#c22f2f` / `#1a7f37`       | `#ff8a8a` / `#4ade80` **(provisional)** | Supports `Danger Light` and Pass/Fail tags.         |
+
+Exceptions to the 2–3 shade rule: translucent `Glass/*` fills/strokes/shine paints from Figma Styles and swatch colors themselves. No component-specific opaque background hexes are allowed.
+
+#### Figma Style materials
+
+| Token / Figma Style                                                 | Value                                                                                                                                       | Notes                                                                                                    |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `Glass/Background`                                                  | `#ffffff59`                                                                                                                                 | Observed option-list fill.                                                                               |
+| `Glass/Background Darker`                                           | `#ffffff8c` **(provisional)**                                                                                                               | Light glass stronger fill.                                                                               |
+| `Glass/Background Light`                                            | `#ffffffb8` **(provisional)**                                                                                                               | Light glass highlight fill.                                                                              |
+| `Glass/Dark/Background`                                             | `#0000001a`                                                                                                                                 | Lower end of observed dark glass range.                                                                  |
+| `Glass/Dark/Background Dark`                                        | `#0000004d`                                                                                                                                 | Upper end of observed dark glass range.                                                                  |
+| `Glass/Dark/Background Darker`                                      | `#000000a6`                                                                                                                                 | Observed dark tooltip fill.                                                                              |
+| `Glass/Stroke`                                                      | `#ffffff8c` **(provisional)**                                                                                                               | Light glass stroke.                                                                                      |
+| `Glass/Stroke Light`                                                | `#ffffffb8` **(provisional)**                                                                                                               | Light highlight stroke.                                                                                  |
+| `Glass/Dark/Stroke`                                                 | `#ffffff29` **(provisional)**                                                                                                               | Dark glass stroke.                                                                                       |
+| `Glass/Shine Light`                                                 | conic `#ffffff00 → #ffffff1b → #ffffff52 → #ffffffa3 → #ffffffcc` mirrored                                                                  | Observed stops; symmetric conic ring.                                                                    |
+| `Glass/Shine Dark`                                                  | conic `#ffffff00 → #ffffff0e → #ffffff29 → #ffffff52 → #ffffff66` mirrored                                                                  | Observed stops; used by dark controls and tooltip.                                                       |
+| `Blur/Strong`                                                       | `16px`                                                                                                                                      | General glass blur token.                                                                                |
+| Option list / menu blur                                             | `50px`                                                                                                                                      | Observed menu backdrop-filter, used by shared menu glass recipe.                                         |
+| `Glass/Medium`                                                      | blur `16px` **(provisional)**                                                                                                               | Effect-style equivalent of `Blur/Strong`.                                                                |
+| `Shadow/Light`                                                      | 6-layer soft black stack (light) **(provisional exact layers)**                                                                             | Used by tooltip, pills, light glass.                                                                     |
+| `Shadow/Medium` / `Strong` / `Extra Strong`                         | progressively stronger 6-layer black stacks **(provisional exact layers)**                                                                  | Dark app glass uses `Strong`; menus use `Medium`.                                                        |
+| `Combined/Strong Blur/Light` / `Medium` / `Strong` / `Extra Strong` | `Shadow/*` + blur combination recipes                                                                                                       | Implemented as shared glass recipes rather than new per-component values.                                |
+| Text paints                                                         | `Light Text #f5f5f5`, `Very Light Text #ffffff`, `Light Dark Text #302e29`, `Dark Text #191919`, `Danger Light` **(provisional `#ffb4b4`)** | `Light Dark Text` and `Dark Text` are swatch-overlay/light paints; `Light Text` is overlay/app dark ink. |
+
+#### Geometry, type, and state tokens
+
+- Radii: swatch resting `24px`, hover `18px`; option list `26px`; mode trigger `46px`; color code `12px`; tooltip `8px`. Old UI keeps `panel 10px`, `menu 12px`, `editor 14px` compatibly.
+- Disabled swatch opacity: `40%`.
+- Fonts: Space Grotesk `400/700` (headings/badges), DM Sans `400/500` (body/interface), Space Mono `400/700` + `700 italic` (data/hex/stats + italic wordmark). Google Fonts scoped URL only.
+- Tooltip (single dark style in both app themes): fill `Glass/Dark/Background Darker #000000a6`, stroke `Glass/Shine Dark`, shadow `Shadow/Light`, ink `#f5f5f5`, padding `4px 10px`, gap `10px`, min-height/height `28px`, radius `8px`, DM Sans 13px/18px, bits-ui tooltip primitive with accessible description; never native `title`.
+- Swatch-overlay tone derivation: compare WCAG contrast of light ink `#f5f5f5` and dark ink `#191919` against the raw swatch color; pick the higher contrast. `light` tone means light ink/glass (dark swatches), `dark` tone means dark ink/glass (light swatches). Cross-check against Figma samples: `#e7eb90`, `#fadf63`, `#e6af2e` → dark; `#2274a5`, `#632b30` → light. Dimming: the 0.7 dark-theme rectangle seen in Figma is treated as a preview rendering detail, not a component API; overlay tone uses the raw swatch color. Re-verify dimming against Figma before adding any dimming behavior.
+- Motion: corner fillet `0 → 18` ~0.5s `cubic-bezier(.514, -.002, .251, 1)`; corner pieces `±23px` ~0.5s `cubic-bezier(0, 0, .58, 1)`; tag pop/scale/rotate ~0.8–1.0s, fade ~0.4s; controls slide 0.5–0.6s. All interruptible and reduced-motion aware.
+
+#### Implementation notes (Phase 0)
+
+- Light tokens apply to `:root, [data-theme='light']`, while dark tokens apply to `[data-theme='dark']`; the explicit light selector lets the `/kit` preview keep a light panel beside a dark panel under either app theme. Overlay tone selectors (`[data-overlay-tone='light'|'dark']`) override the adaptive `--glass-*` contract without changing app-theme tokens.
+- Shared `glass-surface` / `glass-tooltip` recipes consume the adaptive glass variables. General glass blur is `16px`; the menu recipe overrides `--glass-blur` to `50px`. Tooltip is always the single dark material (`#000000a6`, light ink, dark shine stroke, light shadow) and is explicitly given `role="tooltip"` in addition to bits-ui's trigger `aria-describedby`.
+- `SwatchSurface` drives `swatchPath` through `svelte/motion` `Spring` instances and passes `{ instant: prefersReducedMotion.current }` to `.set()` (Svelte 5 `Spring` has no `jump`/`next`). State v2 removes the legacy v1 key only after saving the migrated v2 snapshot succeeds.
+
+#### Feature/action map (existing actions must survive Phase 1)
+
+| Existing action                    | Figma target (Phase 1 mapping)                                         | Keyboard / non-drag path                |
+| ---------------------------------- | ---------------------------------------------------------------------- | --------------------------------------- |
+| Brand/mode caption                 | Navigation left: wordmark + mode caption                               | —                                       |
+| Method select (Auto + 7 harmonies) | Navigation mode dropdown, glass trigger + option list/row              | Arrow keys, Enter, Escape               |
+| Generate                           | Navigation action/icon button (exact placement confirmed in Phase 1.1) | Space                                   |
+| Palette size 2–16                  | Slider/labelled slider control or settings dialog                      | Arrow keys on slider                    |
+| Lock/unlock individual             | Swatch hover action + locked state                                     | `1`–`9`                                 |
+| Lock all / Unlock all              | Navigation/settings action or dialog                                   | `L` / `U`                               |
+| Add midpoint                       | Add-color bubble between swatches                                      | Focusable add button + Enter            |
+| Remove                             | Swatch hover action                                                    | Focusable remove button                 |
+| Reorder                            | Drag with grip (`text/plain` index) + keyboard alternative             | Move up/down buttons/keys               |
+| Copy hex                           | Hex pill click + swatch copy action                                    | Focusable buttons; copied uppercase hex |
+| Edit color                         | Floating color editor popover                                          | Focus trap/return + Escape              |
+| Export `palette.txt`               | Navigation/settings action                                             | Focusable button                        |
+| Status line                        | Accessible status region/toast; 4s error clear                         | `aria-live`                             |
+| Contrast Check                     | Navigation Contrast state + swatch contrast view/tags/stats            | Keyboard reachable                      |
+| Colorblind Test                    | Navigation Colorblind filter dropdown + split view                     | Keyboard reachable                      |
+| Tweak Palette                      | Navigation Tweak mode + 4 sliders + apply/cancel/reset                 | Keyboard reachable                      |
+
+No existing action is dropped; colour math, lock immutability, midpoint add, 2–16 bounds, reorder-with-lock, uppercase copy/export, shortcuts, drag/drop and reduced motion remain invariants.
+
+## Phases and steps
+
+### Phase 0 — Adopt roadmap and build foundations
+
+- [x] **0.1 Adopt roadmap in repo**
+  - Add `REDESIGN_ROADMAP.md` at repo root (copy this document, keep status boxes).
+  - Add to `AGENTS.md` a short section: `REDESIGN_ROADMAP.md` is the source of truth for redesign work; **always read it before redesign work, work one requested step at a time, and update it after every step** with status, decisions, and verification.
+  - Verify no unrelated user files (`TODO.md`, `.idea/`) are touched.
+  - Acceptance: `AGENTS.md` points to roadmap; roadmap is formatted; user knows next step.
+
+- [x] **0.2 Audit Figma tokens, text styles, shadows, and component states**
+  - Collect exact resolved values from the named Figma Styles into a short `Design notes` section here: light/dark app surfaces (confirm only 2–3 background shades + exceptions), app-theme controls, swatch-overlay adaptive ink/glass, all `Glass/*` fills/strokes/shine, blur radii, `Shadow/*` and `Combined/Strong Blur/*` effects, radii, icon sizes, text paint styles (`Light Text`, `Dark Text`, etc.), and component states. Use `Generator/Default`, `Generator/Preview/Light`, and `Generator/Preview/Dark`.
+  - Verify actual rendered behavior rather than trusting Figma variant labels: app-theme vs swatch-overlay contexts and whether/when dark swatches use a 0.7 opacity/dimming treatment. Record the rule and edge cases (light yellow, mid-tone, dark navy/plum). Tooltip rule is already decided: single dark tooltip style used in both light and dark color schemes.
+  - Map existing app actions to Figma controls; list anything missing.
+  - Acceptance: design tokens (light + dark, including Figma Styles materials), tooltip specs, and feature/action map documented; no implementation blockers left ambiguous.
+
+- [x] **0.3 Design tokens, fonts, and theme foundation**
+  - Load **Google Fonts** scoped to only required cuts: Space Grotesk 400/700; DM Sans 400/500; Space Mono 400/700 + 700 italic. No self-hosted woff2 files unless later requested. Verify only needed fonts/weights load.
+  - Expand `src/routes/layout.css` `@theme` with redesign tokens for light/dark app surfaces (restricted 2–3 shades + documented exceptions), app ink, swatch-overlay ink/glass, accents, Figma Style glass fills, conic shine strokes, shadows, blur radii, radii, motion easings, and the single dark custom tooltip material; map existing tokens compatibly while old UI still builds. Put reusable glass recipes (e.g. glass surface classes including `backdrop-filter` blur + conic stroke + shadow) in `src/lib/ui.ts` so components do not hand-roll materials.
+  - Add light/dark **app theme** switching mechanism (`data-theme` on `html`, system default + persisted override placeholder) covering `Preview/Dark` `#151515` page background and `Preview/Light` `#ffffff` page/light ink/glass treatments. Keep swatch-overlay tone separate and luminance-derived.
+  - Do not break current page yet; `pnpm check`, `pnpm build` stay green.
+  - Acceptance: light/dark app tokens and scoped Google Fonts load; Figma Style glass/shadow/blur tokens match audit; app theme toggle previewable in isolation; overlay adaptive helper documented; existing page still works.
+
+- [x] **0.4 Motion primitives and notch geometry integration**
+  - Promote prototype `src/lib/notch.ts` to production geometry module; keep `tests/notch.test.ts`.
+  - Add shared motion configuration (`spring` stiffness/damping presets, durations, easings, reduced-motion helper) in `src/lib/motion.ts` or equivalent.
+  - Create a reusable `SwatchSurface`/`SwatchShape` component using `<path>` + spring-driven notch params; keep `/notch` harness temporarily if useful, otherwise remove after real swatch uses it.
+  - Acceptance: notch in/out/width built into component; unit tests + reduced-motion behavior verified.
+
+- [x] **0.5 Component kit foundation (build primitives first, polish while integrating)**
+  - Install `@lucide/svelte`; replace ad-hoc icon usage in new UI with Lucide imports per docs (`@lucide/svelte/icons/<name>`), tree-shaken. Old `Icon.svelte`/`icons.ts` are deleted in Step 1.1a (replaced by direct Lucide imports in old components too; no wrapper).
+  - Build normalized, semantic Svelte primitives covering the Figma families: icon button, button, glass surface/pill (using shared Figma Styles tokens/recipes), dropdown/option list/row, tag, slider/thumb, dialog, color code/name, **custom dark Tooltip used in both color schemes** (bits-ui tooltip primitive, glass pill per Tooltip specs; no native browser `title` tooltips). Use bits-ui primitives for menus/popovers/sliders/tooltips/dialogs.
+  - Build a temporary interactive component preview route (e.g. `/kit`, unlisted in nav; remove in Phase 8 cleanup) that shows every primitive with resting/hover/focus/disabled states in **both app themes** and **over both dark and light swatch colors** (overlay adaptive tone), including custom dark tooltip examples on icon controls and over swatches in both app themes (matching `Default` / `Preview/Light` / `Preview/Dark`).
+  - Keep APIs small and semantic; do not mirror Figma `Background=`/`Color Scheme=` enums. Good enough to use in Phase 1; refine each component as real screens consume it rather than waiting for universal perfection.
+  - Acceptance: primitives render and behave in preview in light/dark app + light/dark swatch contexts; custom tooltip shows on hover/focus and never native tooltip; glass fills/blur/strokes/shadows use shared Figma Style tokens; keyboard/focus states work; `pnpm check`/`build` green.
+
+- [x] **0.6 State model and migration**
+  - Extend persisted state to v2: palette colors/locks/method, app theme scheme, active swatch view, colorblind simulation type, tweak draft/active mode as needed.
+  - Read existing `autocolor.state.v1`; migrate safely, ignore corrupt data, keep defaults.
+  - Add tests for migration and fallback.
+  - Acceptance: old saved palettes load; new fields persist; corrupt storage doesn't crash.
+
+### Phase 1 — App shell, visual system, and existing feature parity
+
+- [x] **1.1 Navigation shell**
+  - Build new 62px Navigation component using Phase 0.5 primitives and Lucide icons: brand, mode caption, method/dropdown controls, icon buttons, states for Default/Contrast/Colorblind/Tweak.
+  - Use bits-ui `DropdownMenu`/popover primitives for menus; icon-only controls labelled with `aria-label` and `aria-pressed` where relevant and wrapped in the custom Tooltip (never native `title`). Controls on the navigation/background follow app theme only.
+  - Use the light preview's open-menu glass treatment (`Preview/Light`) and dark preview equivalent (`Preview/Dark`) via shared glass recipes/tokens, not one-off component styles.
+  - Preserve existing shortcut handling and focus styles.
+  - Acceptance: shell matches Figma structure in light/dark app themes; menu opens/closes via mouse + keyboard; Escape closes overlays.
+
+- [x] **1.1a Styling foundation and structural cleanup** (inserted before 1.2 on 2026-12-19; completed 2026-12-19)
+  - **Styling foundation**
+    - Create `src/lib/styles/tokens.css` (theme/overlay `--scheme-*` blocks, `@theme`, `@property`, token values), `src/lib/styles/materials.css` (`@utility material` + semantic recipe classes) and `src/lib/styles/motion.css` (all `@keyframes` and `motion-*` utilities from the 2026-12-19 animation commit: dialog overlay/panel/body/action, option list/row, fade, plus the `prefers-reduced-motion` disable); `src/routes/layout.css` imports them and keeps only base/global rules (reset).
+    - Deduplicate the `--scheme-*` blocks: merge `:root, [data-theme='light'], [data-overlay-tone='dark']` and `[data-theme='dark'], [data-overlay-tone='light']`; keep app-only tokens in theme blocks.
+    - Move every material recipe out of `src/lib/ui.ts` into CSS keyed by semantic class + `data-*` attributes (e.g. `.material-trigger` with `[data-variant='glass'|'transparent']`, same pattern for button, icon button, option list/row, tag, color code, tooltip, dialog, slider, panel, navigation). Components keep their existing semantic props and set `data-variant`/`data-tone`/`data-size`; CSS owns all `--material-*` wiring. No `[--material-*:...]` arbitrary-property utilities in TypeScript.
+    - Move layout-only values (widths, gaps, padding) into normal Tailwind utilities in component markup; remove conflicting defaults (`menuTriggerWidthClass` 183.33px, `optionListWidthClass` 182px vs Navigation's 180/179px overrides).
+    - Shrink `src/lib/ui.ts` to `cn()` (replacing the `.filter(Boolean).join(' ')` sites, including the new ones in `Dialog`/`SelectMenu`/`OptionRow`) plus at most a few layout-only constants; delete all dead exports/legacy aliases (`appFocusRingClass`, `disabledClass`, `sliderRangeClass`, `buttonClass`, legacy `actionButton*`, `glass*`, `menuTriggerClass`, `optionListBaseClass`, `optionListClass`, and the motion class constants added by commit `e1da38f`: `dialogBodyInMotionClass`, `dialogBodyOutMotionClass`, `dialogCancelInMotionClass`, `dialogCancelOutMotionClass`, `dialogConfirmInMotionClass`, `dialogConfirmOutMotionClass`, `optionRowInMotionClass`, `optionRowOutMotionClass`, `menuChevronClass`, `menuChevronOpenClass`, `menuChevronClosedClass`).
+    - **Motion selection via `data-state`:** replace the open/closed ternary class switches from commit `e1da38f` with CSS driven by `data-state`/`data-open`:
+      - `Dialog.svelte`: body/action buttons get `data-state={open ? 'open' : 'closed'}` (or the element's `data-state`) and the CSS in `motion.css` selects `.motion-dialog-body[data-state='closed']` etc. instead of swapping class names; the per-button stagger delays (`--motion-action-in-delay`, `--motion-action-out-*-delay`) move into a `data-action='cancel'|'confirm'` CSS rule, not `dialogCancelOutMotionClass`/`dialogConfirmOutMotionClass`.
+      - `OptionRow.svelte`: rows get `data-state={open ? 'open' : 'closed'}` and the row classes become `.motion-option-row[data-state='open'|'closed']`; keep the `--option-row-open-delay`/`--option-row-close-delay` inline custom properties computed from `dropdownRowDelay`/`dropdownRowCloseDelay` (data-driven, fine) or move to a helper.
+      - `SelectMenu.svelte`: chevron uses `data-open` (or `data-state`) with CSS rules `.menu-chevron[data-open='true'] { rotate: 180deg; … }` and the open/closed easings defined in CSS; remove the `menuChevron*Class` exports.
+    - Standardize variant selection on `Record` maps or CSS `data-*` rules instead of nested ternaries (`Button`, `Tag`, `IconButton`, `Slider`).
+    - Allow scoped component `<style>` for bespoke visuals (SV colour pad, swatch silhouette/overlay); document the rule in AGENTS.md (already updated in plan docs).
+    - **Icons:** remove hand-rolled icons — replace `Icon.svelte` usage in old `Swatch.svelte`/`ToolButton.svelte`/`ColorEditor.svelte` and `/notch` with direct `@lucide/svelte/icons/<name>` imports (no wrapper component), then delete `src/lib/components/Icon.svelte` and `src/lib/icons.ts`. Kit icons stay direct Lucide imports.
+    - Update `tests/design-tokens.test.ts`: rename to `.spec.ts`, assert the CSS contract (token values, `@property` non-inheritance, material transition list, no `figma` identifiers/no brightness hacks across `styles/*.css` + kit), drop assertions on `ui.ts` string content and the `no <style>` kit rule; keep the Dialog no-X/no-close guardrail.
+    - Update `tests/motion.test.ts` (from commit `e1da38f`): rename to `motion.spec.ts` and read keyframes/utilities from `src/lib/styles/motion.css` instead of `src/routes/layout.css` (assert the reduced-motion disable there too). Keep `src/lib/dropdown.ts` + `tests/dropdown.test.ts` (rename to `dropdown.spec.ts`) as-is — pure geometry module, already tested.
+    - Add component browser specs for the motion refactor: dialog open/close states (`data-state`), option row stagger delays from `dropdownRowDelay`/`dropdownRowCloseDelay`, SelectMenu chevron rotation and side choice via `chooseDropdownSide`, reduced-motion disabling animations.
+  - **Structural cleanup**
+    - Split `src/lib/state.ts` into `src/lib/state/schema.ts` (types, defaults, `oneOf` guards, loop-based `sanitizeTweakDraft`, shared slider bounds, version→migrate map, v1→v2 migration) and `src/lib/state/storage.ts` (localStorage load/save/migrate-on-load); keep `autocolor.state.v2`/v1 keys.
+    - Add `src/lib/contrast.ts` (relative luminance, WCAG contrast ratio, ink choice) and have `overlay.ts` consume it; `src/lib/palette/operations.ts` for pure palette ops (size, add midpoint, remove, move + lock, toggle/lock-all/unlock-all, update colour); small `clipboard.ts`/`download.ts`/`shortcuts.ts` helpers extracted from `+page.svelte`.
+    - `+page.svelte` uses `createDefaultState` + a `toPersistedState` mapper instead of re-declaring defaults and snapshot; consolidate `theme.ts` to one apply + one watch API.
+    - Consolidate `clamp`/`wrapHue` into one home (`stats.ts` or `math.ts`); move inline colorblind label map out of `Navigation` into the labels module (`methods.ts` or `labels.ts`); clean up `auto/index.ts` re-export drift; remove unused `track` param from `formatSliderValue` or use it.
+    - Plan component folders: new shell components in `components/shell/`, palette components in `components/palette/`, primitives in `components/kit/`; legacy components stay in `components/` until replaced in 1.2–1.4.
+  - **Testing foundation**
+    - Standardize on `.spec.ts`; rename existing `.test.ts` files and update imports.
+    - Add `@playwright/test` + `playwright.config.ts` (`webServer` builds and previews the static output, desktop Chromium, fixed viewport, baseURL) and `package.json` script `test:e2e`.
+    - Initial E2E smoke suite against the real static build: load/default palette renders; Space regenerates without mutating locks; lock all/unlock all; palette size 2–16; add midpoint/remove/reorder; edit colour; copy hex (Clipboard API + fallback); export `palette.txt`; persistence reload; legacy v1 migration; corrupt storage fallback; light/dark theme + language switch; reduced-motion; base-path build (`BASE_PATH=/autocolor`); build contains no `cassette.json` and makes no runtime network/API calls.
+    - Visual snapshots (Playwright `toHaveScreenshot`) for kit primitives and key views in light/dark themes, deterministic (fixed colours, fixed viewport, no random generation); update only for intentional visual changes.
+    - TDD specs first for pure modules: `palette/operations`, `state/schema` + `storage`, `contrast`, `shortcuts`, `clipboard`, `cn`.
+    - Component behaviour tests via existing Vitest browser project (`tests/**/*.svelte.spec.ts`) for the kit primitives touched by the recipe move (menu open/close/keyboard/Escape, dialog focus/Escape, tooltip, slider keys/ARIA) to prove the CSS refactor is behaviour-preserving.
+  - Acceptance: `pnpm check`, `pnpm lint`, `pnpm test` (node + Chromium), `pnpm test:e2e`, `pnpm build` green; `ui.ts` has no material recipes, motion class constants, or dead exports; kit renders identically (visual snapshots) in light/dark and overlay contexts; dialog/dropdown motion (from commit `e1da38f`) still plays and reduced-motion disables it; no hand-rolled icon component remains; roadmap + AGENTS.md styling/testing rules updated.
+
+- [ ] **1.2 Swatch cards and palette layout**
+  - Replace current flat color columns with full-height rounded swatch cards, **8px gaps**, bottom glass hex code chip + color name, hover controls/actions; overlay ink/glass derives from swatch color (not app theme). Match Figma Style glass/stroke/shadow values for chips and controls, and use the custom Tooltip for hover hints (e.g. “Copy color HEX code”).
+  - Integrate `SwatchSurface` notch/roundness tokens (`24` resting, `18` hover; disabled opacity), plus overlay tone helper from Phase 0.3.
+  - Add color-name utility using **meodai/color-names** (`color-name-list`): nearest-name lookup with tests matching examples like “Rich Cerulean”, “Lime Cream”; choose lean subset/compact table to keep bundle sane (full list is ~1.22 MB; do not fetch API at runtime).
+  - **Tests:** TDD nearest-name lookup specs (ties, neutrals, missing table) before implementation; component behaviour test for hex chip + name + overlay tone derivation; extend Playwright E2E smoke to assert swatch cards render with 8px gaps and lock toggle works; add deterministic visual snapshots of default/hover swatch cards in light/dark app themes and over light/dark swatches.
+  - Acceptance: palette renders default/hover/disabled states per Figma in light/dark app themes; overlay text remains readable on dark and light swatches; existing palette generation still displays; specs, E2E and visual snapshots pass.
+
+- [ ] **1.3 Swatch interactions parity**
+  - Reimplement lock, copy hex, remove, edit color editor (Popover, SV pad, hue bar, hex input), add midpoint bubble, drag reorder (`text/plain` indices) and keyboard non-drag alternatives in new visuals.
+  - Keep min 2/max 16 rules, locks move with reorder, locks never mutate.
+  - **Tests:** Vitest browser component tests per interaction (lock toggle, copy hex + fallback, remove blocked at 2, add midpoint capped at 16, edit hex/HSV commit, drag reorder via `DataTransfer` + non-drag buttons, keyboard shortcuts suppressed inside inputs/menus/dialogs); extend E2E smoke with the full mouse flow and keyboard-only flow; visual snapshots for hover controls/editor popover.
+  - Acceptance: all existing swatch interactions work via mouse and keyboard; no regression in tests; E2E and snapshots pass.
+
+- [ ] **1.4 Remaining controls: palette size, lock all/unlock all, export, status, settings**
+  - Map Button, Dialog, Slider/Labelled Slider, Option List/Row, and navigation/settings icon controls to existing actions using kit primitives.
+  - Implement palette size control, lock/unlock all, export `palette.txt`, status messages (4s error-clear behavior), settings dialog if present in Figma.
+  - Update copy to Paraglide keys in all locales; preserve shortcut table.
+  - **Tests:** component tests for Slider keyboard/ARIA values, Dialog focus trap/Escape/return, status 4s error-clear timer; E2E for palette size 2–16, lock/unlock all, export download `palette.txt`, settings/theme persistence and status region; visual snapshots for dialog/slider/status states in light/dark.
+  - Acceptance: full feature parity with current app; light/dark app theme switch persisted; `pnpm check`, `lint`, `test`, `test:e2e`, `build` green for touched files.
+
+- [ ] **1.5 Visual polish pass on shell**
+  - Glass/blur, shadows, typography scale, focus rings, hover/pressed states, scroll/overflow behavior (desktop). Refine kit primitives based on real usage without breaking Phase 0.5 preview. Audit every glass surface against Figma Styles (fill/stroke/shine/blur/shadow); remove ad-hoc values and ensure only the intended 2–3 background shades per theme.
+  - Update stale AGENTS.md visual-language rules to describe the new design system and tokens.
+  - **Tests:** refresh deterministic visual snapshots for the shell and swatches in light/dark; E2E pass across both themes; confirm no native `title` attributes in the rendered DOM (axe/manual check).
+  - Acceptance: desktop shell matches Figma key screens in light/dark app themes; no hard-coded colors/text where tokens/messages exist; all glass materials map to shared Figma Style tokens; all hints use custom tooltip (no native tooltip); E2E and snapshots pass.
+
+### Phase 2 — Contrast Check
+
+- [ ] **2.1 Contrast math and stats module**
+  - Add `src/lib/contrast.ts`: relative luminance, WCAG contrast ratio, AA/AAA thresholds for large/normal/UI text, automatic foreground choice (black/white/current preview), ΔH/ΔL/LC calculations from existing color/Lab utilities.
+  - Add Vitest coverage with known contrast pairs and boundary thresholds.
+  - **Tests:** TDD — write boundary specs (black/white, AA/AAA large/normal/UI thresholds, automatic foreground choice, ΔH/ΔL/LC) before implementing.
+  - Acceptance: pure functions tested; no UI dependency.
+
+- [ ] **2.2 Contrast view in swatches**
+  - Add `View=Contrast` rendering per Figma: eyebrow/title/body/UI preview samples on swatch color, automatic readable foreground, Pass/Fail `Tag`s, `Stat` readouts, hex/name.
+  - Wire navigation Contrast state and persistence of active view.
+  - Ensure result text is screen-reader accessible (not color-only; includes Pass/Fail labels and ratios).
+  - **Tests:** component test for Contrast view rendering and Pass/Fail labels/ratios; E2E toggling Contrast persists active view and leaves locks untouched; visual snapshots of contrast swatches (Pass and Fail cases) in light/dark.
+  - Acceptance: toggling Contrast updates all swatches; AA/AAA outcomes match computed ratios; locked colors unaffected; unit/UI checks and snapshots pass.
+
+- [ ] **2.3 Contrast interactions and drag states**
+  - Inspect Figma `Contrast Drag`, `Contrast Drag In`, `Basic Contrast Check` variants and implement foreground/background preview interaction (e.g., drag/choose text color, swap foreground/background if designed) without mutating locked swatches.
+  - Add keyboard/button alternative for every drag action.
+  - **Tests:** component tests for drag and keyboard/button equivalents; E2E contrast interaction flow; verify locked swatches never change.
+  - Acceptance: all Figma contrast states reachable; drag has non-drag path; Escape closes overlays.
+
+- [ ] **2.4 Contrast motion and polish**
+  - Recreate Animation page Contrast Check choreography: swatch notch/width change, controls/actions slide/fade, tag pop/rotate, stats focus swipe; reversible and reduced-motion safe.
+  - Acceptance: interaction feels fluid when toggling/ interrupting; no layout jank; verified in browser.
+
+### Phase 3 — Colorblind Test
+
+- [ ] **3.1 Colorblind simulation module**
+  - Add `src/lib/colorblind.ts`: simulation matrices (inspect Figma dropdown for full set; at least Protanopia, Deuteranopia, Tritanopia, likely Achromatopsia), sRGB clamping/gamut handling, display-safe output.
+  - Add Vitest fixtures for each simulation mode and gray/primary edge cases.
+  - **Tests:** TDD — write simulation fixtures (each mode, grays, primaries, gamut clamping) before implementing.
+  - Acceptance: pure conversion functions tested; original palette never mutated.
+
+- [ ] **3.2 Colorblind navigation and filter dropdown**
+  - Implement Navigation `Colorblindness` state and icon dropdown/option list for simulation choice; show selected state, hover/open states, keyboard navigation, aria labels.
+  - Persist selected filter in state v2.
+  - Acceptance: filter selection works by mouse and keyboard; dropdown closes on Escape/outside click.
+
+- [ ] **3.3 Split original/simulated swatch view**
+  - Implement `View=Split` cards: original color top, simulated color bottom, divider notch/arrows, labels/hex; animate divider/card states per Figma.
+  - Keep colors display-only: no generation, lock, copy, or export behavior changes; copy still copies true hex unless Figma explicitly specifies otherwise.
+  - **Tests:** unit test for display-only invariance (simulation never touches palette/locks/export); component test for filter change + split view; E2E colorblind flow; visual snapshots of split cards per filter.
+  - Acceptance: split view updates with filter + palette; visual match; tests for display-only invariance; snapshots pass.
+
+- [ ] **3.4 Colorblind motion and polish**
+  - Add fluid transition between original/simulated halves, filter changes, and hover controls; reduced-motion fallback.
+  - Acceptance: smooth switch/interrupt; no performance issue with backdrop blur; browser verified.
+
+### Phase 4 — Tweak Palette
+
+- [ ] **4.1 Tweak transforms module**
+  - Add `src/lib/tweak.ts`: pure transforms for global Hue, Saturation, Brightness, Temperature around base palette; define units/ranges matching Figma sliders; preserve locks exactly; deterministic output.
+  - Add tests for zero delta, boundaries, lock preservation, round-trip/reset, temperature direction.
+  - **Tests:** TDD — write these specs before implementing the transforms.
+  - Acceptance: pure functions tested; no mutation of stored base palette.
+
+- [ ] **4.2 Tweak UI and live preview**
+  - Implement Navigation `Tweak Palette` state and `Palette Adjustment` bar with 4 bits-ui `Slider`s (`Labelled Slider`, custom `Thumb`), applying changes to a draft preview row (second palette strip) while keeping committed palette separate.
+  - Add apply/confirm, cancel/undo, reset controls matching Figma; display active slider values; preserve keyboard access.
+  - Update Paraglide keys in all locales.
+  - **Tests:** component tests for slider keyboard/ARIA + draft preview; E2E tweak flow (preview → cancel restores exact palette; confirm commits only unlocked colours); visual snapshot of tweak bar + preview row.
+  - Acceptance: dragging sliders previews smoothly; confirm commits only unlocked colors; cancel restores exact prior palette; locks never change.
+
+- [ ] **4.3 Tweak motion and history integration**
+  - Animate preview row appearance/updates, slider thumb states, apply/cancel feedback; integrate with existing undo/status patterns.
+  - Acceptance: interruption-safe, reduced motion respected; undo restores previous committed palette.
+
+### Phase 5 — Additional swatch views and components
+
+- [ ] **5.1 Shades view**
+  - Inspect Figma `Color Shade` / `View=Shades` components and any prototype notes; define exact shade ramp behavior and interaction (hover/click/copy?).
+  - Implement ladder/rows per swatch in `View=Shades`; pure shade generation helper + tests (TDD).
+  - **Tests:** shade helper specs first; component + E2E non-drag/keyboard path; visual snapshots of Shades view.
+  - Acceptance: Shades view matches Figma; non-drag/keyboard path works; palette/locks unchanged unless explicitly committed.
+
+- [ ] **5.2 Split view (non-colorblind)**
+  - Inspect Figma `View=Split` variant distinct from colorblind split; implement intended comparison view and interactions.
+  - **Tests:** component + E2E reachability and keyboard path; visual snapshots of Split view.
+  - Acceptance: reachable per Figma navigation/flows; accessible.
+
+- [ ] **5.3 Component state completeness**
+  - Fill remaining state variants: hover/disabled swatch, action overflow/menus, dropdown option rows, tooltip placements/tool labels (custom only, never native), dialog states, danger buttons, glass vs transparent variants.
+  - **Tests:** component tests per state/interaction; refresh kit visual snapshots covering every state in light/dark and overlay tones.
+  - Acceptance: all interactive controls have resting/hover/focus/disabled states; no missing icons; custom tooltip uses the single dark tooltip style in both app themes and over swatches.
+
+### Phase 6 — Motion and fluidity pass
+
+- [ ] **6.1 Shared motion language**
+  - Encode Figma easing/duration/spring presets from `Animation` page and prototype; keep motion interruptible via persistent springs/tweens; centralize reduced-motion behavior.
+  - **Tests:** unit specs for motion preset/delay helpers; E2E reduced-motion check (`emulateMedia({ reducedMotion: 'reduce' })`) asserting transitions are disabled and content still appears.
+  - Acceptance: motion tokens used consistently; no one-shot animation snap on rapid input.
+
+- [ ] **6.2 Animation page choreography parity**
+  - Implement Contrast Check and Add Color showcase sequences mapped to real user triggers (not auto-playing timelines): notch morph, controls/actions stagger, tags pop, add-color bubble/plus rotate, stats focus swipe.
+  - **Tests:** component tests for interruptible/reversible state transitions; E2E reduced-motion fallback; visual snapshots at settled states.
+  - Acceptance: side-by-side against Figma Animation timeline in browser; triggers reversible; no hard-coded demo timing in normal UI.
+
+- [ ] **6.3 Reorder, drag, and micro-interaction polish**
+  - Svelte flip/animate reorder and removal; add bubble hover/click response; button/tool hover micro-transitions; glass shadow transitions; prevent animation on reduced motion.
+  - **Tests:** E2E reorder drag + non-drag path; visual snapshots refreshed after motion changes; reduced-motion pass.
+  - Acceptance: reorder with locks works via drag + non-drag; 60fps feel; no clipping of overlays/tooltips.
+
+- [ ] **6.4 Performance audit**
+  - Check large palette (16 swatches), glass blur/backdrop cost, SVG path updates; use browser trace/lighthouse if needed; apply CSS containment/optimizations only where measured.
+  - **Tests:** E2E at 16 swatches stays responsive; record build-size budget check; reduced-motion pass.
+  - Acceptance: no obvious jank; reduced-motion mode clean; build size sane.
+
+### Phase 7 — Accessibility, i18n, QA
+
+- [ ] **7.1 Keyboard and screen-reader audit**
+  - Verify Space/1–9/L/U/Escape, focus order, focus trap/return in dialogs/menus/popovers, `aria-label`/`aria-pressed`/`aria-expanded`, custom tooltip `aria-describedby`/focus visibility/Escape dismissal, live announcements for pass/fail and status.
+  - Ensure shortcuts don't fire inside form controls, menus, dialogs, or contenteditable.
+  - **Tests:** automated **axe accessibility pass** (Playwright + `@axe-core/playwright`) over major views × light/dark themes; keyboard-only E2E walkthrough covering every feature; assert zero native `title` attributes and zero critical/serious axe violations.
+  - Acceptance: keyboard-only walkthrough covers all features; axe accessibility check clean for major views; no native browser tooltips appear anywhere.
+
+- [ ] **7.2 Localization pass**
+  - Add/maintain every new string in `messages/en.json`, `pt.json`, `fr.json`; remove prototype-only keys if unused; verify parameter names match; `document.documentElement.lang` follows locale.
+  - **Tests:** E2E locale switch across en/pt/fr asserting translated labels and `documentElement.lang`; unit guard that every message key exists in all locales with identical parameter names.
+  - Acceptance: no hard-coded user-facing strings in components; locale switch works.
+
+- [ ] **7.3 State, persistence, and edge-case QA**
+  - Test restore/migration, corrupt storage, min/max slots, locked swatches through generate/tweak/contrast/colorblind, export/copy failures, status timers, GH Pages base path.
+  - **Tests:** extend Playwright E2E with invalid/expired storage, v1 migration, size extremes 2/16, clipboard denial, export download, status timer; base-path production build run.
+  - Acceptance: manual + unit coverage passes; no regression in prior function tests.
+
+- [ ] **7.4 Final verification gate**
+  - Run `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm test:e2e`, `pnpm build` (and `pnpm check:prior` if prior untouched; cassette absent from build).
+  - **Tests:** full Playwright matrix — light/dark × overlay-tone, en/pt/fr, reduced motion, base path, visual snapshots; axe pass from 7.1.
+  - Run manual browser QA in light/dark app themes + reduced motion + base path (desktop only; no mobile layout this pass).
+  - Acceptance: all green; known lint caveat only pre-existing `TODO.md` if still present.
+
+### Phase 8 — Cleanup and release readiness
+
+- [ ] **8.1 Remove prototype scaffolding**
+  - Remove `/notch` and temporary `/kit` routes plus their prototype message keys; keep production notch module + tests. (Old `Icon.svelte`/`icons.ts` are already removed in Step 1.1a; old Topbar/Bottombar/Swatch/ToolButton are removed as Steps 1.2–1.4 replace them.)
+  - Delete obsolete old components/classes/tokens no longer referenced; check no dead imports and no leftover native `title` tooltips.
+  - Confirm all temporary prototype-only message keys are removed or promoted across `en`/`fr`/`pt`.
+  - Update README/AGENTS architecture table and styling rules to match final app.
+  - **Tests:** E2E suite passes against the final static build; visual snapshots refreshed without legacy routes; no cassette in build.
+  - Acceptance: no prototype leftovers; docs accurate.
+
+- [ ] **8.2 Final roadmap and commit pass**
+  - Mark all steps complete, summarize decisions/gotchas and any deferred polish in this file.
+  - Split work into focused Conventional Commits per AGENTS (code/formatting separate); keep uncommitted user files untouched.
+  - Acceptance: clean diff review; roadmap reflects final state.
+
+- [ ] **8.3 Optional post-launch polish**
+  - Capture remaining Figma discrepancies, performance follow-ups, or copy tweaks as new unchecked roadmap items rather than silent changes.
+
+## Deferred / later (not in current redesign pass)
+
+- **Mobile/tablet responsive layout:** user confirmed no mobile layout for now; add later when requested. Desktop frames are 1448×1024 and current scope is desktop only.
+- **Any additional Figma changes:** re-audit Figma before starting each phase since the user may update the file; update Design notes and affected steps.
+
+---
+
+## Progress log
+
+- **2026-12-19 — Step 1.1a Styling foundation and structural cleanup:** Split `src/routes/layout.css` into `src/lib/styles/tokens.css`, `materials.css`, `motion.css` (layout imports Tailwind + local files, keeps base rules); deduped scheme blocks as `:root, [data-theme='light'], [data-overlay-tone='dark']` and `[data-theme='dark'], [data-overlay-tone='light']`. Moved all recipes out of `src/lib/ui.ts` into semantic `.material-*` classes keyed by `data-variant`/`data-tone`/`data-size`/`data-action`, reduced `ui.ts` to `cn()` + one legacy layout constant, replaced `.filter(Boolean).join` sites, removed conflicting width defaults. Motion is driven by `data-state`/`data-action`/`data-open` (`OptionRow` uses a `child` snippet because bits-ui owns `RadioButton` `data-state` for checked; it carries open state in `data-state` on the row element), chevron rotates via CSS easings, reduced-motion disable lives in `motion.css`. Variants standardized on CSS data attributes/Record maps; scoped styles allowed. Replaced hand-rolled `Icon.svelte`/`icons.ts` with direct Lucide imports in legacy components and deleted both files. Split `state.ts` into `state/schema.ts` + `state/storage.ts` (barrel preserved), added `contrast.ts` (consumed by `overlay.ts`), `palette/operations.ts` (old palette stats moved to `palette/index.ts`), `clipboard.ts`, `download.ts`, `shortcuts.ts`; `+page.svelte` uses `createDefaultState`/`toPersistedState`; consolidated `theme.ts` apply/watch; `clamp`/`wrapHue` consolidated in `stats.ts`; colorblind labels moved to `methods.ts`; cleaned `auto/index.ts`. Moved `Navigation.svelte` to `components/shell/`. Renamed all tests to `.spec.ts`; rewrote design-token/motion CSS contract specs, added pure-module specs (`operations`, `state`, `contrast`, `shortcuts`, `clipboard`, `download`, `ui`), Vitest browser specs (`dialog`, `select-menu`, `slider`, `tooltip`, `reduced-motion`), and Playwright foundation (`@playwright/test` 1.66.1/`playwright` 1.66.1, `playwright.config.ts` webServer build+preview, `e2e/smoke.spec.ts`, `e2e/base-path.spec.ts`, `e2e/visual.spec.ts` with deterministic light/dark light snapshots). Verified `pnpm check` 0/0, `pnpm lint` (only pre-existing `TODO.md` Prettier warning), `pnpm test` 25 files / 137 tests, `pnpm test:e2e` 16 passed / 1 skipped (12 smoke + 4 visual; base-path separately passed under `BASE_PATH=/autocolor`), `pnpm build`. Gotchas: bits-ui `MenuRadioItem` owns `data-state` (checked/unchecked), so rows expose open/closed via `data-state` implemented through the `child` snippet while keeping `data-checked`; Playwright 1.65.1 conflicted with `@playwright/test` 1.66.1, so `playwright` was bumped to 1.66.1; `e2e/base-path.spec.ts` self-skips unless `BASE_PATH=/autocolor` (run separately); visual baselines generated once with `--update-snapshots` then verified.
+- **2026-12-19 — Accommodated animation commit `e1da38f` in Step 1.1a plan (docs only):** Reviewed the merged worktree (`docs/agents-update` → `redesign`, now deleted) and the other agent's motion commit (`feat: animate dialog and dropdown menus`: `src/lib/dropdown.ts`, `src/lib/motion.ts` stagger helpers, 239 lines of keyframes/`motion-*` utilities in `layout.css`, motion class constants in `ui.ts`, `Dialog`/`OptionList`/`OptionRow`/`SelectMenu` wiring, `tests/dropdown.test.ts`, `tests/motion.test.ts`). Updated Step 1.1a to: move keyframes + `motion-*` utilities to `src/lib/styles/motion.css`; delete the motion class constants from `ui.ts` and replace open/closed ternary class swaps with `data-state`/`data-open` CSS rules and `data-action` delays; keep `dropdown.ts` + tests (rename `.spec.ts`); point `motion.test.ts` at `motion.css`; add motion component specs. Updated `AGENTS.md` styling rules (motion.css, data-state variant rule) and architecture map (`dropdown.ts`, `motion.css`). No source code changed.
+
+- **2026-12-19 — Roadmap planning: Step 1.1a, testing strategy, styling/icon decisions (docs only):** Added **Step 1.1a — Styling foundation and structural cleanup** before 1.2 (CSS recipes in `src/lib/styles/tokens.css` + `materials.css`, `ui.ts` reduced to `cn()`, dedupe `--scheme-*` blocks, optional scoped `<style>`, direct Lucide imports replacing hand-rolled `Icon.svelte`/`icons.ts`; split state schema/storage, extract palette operations + contrast/shortcuts/clipboard helpers, slim `+page.svelte`). Added testing strategy across steps: TDD for pure modules, Vitest browser component specs, Playwright Test E2E against the static build (smoke, persistence/migration, base path, no-cassette), deterministic visual snapshots in light/dark, axe accessibility pass in Phase 7; test files standardize on `.spec.ts`. Recorded review decisions: no Sass/preprocessor; no Lucide wrapper component; **tests are the source of truth — never move the goalposts** (fix code, not tests; only change a test when intended behaviour changes). Updated `AGENTS.md` (styling, icons, testing, architecture, commands, state key `autocolor.state.v2`) and saved the testing rule to global memory. Files touched: `REDESIGN_ROADMAP.md`, `AGENTS.md` (no source code changed; Step 1.1a not started).
+
+- **2026-12-19 — Animation page motion (dialog + dropdown):** Implemented the Animation page presets (`279:3162` Dialog Open/Close, `282:5956` Dropdown Open, close inverted) in `src/routes/layout.css` as shared keyframes and `motion-*` utilities, wired through `src/lib/ui.ts`, `Dialog.svelte`, `OptionList.svelte`, `OptionRow.svelte`, `SelectMenu.svelte`, and `src/lib/motion.ts` (`DROPDOWN_ROW_DELAYS`, `dropdownRowDelay`, `dropdownRowCloseDelay`). Dialog: panel pops from 60% scale + 20px rise + fade (500/400/350ms with the exact captured curves) over a 200ms eased scrim; body slides from 30px above; Cancel/Confirm buttons use the springy rise + scale + fade with Confirm leading on open (100ms) and Cancel leading on close (Confirm staggered +50/+150/+250ms), panel closing scales to 80% then fades with the 250ms overlap. Dropdown: Option List grows from height 0 to its measured natural height (290px) with the springy curve and fades in 200ms; rows cascade at 0/30/60/90/120/150/180/220ms with 20px rise + 60%→100% scale + fade, and close reverses the stagger with the list collapsing upward; chevron rotates 180° in 250ms ease-out and reverses ease-in. Added `tests/motion.test.ts`; verified in Playwright Chrome on `/kit` (computed animation names/durations/delays, mid-flight interpolation, close reversal, bits-ui unmount after exit, dialog opens 349×178 at rest, Escape close, reduced-motion disables all animations, no console errors). `pnpm check` 0/0, `pnpm test` 12 files / 99 tests, `pnpm build` pass, targeted Prettier/ESLint clean. Note: `.gitignore` no longer lists `REDESIGN_ROADMAP.md` (untracked, not ignored).
+
+Append newest entries at the top or bottom consistently. Include date, step, files, verification, decisions/gotchas.
+
+- **2026-12-19 — Step 1.1 Navigation shell:** Built `src/lib/components/Navigation.svelte` with all four Figma states (Default, Contrast, Colorblind, Tweak Palette) using `IconButton`, `SelectMenu`, and new `src/lib/components/kit/PaletteAdjustment.svelte` with the four fluid labelled sliders; added `src/lib/navigation.ts` (`navigationModeFor`) and tests, nav recipes in `src/lib/ui.ts` (`navigation*`, `paletteAdjustmentClass`, width helpers), nav messages in all three locales (brand, mode captions, colorblind filter names, settings/back/confirm, slider labels), and wired `Navigation` into `src/routes/+page.svelte` plus a light/dark four-state showcase in `/kit`. Geometry locked to Figma: 62px header `padding 8px 42px`, brand Space Mono 700 28/20 with muted `auto` + italic `color`, mode info separated by 1px 24px line with 18px icons and DM Sans 14/16, centered 180px trigger `padding 10 12 10 14` radius 46 with rotating 24px chevron and 179px option list with 34px rows (check 18px, row content right-aligned, `Split Complementary` no longer clips), right icon buttons 46px with 8px gap (Figma x spacing 58px including gap). Shared transparent trigger hover/open uses `#00000040` fill + light/dark shine + `#ffffff1a`/`#0000001a` base (no resting fill); open menu list retains its own light `#ffffff59` / dark `#00000066` glass, 50px blur, 26px radius, menu shadow, and conic shine via `::before`/`::after`; fixed `OptionRow` creating a nested backdrop root (added `--material-backdrop:none` support in the `material` utility) and open-state shine fallback variables so menus stay glassy without pill-shaped stacking artifacts; `SelectMenu` chevron rotates 180° on open. Verified in Playwright Chrome on built preview: light/dark 1448px header 62px, right buttons x1360/1302/1244 (8px gaps), trigger 180×46 x634 y8, menu 179×290 x635 y60 radius26 blur50 with correct light/dark fills/shinies/shadows, row hover, keyboard Enter/Arrow/Enter selection, Escape close, tooltip 28px blur16, no console errors. `pnpm check` 0/0, `pnpm test` 11 files / 96 tests, `pnpm build` pass, targeted Prettier/ESLint clean. Leftover: old palette cards/bottom bar still to be replaced in Steps 1.2–1.4; tweak slider application to swatch colors is Phase 4; settings button callback is wired but settings dialog is Step 1.4.
+- **2026-12-19 — Button state transition audit:** Extended the shared `material` utility in `src/routes/layout.css` so rest→hover/open/disabled changes animate at `150ms cubic-bezier(0, 0, 0.58, 1)` across fill, shadow, ink, opacity, and backdrop blur (`backdrop-filter`), while the masked stroke ring transitions its base color and hover-only shine fades in through a second masked `::after` layer. Updated legacy app button/tool classes in `src/lib/ui.ts`, `Swatch.svelte`, and `Topbar.svelte` to cover color/shadow changes with the same 150ms ease-out timing. Added a `tests/design-tokens.test.ts` guardrail for the material transition list and shine crossfade. Playwright Chrome verified all 41 `/kit` buttons and all 39 app buttons have transitions, intermediate hover values animate for fill/shadow/stroke shine (`::after` opacity ~0.49 mid-hover) and backdrop blur (`0→16px`), and reduced-motion computes `0s`; `pnpm check` 0/0, `pnpm test` 10 files / 94 tests, `pnpm build` pass, targeted Prettier/ESLint clean (`TODO.md` caveat unchanged).
+- **2026-12-17 — Kit follow-up (sliders + icon buttons):** Saturation/Brightness/Temperature sliders now use signed `-100..100` ranges (Hue `0..360`), with signed value labels (`-21`, `+44`, `0`) matching the Tweak Palette sliders; added `src/lib/slider.ts` + `tests/slider.test.ts`. Icon buttons now render Lucide glyphs at 24/18px (instead of 26/20px boxes) with stroke 2 to match the Figma glyph insets (~10px inside 46px, ~8px inside 36px); Colorblind preview icon switched from `eye` to Lucide `glasses`. Verified in Playwright: slider aria min/max/values `0/360` and `-100/100`, signed labels, no console errors.
+- **2026-12-17 — Figma fidelity remediation (Phase 0 kit gate):** Re-read exact Figma component-set outputs and corrected the material system, primitives, and `/kit`: centralized raw paints/shinies/shadows/blur/motion in `src/routes/layout.css` with an `@property`-safe `material` utility (`--_material-*` resolved on the element so Tailwind's universal `--material-*: initial` reset cannot break nested fallbacks); added `src/lib/surface.ts`, `SurfaceProvider.svelte`, `SwatchOverlay.svelte` for app-theme vs swatch-overlay tone and portalled overlay context; rebuilt `src/lib/ui.ts` recipes and `kit/` primitives (Button, IconButton, GlassTooltip, OptionList, OptionRow, SelectMenu, Slider, Dialog, Tag, Stat, ColorCode, GlassPanel); corrected dropdown trigger/option-list geometry (6px gap, transparent-hover stroke `#ffffff1a`, 182×290 list, 34px rows), dialog 349×178 without X, tooltip 28px/16px blur/dark-only, disabled 40% opacity, and Swatch overlay tones; updated messages and expanded `/kit`; added `tests/design-tokens.test.ts` guardrails (no `figma` identifiers, no `<style>` in kit, no brightness/press-scale hacks, token drift checks). Verified in Playwright Chrome against `pnpm build` + preview: no console errors, 0 native `title` attrs, hover/selected/dark/light menu and dialog surface contexts, Escape close, reduced-motion 0s, computed geometry/blur/radius/shadow values match Figma; `pnpm check` 0/0, `pnpm test` 9 files / 89 tests, ESLint clean, Prettier clean on touched files, `pnpm build` passes. `TODO.md` pre-existing formatting warning remains untouched.
+- **2026-12-17 — Step 0.6 state model and migration:** Added `src/lib/state.ts` (v2 key `autocolor.state.v2`, safe v1 migration/removal, validation/defaults, theme update helper), wired state v2 into `src/routes/+page.svelte`, `src/routes/+layout.svelte`, and `/kit`; theme persistence moved out of `src/lib/theme.ts`; added `tests/state.test.ts`. Browser check confirmed legacy v1 loads, normalises into v2, removes v1; corrupt data rejection is covered by tests. `pnpm check`, `pnpm test` (84 passing), `pnpm build` pass; ESLint passes. Prettier passes all touched files; only pre-existing `TODO.md` still warns.
+- **2026-12-17 — Step 0.5 component kit foundation:** Installed `@lucide/svelte`; added primitives under `src/lib/components/kit/` (GlassTooltip, IconButton, Button, Tag, Slider, Dialog, GlassPanel, ColorCode, ColorName, Stat, OptionList, OptionRow, SelectMenu, SwatchOverlay), temporary `/kit` preview, and kit message keys in all three locales; removed old native `title` hints from `Swatch.svelte`/`Topbar.svelte`. Browser verified both app themes side-by-side, overlay tones on dark/light swatches, tooltip hover + keyboard focus with no native `title` attrs, tooltip `role="tooltip"`/28px height/8px radius, and menu/dialog Escape close; svelte-autofixer issues=[] on all new/changed Svelte files. `pnpm check`, `pnpm test`, `pnpm build` pass.
+- **2026-12-17 — Step 0.4 motion primitives and notch integration:** Added `src/lib/motion.ts` (spring presets, easing/duration tokens, reduced-motion helpers), promoted `src/lib/notch.ts`, and added reusable `src/lib/components/SwatchSurface.svelte` with spring-driven notch params; `/notch` harness and `/kit` both use it and existing notch tests remain. Browser `prefers-reduced-motion: reduce` check confirmed the notch path updates immediately and matches settled state, with CSS transitions disabled. Reduced-motion fallback uses `Spring.set(..., { instant: prefersReducedMotion.current })`.
+- **2026-12-17 — Step 0.3 design tokens, fonts, and theme foundation:** Scoped Google Fonts in `src/app.html`; expanded `src/routes/layout.css` with light/dark app tokens, provisional Figma Style glass/shadow/blur materials, overlay tones, motion tokens, adaptive glass contract, and shared glass utilities; added reusable recipes/kit classes in `src/lib/ui.ts`, theme runtime in `src/lib/theme.ts`, overlay helpers in `src/lib/overlay.ts`, and `tests/theme.test.ts`. Kept legacy token aliases and old UI building. Browser preview verified light/dark app switching, persisted theme, nested kit light/dark panels, and overlay ink on both swatch tones. Exact Figma Style values remain provisional pending Figma MCP access.
+- **2026-12-17 — Step 0.1 adopt roadmap:** Copied the approved roadmap to `REDESIGN_ROADMAP.md`, updated the plan-mode note and current position, and added the Redesign roadmap rule to `AGENTS.md`. Did not touch `TODO.md`, `.idea/`, or the uncommitted `/notch` prototype. Verification: `REDESIGN_ROADMAP.md` and `AGENTS.md` present; unrelated user files unchanged.
+- **(pre-roadmap prototype)** Created uncommitted `/notch` prototype on branch `redesign`: `src/lib/notch.ts`, `src/routes/notch/+page.svelte`, `tests/notch.test.ts`, prototype message keys. Verified path geometry against Figma SVG, visually checked in browser, `pnpm check`, `pnpm test` (66 passing), `pnpm build` pass. No commits made.
+- **2026-12-16 — Figma re-audit:** User updated the Figma file with a **Dark Preview** frame and additional variants. Re-inspected `Generator/Dark Preview` (`261:5652`), its Navigation/Color instances, variables and styles, and updated this roadmap's dark-mode notes, open questions, and Phase 0.2/0.3 requirements before review.
+- **2026-12-16 — Review feedback applied:** Documented app-theme vs swatch-overlay color contexts; clarified Figma px = CSS px at 1:1 and corrected palette gaps to 8px; clarified Figma variant labels are prototyping names not required enums; added Phase 0.5 component-kit foundation (Lucide Svelte, normalized primitives, `/kit` preview in both contexts); switched fonts to scoped Google Fonts; switched color names to meodai/color-names (`color-name-list`); marked mobile/responsive as deferred; updated cleanup and QA steps accordingly.
+- **2026-12-17 — Approved with follow-ups; Figma re-audit:** User approved roadmap with 3 notes and deferred implementation to a later date. Re-inspected updated Figma: new `Generator/Preview/Light` (`261:6602`), renamed `Generator/Preview/Dark` (`261:5652`), new Tooltip component set (`261:6463`) + previews in Default/Light/Dark. Added Figma Styles inventory (glass fills/strokes/shine, shadows/combined blur, text paints, 2–3 background shade rule), light preview notes, tooltip specs (custom-only, never native tooltip), and updated Phases 0.2/0.3/0.5/1.x/5.3/7.1/8.1 + constraints. **User clarification added:** only the dark tooltip style exists and it is used in both light and dark color schemes; removed light-tooltip variant. No repository files touched; plan mode remains active. Awaiting user instruction to start Phase 0.1.
