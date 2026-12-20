@@ -1,12 +1,11 @@
-import { DEFAULT_PALETTE } from './auto/defaults';
-import { isHex, normaliseHex } from './color';
-import { METHODS } from './generator';
-import type { Method } from './generator';
-import { isThemePreference } from './theme';
-import type { ThemePreference } from './theme';
+import { DEFAULT_PALETTE } from '../auto/defaults';
+import { isHex, normaliseHex } from '../color';
+import { METHODS } from '../generator';
+import type { Method } from '../generator';
+import { clamp } from '../stats';
+import { isThemePreference } from '../theme';
+import type { ThemePreference } from '../theme';
 
-export const STATE_STORAGE_KEY = 'autocolor.state.v2';
-export const LEGACY_STATE_STORAGE_KEY = 'autocolor.state.v1';
 export const MIN_SLOTS = 2;
 export const MAX_SLOTS = 16;
 
@@ -43,6 +42,8 @@ export const TWEAK_DRAFT_LIMITS: Record<keyof TweakDraft, { min: number; max: nu
 	temperature: { min: -100, max: 100 }
 };
 
+export const TWEAK_DRAFT_KEYS = Object.keys(TWEAK_DRAFT_LIMITS) as (keyof TweakDraft)[];
+
 export interface PersistedState {
 	version: 2;
 	colours: string[];
@@ -70,16 +71,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function oneOf<T extends string>(values: readonly T[], value: unknown): value is T {
+	return typeof value === 'string' && (values as readonly string[]).includes(value);
+}
+
 function isMethod(value: unknown): value is Method {
-	return typeof value === 'string' && (METHODS as readonly string[]).includes(value);
+	return oneOf(METHODS, value);
 }
 
 function isSwatchView(value: unknown): value is SwatchView {
-	return typeof value === 'string' && (SWATCH_VIEWS as readonly string[]).includes(value);
+	return oneOf(SWATCH_VIEWS, value);
 }
 
 function isColorblindType(value: unknown): value is ColorblindType {
-	return typeof value === 'string' && (COLORBLIND_TYPES as readonly string[]).includes(value);
+	return oneOf(COLORBLIND_TYPES, value);
 }
 
 function parseColours(value: unknown): string[] | null {
@@ -95,37 +100,17 @@ function parseLocked(value: unknown, count: number): boolean[] {
 
 function clampNumber(value: unknown, fallback: number, min: number, max: number): number {
 	if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
-	return Math.min(max, Math.max(min, value));
+	return clamp(value, min, max);
 }
 
 export function sanitizeTweakDraft(value: unknown): TweakDraft {
-	if (!isRecord(value)) return { ...DEFAULT_TWEAK_DRAFT };
-	return {
-		hue: clampNumber(
-			value.hue,
-			DEFAULT_TWEAK_DRAFT.hue,
-			TWEAK_DRAFT_LIMITS.hue.min,
-			TWEAK_DRAFT_LIMITS.hue.max
-		),
-		saturation: clampNumber(
-			value.saturation,
-			DEFAULT_TWEAK_DRAFT.saturation,
-			TWEAK_DRAFT_LIMITS.saturation.min,
-			TWEAK_DRAFT_LIMITS.saturation.max
-		),
-		brightness: clampNumber(
-			value.brightness,
-			DEFAULT_TWEAK_DRAFT.brightness,
-			TWEAK_DRAFT_LIMITS.brightness.min,
-			TWEAK_DRAFT_LIMITS.brightness.max
-		),
-		temperature: clampNumber(
-			value.temperature,
-			DEFAULT_TWEAK_DRAFT.temperature,
-			TWEAK_DRAFT_LIMITS.temperature.min,
-			TWEAK_DRAFT_LIMITS.temperature.max
-		)
-	};
+	const source = isRecord(value) ? value : {};
+	const draft = { ...DEFAULT_TWEAK_DRAFT };
+	for (const key of TWEAK_DRAFT_KEYS) {
+		const limits = TWEAK_DRAFT_LIMITS[key];
+		draft[key] = clampNumber(source[key], DEFAULT_TWEAK_DRAFT[key], limits.min, limits.max);
+	}
+	return draft;
 }
 
 function parseRawJson(raw: string | null): unknown {
@@ -186,6 +171,21 @@ export function migrateV1ToV2(legacy: LegacyStateV1): PersistedState {
 	};
 }
 
+/** Version -> migration registry used when upgrading stored snapshots. */
+export const STATE_MIGRATIONS: Record<number, (raw: string | null) => PersistedState | null> = {
+	1: (raw) => {
+		const legacy = parseLegacyV1State(raw);
+		return legacy ? migrateV1ToV2(legacy) : null;
+	}
+};
+
+export function migratePersistedVersion(
+	version: number,
+	raw: string | null
+): PersistedState | null {
+	return STATE_MIGRATIONS[version]?.(raw) ?? null;
+}
+
 export function createDefaultState(theme: ThemePreference = 'system'): PersistedState {
 	const colours = [...DEFAULT_PALETTE];
 	return {
@@ -199,64 +199,4 @@ export function createDefaultState(theme: ThemePreference = 'system'): Persisted
 		tweakActive: false,
 		tweakDraft: { ...DEFAULT_TWEAK_DRAFT }
 	};
-}
-
-export function savePersistedState(
-	state: PersistedState,
-	storage: Pick<Storage, 'setItem'> = localStorage
-): boolean {
-	try {
-		storage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-/**
- * Load v2 state, or migrate legacy v1 once. If migration succeeds, the v2
- * snapshot is written and the v1 key is removed; corrupt data is ignored.
- */
-export function loadPersistedState(
-	storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage
-): LoadedState {
-	let v2Raw: string | null;
-	try {
-		v2Raw = storage.getItem(STATE_STORAGE_KEY);
-	} catch {
-		return { state: null, migrated: false };
-	}
-	const v2 = parseV2State(v2Raw);
-	if (v2) return { state: v2, migrated: false };
-
-	let v1Raw: string | null;
-	try {
-		v1Raw = storage.getItem(LEGACY_STATE_STORAGE_KEY);
-	} catch {
-		return { state: null, migrated: false };
-	}
-	const legacy = parseLegacyV1State(v1Raw);
-	if (!legacy) return { state: null, migrated: false };
-
-	const migrated = migrateV1ToV2(legacy);
-	if (savePersistedState(migrated, storage)) {
-		try {
-			storage.removeItem(LEGACY_STATE_STORAGE_KEY);
-		} catch {
-			/* leaving the legacy key is harmless */
-		}
-	}
-	return { state: migrated, migrated: true };
-}
-
-/** Persist an app-theme preference inside state v2 without touching palette data. */
-export function updatePersistedTheme(
-	preference: ThemePreference,
-	storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage
-): boolean {
-	const loaded = loadPersistedState(storage);
-	const state = loaded.state
-		? { ...loaded.state, theme: preference }
-		: createDefaultState(preference);
-	return savePersistedState(state, storage);
 }

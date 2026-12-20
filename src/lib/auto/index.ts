@@ -146,7 +146,7 @@ export function generateFromPrior(
 	for (let i = 0; i < size; i += 1) {
 		if (lockedFlags[i]) continue;
 		const colour = filled[i];
-		let hex = colour ? normaliseHex(colour) : fallbackHex(out, used, random);
+		let hex = colour ? normaliseHex(colour) : fallbackHex(used, random);
 		if (used.has(hex)) hex = uniqueWobble(hex, used);
 		used.add(hex);
 		out[i] = hex;
@@ -155,11 +155,7 @@ export function generateFromPrior(
 }
 
 /** A deterministic-ish replacement hex when repair handed back nothing. */
-function fallbackHex(
-	out: readonly (string | null)[],
-	used: ReadonlySet<string>,
-	random: Random
-): string {
+function fallbackHex(used: ReadonlySet<string>, random: Random): string {
 	for (let attempt = 0; attempt < 64; attempt += 1) {
 		const value = Math.floor(random() * 0xffffff);
 		const hex = value.toString(16).padStart(6, '0');
@@ -169,7 +165,6 @@ function fallbackHex(
 		const hex = value.toString(16).padStart(6, '0');
 		if (!used.has(hex)) return hex;
 	}
-	void out;
 	return '000000';
 }
 

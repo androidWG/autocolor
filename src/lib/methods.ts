@@ -1,6 +1,19 @@
 import { m } from '#lib/paraglide/messages.js';
 import { HUE_OFFSETS } from './generator';
 import type { Method } from './generator';
+import type { ColorblindType } from './state/schema';
+
+export const methods: readonly Method[] = [
+	'AUTO',
+	'MONO',
+	'ANALOGOUS',
+	'COMPLEMENTARY',
+	'SPLIT_COMPLEMENTARY',
+	'TRIADIC',
+	'TETRADIC',
+	'SQUARE'
+];
+export type { Method } from './generator';
 
 const labels: Record<Method, () => string> = {
 	AUTO: m.method_auto,
@@ -23,4 +36,19 @@ export function methodHint(method: Method): string | undefined {
 	if (method === 'ANALOGOUS') return m.method_analogous_hint();
 	const offsets = HUE_OFFSETS[method].map((degree) => `${degree}°`).join(', ');
 	return m.method_offsets_hint({ offsets });
+}
+
+const colorblindLabels: Record<ColorblindType, () => string> = {
+	protanopia: m.colorblind_protanopia,
+	deuteranopia: m.colorblind_deuteranopia,
+	tritanopia: m.colorblind_tritanopia,
+	achromatopsia: m.colorblind_achromatopsia
+};
+
+export function colorblindLabel(type: ColorblindType): string {
+	return colorblindLabels[type]();
+}
+
+export function colorblindLabelFor(type: ColorblindType): () => string {
+	return colorblindLabels[type];
 }

@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 import cassetteJson from '../src/lib/cassette.json' with { type: 'json' };
 import { generateFromPrior } from '../src/lib/auto/index.ts';
-import { hueFamilies, neutralCount, paletteStats } from '../src/lib/palette.ts';
+import { hueFamilies, neutralCount, paletteStats } from '../src/lib/palette/index.ts';
 import { mulberry32, hueDistance, quantile } from '../src/lib/stats.ts';
 import { splitRows } from './prior/split.ts';
 import { trainPrior } from './prior/train.ts';

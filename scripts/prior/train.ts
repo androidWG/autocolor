@@ -21,7 +21,7 @@ import {
 	type Prior,
 	type Recipe
 } from '../../src/lib/auto/types.ts';
-import { circularMean, hueFamilies, oklchOf } from '../../src/lib/palette.ts';
+import { circularMean, hueFamilies, oklchOf } from '../../src/lib/palette/index.ts';
 
 /** Number of bins used by the 0..180-degree pairwise gap histograms. */
 const GAP_BINS = 24;

@@ -1,3 +1,5 @@
+import { clamp } from './stats';
+
 const KAPPA = 0.5522847498;
 
 export interface SwatchShape {
@@ -19,10 +21,6 @@ export const SWATCH_NOTCH_WIDTH = {
 	medium: 95,
 	wide: 150
 } as const;
-
-function clamp(value: number, min: number, max: number): number {
-	return Math.min(Math.max(value, min), max);
-}
 
 function round(value: number): number {
 	return Math.round(value * 1000) / 1000;

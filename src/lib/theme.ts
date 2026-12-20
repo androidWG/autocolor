@@ -1,6 +1,6 @@
 /**
  * App-theme helpers (distinct from swatch-overlay tone in overlay.ts).
- * Persistence lives in state v2 (src/lib/state.ts).
+ * Persistence lives in state v2 (src/lib/state/storage.ts).
  */
 
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -17,6 +17,7 @@ export function resolveTheme(preference: ThemePreference, systemPrefersDark: boo
 	return preference;
 }
 
+/** Single apply API: writes the resolved theme and color-scheme on `root`. */
 export function applyAppTheme(theme: AppTheme, root: HTMLElement): void {
 	root.dataset.theme = theme;
 	root.style.colorScheme = theme;
@@ -27,14 +28,6 @@ export function systemPrefersDark(): boolean {
 	return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
-export function watchSystemTheme(onChange: (prefersDark: boolean) => void): () => void {
-	if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
-	const media = window.matchMedia('(prefers-color-scheme: dark)');
-	const listener = (event: MediaQueryListEvent) => onChange(event.matches);
-	media.addEventListener('change', listener);
-	return () => media.removeEventListener('change', listener);
-}
-
 let activePreference: ThemePreference = 'system';
 let stopWatching: (() => void) | null = null;
 
@@ -43,8 +36,41 @@ export function currentThemePreference(): ThemePreference {
 	return activePreference;
 }
 
-/** Resolve and apply a preference to the document root. */
-export function applyThemePreference(
+/**
+ * Single watch API: follows system colour-scheme changes while the preference
+ * is "system" and re-applies through the one apply path.
+ */
+export function watchAppTheme(
+	preference: ThemePreference,
+	root: HTMLElement = document.documentElement
+): () => void {
+	stopWatching?.();
+	activePreference = preference;
+
+	const applyCurrent = (): void => {
+		applyAppTheme(resolveTheme(activePreference, systemPrefersDark()), root);
+	};
+	applyCurrent();
+
+	if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+		stopWatching = null;
+		return () => {};
+	}
+	const media = window.matchMedia('(prefers-color-scheme: dark)');
+	const listener = (): void => {
+		if (activePreference === 'system') applyCurrent();
+	};
+	media.addEventListener('change', listener);
+	const stop = (): void => {
+		media.removeEventListener('change', listener);
+		if (stopWatching === stop) stopWatching = null;
+	};
+	stopWatching = stop;
+	return stop;
+}
+
+/** Resolve and apply a preference through the single apply path. */
+export function setThemePreference(
 	preference: ThemePreference,
 	root: HTMLElement = document.documentElement
 ): AppTheme {
@@ -54,13 +80,8 @@ export function applyThemePreference(
 	return theme;
 }
 
-/** Runtime theme switch; callers persist the preference through state v2. */
-export function setThemePreference(
-	preference: ThemePreference,
-	root: HTMLElement = document.documentElement
-): AppTheme {
-	return applyThemePreference(preference, root);
-}
+/** Alias kept for callers that only apply once without watching. */
+export const applyThemePreference = setThemePreference;
 
 /**
  * Apply the initial preference on startup and follow system changes while the
@@ -70,20 +91,5 @@ export function initAppTheme(
 	initialPreference: ThemePreference = activePreference,
 	root: HTMLElement = document.documentElement
 ): () => void {
-	stopWatching?.();
-	activePreference = initialPreference;
-
-	const applyCurrent = (): void => {
-		applyAppTheme(resolveTheme(activePreference, systemPrefersDark()), root);
-	};
-	applyCurrent();
-
-	const stop = watchSystemTheme(() => {
-		if (activePreference === 'system') applyCurrent();
-	});
-	stopWatching = stop;
-	return () => {
-		stop();
-		if (stopWatching === stop) stopWatching = null;
-	};
+	return watchAppTheme(initialPreference, root);
 }

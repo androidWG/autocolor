@@ -17,6 +17,7 @@
 
 import { hexToRgb, hsvToRgb, normaliseHex, randomHex, rgbToHex, rgbToHsv } from './color';
 import type { Random } from './color';
+import { wrapHue } from './stats';
 import { generateFromPrior } from './auto/index';
 import type { AutoTuning } from './auto/types';
 
@@ -91,10 +92,6 @@ export function reflect(value: number, low: number, high: number): number {
 	let offset = (value - low) % (2 * span);
 	if (offset < 0) offset += 2 * span;
 	return low + (offset <= span ? offset : 2 * span - offset);
-}
-
-export function wrapHue(degrees: number): number {
-	return ((degrees % 360) + 360) % 360;
 }
 
 /* ------------------------------------------------------------------ */
