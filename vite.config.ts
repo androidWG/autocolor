@@ -45,7 +45,7 @@ export default defineConfig({
 						provider: playwright(),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
-					include: ['tests/**/*.svelte.{test,spec}.{js,ts}'],
+					include: ['tests/**/*.svelte.spec.{js,ts}'],
 					exclude: ['tests/**/server/**']
 				}
 			},
@@ -55,8 +55,8 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
-					include: ['tests/**/*.{test,spec}.{js,ts}'],
-					exclude: ['tests/**/*.svelte.{test,spec}.{js,ts}']
+					include: ['tests/**/*.spec.{js,ts}'],
+					exclude: ['tests/**/*.svelte.spec.{js,ts}']
 				}
 			}
 		]

@@ -37,3 +37,9 @@ project.inlang/cache/
 /scripts/analyze-curation.ts
 
 # Local redesign roadmap (keep untracked)
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/e2e/**/__screenshots__/
