@@ -87,6 +87,15 @@
 		};
 	});
 
+	function dragTriggerProps(props: Record<string, unknown>): Record<string, unknown> {
+		// Tooltip triggers default to button attributes; the grip is a plain draggable handle.
+		const rest = { ...props };
+		delete rest.disabled;
+		delete rest.type;
+		delete rest.tabindex;
+		return rest;
+	}
+
 	function startDrag(event: DragEvent) {
 		event.dataTransfer?.setData('text/plain', String(index));
 		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
@@ -161,44 +170,6 @@
 					<span class="pointer-events-none absolute inset-y-0 right-0 z-[20] w-[3px] bg-app-accent"
 					></span>
 				{/if}
-
-				<div
-					class={cn(
-						'absolute top-0 left-1/2 z-20 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 transition-opacity duration-200',
-						active ? 'opacity-100' : 'opacity-0'
-					)}
-				>
-					<GlassTooltip label={m.tool_drag()}>
-						{#snippet trigger(triggerProps)}
-							<button
-								{...triggerProps}
-								type="button"
-								class={cn(controlButtonClass, 'opacity-30 hover:opacity-100')}
-								data-size="sm"
-								aria-label={m.tool_drag()}
-								draggable="true"
-								ondragstart={startDrag}
-								ondragend={endDrag}
-							>
-								<GripIcon size={18} strokeWidth={2} aria-hidden="true" />
-							</button>
-						{/snippet}
-					</GlassTooltip>
-					<GlassTooltip label={m.tool_contrast()}>
-						{#snippet trigger(triggerProps)}
-							<button
-								{...triggerProps}
-								type="button"
-								class={controlButtonClass}
-								data-size="sm"
-								aria-label={m.tool_contrast()}
-								onclick={onContrast}
-							>
-								<ContrastIcon size={18} strokeWidth={2} aria-hidden="true" />
-							</button>
-						{/snippet}
-					</GlassTooltip>
-				</div>
 
 				<div
 					class={cn(
@@ -300,6 +271,44 @@
 			</div>
 		</SwatchSurface>
 	</SwatchOverlay>
+
+	<div
+		class={cn(
+			'absolute top-0 left-1/2 z-30 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink transition-opacity duration-200',
+			active ? 'opacity-100' : 'opacity-0'
+		)}
+	>
+		<GlassTooltip label={m.tool_drag()}>
+			{#snippet trigger(triggerProps)}
+				<div
+					{...dragTriggerProps(triggerProps as Record<string, unknown>)}
+					role="img"
+					class="grid size-9 shrink-0 cursor-grab place-items-center rounded-full opacity-30 outline-none select-none data-[dragging=true]:cursor-grabbing"
+					data-dragging={isDragging ? 'true' : undefined}
+					aria-label={m.tool_drag()}
+					draggable="true"
+					ondragstart={startDrag}
+					ondragend={endDrag}
+				>
+					<GripIcon size={18} strokeWidth={2} aria-hidden="true" />
+				</div>
+			{/snippet}
+		</GlassTooltip>
+		<GlassTooltip label={m.tool_contrast()}>
+			{#snippet trigger(triggerProps)}
+				<button
+					{...triggerProps}
+					type="button"
+					class={controlButtonClass}
+					data-size="sm"
+					aria-label={m.tool_contrast()}
+					onclick={onContrast}
+				>
+					<ContrastIcon size={18} strokeWidth={2} aria-hidden="true" />
+				</button>
+			{/snippet}
+		</GlassTooltip>
+	</div>
 
 	{#if index < total - 1}
 		<button

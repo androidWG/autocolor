@@ -128,7 +128,7 @@ test('add midpoint, remove and reorder preserve locks', async ({ page }) => {
 		els.map((el) => getComputedStyle(el).backgroundColor)
 	);
 	await swatches.nth(0).hover();
-	const dragHandle = page.getByRole('button', { name: 'Drag' }).first();
+	const dragHandle = page.locator('#palette [aria-label="Drag"]').first();
 	const target = swatches.nth(1);
 	const box = await target.boundingBox();
 	if (!box) throw new Error('missing target box');
