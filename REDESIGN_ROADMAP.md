@@ -26,8 +26,8 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. This file 
 ## Current position
 
 - Branch: `redesign`
-- Current step: **Phase 1, Step 1.1a — Styling foundation and structural cleanup complete** (verified 2026-12-19). Phase 0 foundations and Step 1.1 navigation remain complete; the old palette/bottom bar UI and temporary `/kit` + `/notch` routes remain in place until 1.2–1.4. **Next up: Phase 1, Step 1.2 — Swatch cards and palette layout**.
-- Figma file re-checked on **2026-12-17** after user updates: new **`Generator/Preview/Light`** frame (`261:6602`), renamed **`Generator/Preview/Dark`** frame (`261:5652`), new **Tooltip** component set (`261:6463`) with previews in `Generator/Default`, `Generator/Preview/Light`, and `Generator/Preview/Dark`; Figma Styles inventory added below. Current page stats: 150 components, 1078 instances, 613 text nodes, 430 frames.
+- Current step: **Phase 1, Step 1.1a — Styling foundation and structural cleanup complete** (verified 2026-12-19). Phase 0 foundations and Step 1.1 navigation remain complete; the old palette/bottom bar UI and temporary `/kit` + `/notch` routes remain in place until 1.2–1.4. **Next up: Phase 1, Step 1.2 — Swatch cards and palette layout.**
+- Figma file re-checked on **2026-12-20**: pages `App` (`0:1`), `showcase` (`269:2245`), `Animation` (`138:3791`). New **Color Picker** (`285:9196`) and **Dropdown/Small** (`285:8986`) component sets, **Option List Overflow Mode** demo (`285:9151`), concrete **Color Shade** (`87:3912`) states, and `Color Picker Open` animation (`286:9495`); 8 Figma comments logged in the 2026-12-20 audit below. Earlier 2026-12-17 re-audit added `Generator/Preview/Light` (`261:6602`), renamed `Generator/Preview/Dark` (`261:5652`), and `Tooltip` (`261:6463`).
 - Already present as uncommitted prototype:
   - `src/lib/notch.ts` — parametric swatch silhouette path generator, including top notch.
   - `src/routes/notch/+page.svelte` — `/notch` visual harness with notch in/out and narrow/medium/wide controls.
@@ -37,9 +37,9 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. This file 
 
 ## Scope and design inventory
 
-The redesign replaces the current compact white/blue interface with the Figma design in file **`autocolor`**, pages **`App`** and **`Animation`**.
+The redesign replaces the current compact white/blue interface with the Figma design in file **`autocolor`**, pages **`App`**, **`showcase`**, and **`Animation`**.
 
-Top-level desktop frames in `App` (1448×1024 unless noted): `Generator/Default` (`74:3177`), `Generator/Preview/Light` (`261:6602`, added 2026-12-17), `Generator/Preview/Dark` (`261:5652`, renamed 2026-12-17; previously Dark Preview), `Generator/Contrast Drag` (`259:5297`), `Generator/Contrast Check` (`32:1579`), `Generator/Colorblind` (`176:1026`), `Generator/Twweak Palette` (`246:1623`, Figma's spelling). Current page stats: 150 components, 1078 instances, 613 text nodes, 430 frames. `Animation` page has `Contrast Check` and `Add Color` timelines. The `Default`, `Preview/Light`, and `Preview/Dark` frames each include a **Tooltip preview** group showing the custom tooltip over a swatch control (example label: “Copy color HEX code”); the Tooltip component set is `261:6463`.
+Top-level desktop frames in `App` (1448×1024 unless noted): `Generator/Default` (`74:3177`), `Generator/Preview/Light` (`261:6602`, added 2026-12-17), `Generator/Preview/Dark` (`261:5652`, renamed 2026-12-17; previously Dark Preview), `Generator/Contrast Drag` (`259:5297`), `Generator/Contrast Check` (`32:1579`), `Generator/Colorblind` (`176:1026`), `Generator/Twweak Palette` (`246:1623`, Figma's spelling). Current page stats: 150 components, 1078 instances, 613 text nodes, 430 frames. `Animation` page has `Contrast Check`, `Add Color`, and `Color Picker Open` timelines. `showcase` (`269:2245`) holds supporting showcase variants; `App` has a `Demo` section with option-list behavior demos (e.g. `Option List Overflow Mode` `285:9151`). The `Default`, `Preview/Light`, and `Preview/Dark` frames each include a **Tooltip preview** group showing the custom tooltip over a swatch control (example label: “Copy color HEX code”); the Tooltip component set is `261:6463`.
 
 **Units:** all `px` values in this roadmap are **Figma units = CSS px at 1:1** (Figma desktop frames are 1448×1024). They have not been scaled/converted. Any value taken from Figma CSS output may include fractional px (e.g. `0.49px` borders). Gaps in the redesign palette are **8px** (Figma `gap:8px`), not the old app's 2px.
 
@@ -119,13 +119,14 @@ From frame **`Generator/Preview/Light`** (`261:6602`, 1448×1024, `background:#f
 
 Do not clone all 149 Figma components one-for-one, and do not mirror Figma's variant names as enums/props. Those `View`/`State`/`Background`/`Color Scheme` labels only describe prototyping structures and visual states. Normalize into a small, semantically named Svelte component set that covers these visual families (e.g. swatch card states as actually needed, overlay tone auto-derived from swatch color, app theme from theme context):
 
-- `Color` / swatch: resting/hover card, default preview, contrast preview, disabled/dimmed, shades, split, contrast-drag interactions; overlay adaptive ink (see two-context rule above).
+- `Color` / swatch: resting/hover card, default preview, contrast preview, disabled/dimmed, shades, split, contrast-drag interactions, and `View=Color Picker`; overlay adaptive ink (see two-context rule above).
+- **Color Picker** (`285:9196`): build as an independent, self-contained kit component (`ColorPicker.svelte`) with two types/variants (`hex` 200×174, `sliders` 200×280). The swatch composes it inside its `View=Color Picker` slot, but the component must remain usable standalone (kit preview, future flows) and must not import swatch state or persistence.
 - Navigation shell: brand, mode caption, method dropdown, icon controls, per-mode layouts/states.
 - Icon button: transparent vs glass, medium/small, resting/hover/disabled; follows app theme on background, or adaptive overlay tone when on a swatch.
 - Controls / Actions: hover action stack (grip, contrast, arrow-up, close/remove, copy, move, rows etc.).
-- `Color Code`, `Name`, `Stat`, `Tag` (Pass/Fail), `Color Shade`, `Basic Contrast Check`.
-- Dropdown trigger, icon dropdown, option list, option row.
-- Slider, labelled slider, thumb, Palette Adjustment (Hue, Saturation, Brightness, Temperature).
+- `Color Code`, `Name`, `Stat`, `Tag` (Pass/Fail), `Color Shade`, `Basic Contrast Check`, **Color Picker** (`285:9196`, independent component with `Type=Hex` / `Type=Sliders`), and **Dropdown/Small** (`285:8986`, compact overlay-tone format selector).
+- Dropdown trigger, icon dropdown, option list (including **overflow mode**: cap height and fade top/bottom with a surface-matching gradient), option row, and `Dropdown/Small`.
+- Slider, labelled slider (numeric value is an **editable field**), thumb, Palette Adjustment (Hue, Saturation, Brightness, Temperature).
 - Button variants (clear/filled, neutral/light/danger styles, resting/hover/disabled).
 - Dialog.
 - Tooltip: custom **dark glass pill used in both light and dark color schemes** (single style; see Tooltip notes above); wraps bits-ui tooltip primitive, shows on hover/focus with accessible description, never uses native browser `title` tooltip.
@@ -136,7 +137,8 @@ Do not clone all 149 Figma components one-for-one, and do not mirror Figma's var
 - **Contrast Check**: in-swatch large/small/UI text previews, automatic foreground contrast, AA/AAA Pass/Fail tags, ΔH/ΔL/LC stats, contrast drag interactions, color code/name, result states for black/white foregrounds.
 - **Colorblind Test**: filter dropdown (e.g. Protanopia; inspect full option list in Figma), split original/simulated swatch cards with divider/arrows. Simulation is display-only and never mutates palette or locks.
 - **Tweak Palette**: four global sliders (Hue, Saturation, Brightness, Temperature), live preview row, apply/cancel/reset, respects locks.
-- **Additional swatch views**: Shades and Split; hover controls/actions; disabled state.
+- **Additional swatch views**: Color Picker (`View=Color Picker`), Shades and Split; hover controls/actions; disabled state.
+- **Color Picker**: in-swatch picker with brightness-saturation pad, editable hex field, copy-selected-format button, format selector (`Hex`, `HSB`, `HSL`, `RGB`, `CMYK`, `LAB`), optional three small sliders (Hue 0–360, Saturation 0–100, Brightness 0–100). Hex stays the visible/editable field; the format selector changes copied text (leading `#` stripped, 8-digit hex drops alpha). CMYK is not provided by colour libraries — implement a small researched RGB↔CMYK converter.
 - **Color names**: swatch display includes human-readable names (e.g. “Rich Cerulean”, “Lime Cream”). Use **meodai/color-names** (https://github.com/meodai/color-names, npm `color-name-list`) for nearest-name lookup; choose an appropriate subset/compact table due to full-list size.
 
 ### Motion from Figma `Animation` page
@@ -156,7 +158,7 @@ Do not clone all 149 Figma components one-for-one, and do not mirror Figma's var
 - 2–16 colors; Auto prior sampler with locks; harmony methods.
 - Lock/unlock individual and all; add Lab midpoint; remove (min 2); drag reorder with lock; edit HSV/hex; copy hex with Clipboard fallback; export `palette.txt`; status line error clear-after-4s.
 - Keyboard shortcuts: Space generate, `1`–`9` toggle locks, `L` lock all, `U` unlock all, Escape close overlays; don't trigger while typing in inputs/menus/dialogs.
-- Persistence under `autocolor.state.v1` (migrate safely to v2; don't lose old state).
+- Persistence under `autocolor.state.v2` (`autocolor.state.v1` migrated safely on load; don't lose old state). Persisted fields include colour format selection and active view in later steps.
 - Static GitHub Pages build; client-only (`ssr = false`, `prerender = true`); no cassette in runtime/build; base-path safety.
 
 ### Constraints and guardrails
@@ -165,6 +167,8 @@ Do not clone all 149 Figma components one-for-one, and do not mirror Figma's var
 - **Styling (decided 2026-12-19, replaces the earlier "utilities only / no `<style>`" rule):** Tailwind 4 utilities for layout, spacing, sizing, typography, grid, and simple state variants in markup. Material recipes (glass fills, strokes/shine, blur, shadows, ink, hover/disabled/transition wiring) live in **plain CSS** keyed by a semantic class and `data-*` attributes — never as `[--material-*:...]` arbitrary-property strings in TypeScript. Design tokens in `src/lib/styles/tokens.css` (theme/overlay blocks, `@theme`, `@property`); material recipes in `src/lib/styles/materials.css`; `src/routes/layout.css` imports both and keeps base/global rules. `src/lib/ui.ts` shrinks to `cn()` plus a few layout-only constants. Scoped component `<style>` blocks are allowed for genuinely bespoke visuals (SV pad, swatch silhouette). No Sass/preprocessor — native CSS nesting, custom properties, `@property`, `@theme`, `@layer`, and `@utility` cover authoring needs.
 - **Icons:** direct per-icon `@lucide/svelte/icons/<name>` imports; never a generic wrapper around Lucide and never a hand-rolled icon set. Delete `Icon.svelte`/`icons.ts` in Step 1.1a.
 - **Glass/surface styles:** implement glass fills, conic stroke/shine, blur radii, shadows, and text paint colors as shared tokens/recipes matching Figma Styles; keep 2–3 light/dark background shades with documented exceptions; no ad-hoc component glass values. Use custom tooltip component everywhere, never native browser tooltips.
+- **Colour engine (2026-12-20):** use **Culori** (`culori/fn` tree-shaken mode registrations) for colour conversions, parsing/formatting, CIEDE2000, gamut mapping, WCAG contrast, and CVD filters; no façade keeping old signatures — refactor callers directly. Trust Culori's colour science: our tests cover our own rules and domain behaviour, not the library's math. CMYK is our own small researched converter.
+- **Numeric inputs:** editable numeric fields use digits-only input (`inputmode="numeric"`) so mobile shows the numeric keypad; signed ranges accept a leading `-`; letters/decimals/units are rejected.
 - Color/geometry/tweak/simulation logic stays pure and unit-tested. Locks are immutable during generation, tweaks, and commit.
 - No new animation framework required; Svelte motion/reactivity + SVG path geometry + CSS transforms/opacity suffice.
 - Existing AGENTS visual-language bullet (“white surfaces, near-black ink, blue accent”) is stale once the redesign lands; update it in Phase 1.
@@ -173,6 +177,16 @@ Do not clone all 149 Figma components one-for-one, and do not mirror Figma's var
   - Semantic recipe classes in `materials.css` must live in `@layer components`; unlayered CSS beats Tailwind utilities (e.g. `.material-dialog`'s `@apply material` `position: relative` overrode `fixed`, so only the dialog overlay blur showed).
   - Never overwrite a bits-ui-owned attribute: `RadioItem` owns `data-state` (checked/unchecked) and the shared `material` hover/open rule matches `[data-state='open']`; OptionRow uses `data-open` for open/closed motion (bits-ui keeps `data-state` and `data-checked` is derived from state).
   - Structural refactors (recipes → CSS, motion constants → `data-state`/`data-open`, file moves) must render identically to the pre-refactor commit and match Figma. Diff against the previous commit and inspect `/kit`, `/notch`, and the main page in light/dark; do not change typography, icon stroke widths, labels, wrapper/flex structure, or animations as part of cleanup unless Figma explicitly requires it. Navigation mode labels use Interface/ui (`font-sans 14px/16px normal`), contrast mode has no center dropdown, colorblind options are bare names, and Tweak Palette sliders stay direct flex children filling `max-w-[800px]`.
+
+## Review decisions (2026-12-20 Color Picker, Culori, editable inputs)
+
+- **Colour engine: Culori (`culori` 4.0.2).** Color.js was evaluated and rejected (pre-1.0, no built-in CVD filters, larger footprint). Use Culori (`culori/fn` with registered `rgb`, `hsl`, `hsv`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `xyz` modes; `differenceCiede2000`, `toGamut`, `wcagContrast`/`wcagLuminance`, `filterDeficiency*` for Phase 3). **No façade/compatibility layer:** this is a full code redo — refactor callers directly to Culori-backed helpers and our domain types where needed. Keep our own behavioural specs, but **do not re-test Culori's colour science**; test only our rules (hex parsing/normalisation, format strings, rounding/uppercase, locks, invariants, UI).
+- **CMYK:** neither library ships CMYK. Keep `CMYK` in the picker format dropdown and add a small custom RGB↔CMYK conversion with a short research note (naive device CMYK vs colour-managed profiles, percentage/rounding conventions) as part of the colour-engine step.
+- **Color Picker is an independent kit component:** `ColorPicker.svelte` is self-contained (`value`, `onchange`, `format`, `onformatchange`, `variant: 'hex'|'sliders'`, `tone`, `oncopy`); the swatch composes it in `View=Color Picker`. Not forced to be a popover — the Figma in-swatch presentation is the visual design; reuse/standalone works via the component boundary.
+- **Hex field:** always visible and editable in hex regardless of selected format; the format selector only changes what the copy button copies. Accept input with or without leading `#`; silently strip a leading `#` on paste/input; strip alpha (last 2 chars) when an 8-digit hex is pasted; uppercase-normalise on commit; keep partial text while focused; revert to last valid value on invalid input. Invisible input styling (no box/border, same Data/sm ink), separate muted `#`.
+- **Editable Labelled Slider values:** the value label is an editable numeric field in both Color Picker sliders and Tweak Palette. Digits only (letters rejected; no decimals/units). Leading `-` accepted for signed ranges (Tweak Hue `-180..180`, Saturation/Brightness/Temperature `-100..100`) and rejected for unsigned ranges (picker Hue `0..360`). Clamp to min/max on commit; revert invalid input; Enter/blur commits; `inputmode="numeric"` for the mobile numeric keypad; global shortcuts suppressed while typing.
+- **Dropdown/Small follows swatch overlay tone** (`data-overlay-tone`), not the app theme (Figma comment). **Option List overflow** caps height and fades top/bottom contents with a gradient matching the blurred surface.
+- **Color Shade stays planned in Phase 5.1** (Shades view), now with concrete row anatomy in Design notes.
 
 ## Review decisions (2026-12-16 feedback)
 
@@ -212,6 +226,50 @@ Can be answered in Plannotator annotations; defaults listed.
 ---
 
 ## Design notes
+
+### Audit 2026-12-20 (Color Picker, Dropdown/Small, Color Shade, comments)
+
+**Pages:** `App` (`0:1`), `showcase` (`269:2245`), `Animation` (`138:3791`). All Figma px = CSS px.
+
+#### Color Picker (`285:9196`, 242×506 set; two types)
+
+- **`Type=Hex`** (`285:8491`, 200×174) and **`Type=Sliders`** (`285:9197`, 200×280). Both are always-dark material cards: `#000000` fill + `#ffffff1a` overlay, 1px `Glass/Shine Light` conic stroke, `Shadow/Medium`, radius `12px`, padding `0 0 12px`, gap `8px`.
+- **Brightness-Saturation Gradient** 200×130 (`285:9198`): `linear-gradient(#00000000 0%, #000000 100%)`, `linear-gradient(270deg, #ffffff00 0%, #ffffff 100%)`, current hue colour base. 16×16 circular picker handle (stroke `Glass/Background`, `Shadow/Light`) positioned by saturation/brightness.
+- **Code row** (200×24, padding `0 12px`): muted `#` (`#ffffff80`) + editable hex text (`Data/sm` Space Mono, `#f5f5f5`; hex stays visible/editable always); copy `IconButton` 24×24 + **Dropdown/Small** showing the selected format (default `HEX`; options `HSB`, `HSL`, `RGB`, `CMYK`, `LAB`). Copy copies the selected format, not hex. Hex code remains editable while format changes (Figma comment).
+- **Sliders type** adds three `Labelled Slider Size=Small` (176×30, gap 4px, padding `0 12px`): Hue `0–360` (rainbow track; e.g. 202), Saturation `0–100` (white→hue; 79), Brightness `0–100` (black→hue; 65); label `Interface/tiny` + value `Data/xs`.
+- **Swatch composition:** `Color` set (`8:126`, 7 views: Default, Contrast Check, Disabled, Shades, Split, Contrast Drag, Color Picker) has `View=Color Picker` (hover, 250×774): swatch notch + picker frame (250×292 at y52) holding the 200px picker, vertical `Controls` stack (Close `X` 44px, arrange/swap icon buttons, `square-pen` edit), `Information` (Color Code + colour name e.g. “Bright Marine”), top `Actions` (grip + Contrast Check). But the picker component itself must be independent/reusable in code.
+- **Comment `2053872020`** (Animation `286:9495` “Color Picker Open”): “5.5s hex code remains editable”. **Comment `2053871988`**: copy button copies the currently selected colour type (HSB, HSL, LAB, Hex, etc.). **Comment `2053871759`**: dropdown Option List close/open animations use the same motion already baked into the component.
+
+#### Dropdown/Small (`285:8986`, 280×210 set)
+
+- 52×19 pill; trigger: label (`Interface/badge` 14px) + 14px `chevron-down`, padding `2px 4px 2px 8px`, gap 4px, radius 24px, `Glass/Background Light` fill `#ffffff26`, `Glass/Shine Light` 0.5px conic stroke. States: Closed/Hovered/Open/Disabled.
+- Open list: 57×140, 5 rows × 26px (`HSB`, `HSL`, `RGB`, `CMYK`, `LAB`), 14px check on selected, radius 16px, 5px blur.
+- **Comment `2053764458`** (App, 2026-12-20 03:10): trigger has no light/dark mode; small dropdown follows the swatch's colour mode (overlay tone), not app theme.
+
+#### Option List Overflow Mode (`285:9151`, Demo)
+
+- When an option list overflows available height it reduces to a max height and smoothly fades top/bottom contents using a gradient overlay matching the blurred surface colour (Figma notes this is a workaround for complex backgrounds). Build into shared `OptionList` so menus and Dropdown/Small benefit.
+
+#### Color Shade (`87:3912`, 286×112 set) — Phase 5.1
+
+- Rows 244×30, states `Resting`/`Hover`. Row background = shade colour itself; 8px dot + hex (`Data/md` Space Mono 18/24, overlay ink) left-padded `8px 16px`; hover adds right-aligned delta value (e.g. `+0.031`, `Data/sm`, ~60% ink). No delta at rest.
+- `View=Shades` (`74:3696`, 250×774): stacks 15 Color Shade rows full-height (first 35px with top rounding then 31px rows), no swatch boolean shape. Confirm delta semantics (likely lightness/contrast delta) during 5.1.
+
+#### Animation page additions
+
+- `Color Picker Open` (`286:9495`, 506×1024): Color instance 250×774 with notch + in-swatch Color Picker (Sliders type, open format list), Controls stack, Information and Actions. Add to Phase 6.2 choreography.
+- Other existing comments on `Contrast Check` (`138:3793`): “TODO: animate the Color Code background fading away”; hovering over contrast previews should bring down the notch like the second swatch; hover target brings down notch with a “down” arrow. Add to Phase 2.4.
+
+#### Figma comments (all 8 readable via `Figma_Desktop.get_comments`)
+
+1. `2053872020` — Color Picker Open: hex code remains editable.
+2. `2053871988` — Color Picker Open: copy copies the currently selected colour type.
+3. `2053871759` — Color Picker Open: Option List open/close animations same as current component motion.
+4. `2053764458` — Dropdown/Small: follows swatch colour mode.
+5. `2048634267` — Contrast Check: animate Color Code background fading away.
+6. `2048633911` — Contrast Check: hover should bring down notch like 2nd swatch.
+7. `2048633574` — Contrast Check: hover should bring down notch with a “down” arrow.
+8. `2046625141` — resolved: algorithm selector (already implemented in Navigation).
 
 ### Audit 2026-12-17 (Phase 0.2)
 
@@ -385,11 +443,26 @@ No existing action is dropped; colour math, lock immutability, midpoint add, 2�
   - **Tests:** TDD nearest-name lookup specs (ties, neutrals, missing table) before implementation; component behaviour test for hex chip + name + overlay tone derivation; extend Playwright E2E smoke to assert swatch cards render with 8px gaps and lock toggle works; add deterministic visual snapshots of default/hover swatch cards in light/dark app themes and over light/dark swatches.
   - Acceptance: palette renders default/hover/disabled states per Figma in light/dark app themes; overlay text remains readable on dark and light swatches; existing palette generation still displays; specs, E2E and visual snapshots pass.
 
-- [ ] **1.3 Swatch interactions parity**
-  - Reimplement lock, copy hex, remove, edit color editor (Popover, SV pad, hue bar, hex input), add midpoint bubble, drag reorder (`text/plain` indices) and keyboard non-drag alternatives in new visuals.
+- [ ] **1.2a Colour engine (Culori) migration**
+  - Install `culori`, use `culori/fn` with only the registered modes we need (`rgb`, `hsl`, `hsv`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `xyz`); replace hand-rolled conversions/formatting/difference/luminance internals while keeping a clean project-owned API (no compatibility façade for old signatures — refactor callers directly).
+  - Add colour-format functions for the picker: hex, HSB, HSL, RGB, CMYK, LAB strings and parsing/normalisation. CMYK is custom (no library support): write a short research note (device vs colour-managed CMYK, percentages/rounding) first, then implement and test the format output and normalisation rules.
+  - **Tests:** TDD — test our behaviour only: hex input normalisation (leading `#` stripped, 8-digit alpha dropped, case, invalid), format output shapes/precision, round-trip invariants through our API, domain rules (locks, midpoint, uppercase export). Do **not** re-test Culori's colour science (no duplicate CIEDE2000/lab conversion fixtures beyond a smoke parse/format sanity check).
+  - Acceptance: `color.ts` internals use Culori; all existing colour/generator/palette tests still pass with no duplicated library math tests; picker format functions ready for 1.3b.
+
+- [ ] **1.3a Swatch interactions parity**
+  - Reimplement lock, copy hex, remove, add midpoint bubble, drag reorder (`text/plain` indices) and keyboard non-drag alternatives in new visuals; wire the `View=Color Picker` open/close affordance (the picker itself lands in 1.3b), keeping the old colour-editor path only until replaced.
   - Keep min 2/max 16 rules, locks move with reorder, locks never mutate.
-  - **Tests:** Vitest browser component tests per interaction (lock toggle, copy hex + fallback, remove blocked at 2, add midpoint capped at 16, edit hex/HSV commit, drag reorder via `DataTransfer` + non-drag buttons, keyboard shortcuts suppressed inside inputs/menus/dialogs); extend E2E smoke with the full mouse flow and keyboard-only flow; visual snapshots for hover controls/editor popover.
-  - Acceptance: all existing swatch interactions work via mouse and keyboard; no regression in tests; E2E and snapshots pass.
+  - **Tests:** Vitest browser component tests per interaction (lock toggle, copy hex + fallback, remove blocked at 2, add midpoint capped at 16, drag reorder via `DataTransfer` + non-drag buttons, keyboard shortcuts suppressed inside inputs/menus/dialogs); extend E2E smoke with the full mouse flow and keyboard-only flow; visual snapshots for hover controls/swatch states.
+  - Acceptance: all existing swatch interactions work via mouse and keyboard (except colour editing pending 1.3b); no regression in tests; E2E and snapshots pass.
+
+- [ ] **1.3b Color Picker, Dropdown/Small, editable slider values**
+  - Build **`ColorPicker.svelte`** as an independent kit component (Figma `Color Picker` `285:9196`): variants `hex` (200×174) and `sliders` (200×280), always-dark card material per the 2026-12-20 audit; brightness-saturation pad with pointer + keyboard control and 16×16 handle; **invisible editable hex input** (always hex even when another format is selected; accepts with/without leading `#`, strips `#` and drops alpha from 8-digit paste, uppercase on commit, keeps partial text while focused, reverts invalid input); muted `#` prefix; copy button copies the selected format string; `Dropdown/Small` format selector (`Hex`/`HSB`/`HSL`/`RGB`/`CMYK`/`LAB`); sliders variant adds Hue 0–360, Saturation 0–100, Brightness 0–100. Props only (`value`, `onchange`, `format`, `onformatchange`, `variant`, `tone`, `oncopy`), no swatch/persistence imports.
+  - Build compact **Dropdown/Small** (overlay-tone following swatch colour mode, not app theme) on bits-ui `DropdownMenu`; add **Option List overflow mode** (cap height + gradient fade top/bottom) to the shared `OptionList`; reuse existing dropdown motion.
+  - Compose the picker inside the swatch `View=Color Picker` (notch, controls stack close/edit/arrange, Information, Actions) and remove the legacy `ColorEditor.svelte`/popover usage.
+  - Add **editable numeric values to `Labelled Slider`** (digits only, letters/decimals rejected, leading `-` for signed ranges, clamp on commit, revert invalid, Enter/blur commits, `inputmode="numeric"` for mobile numeric keyboard, shortcuts suppressed while typing); use it in the picker sliders and the Tweak Palette sliders (hue range `-180..180`, others `-100..100`).
+  - Persist selected colour format (`colorFormat`) and picker view state in schema (`state/schema.ts`, still v2-compatible with defaults); add message keys for format labels, “copy format”, slider labels, invalid input hints in `en/fr/pt`.
+  - **Tests:** TDD pure specs for hex input normalisation (with/without `#`, 8-digit alpha, case, whitespace, invalid), format copy strings, numeric-input parser (digits only, letters rejected, signed ranges, clamp/revert); browser specs for pad drag/keyboard, hex typing/commit/revert, format switch + copy payloads, editable slider values in picker and Tweak, shortcuts suppressed, dropdown tone follow, overflow fade; `/kit` standalone ColorPicker + Dropdown/Small + visual snapshots in light/dark/overlay contexts; E2E copy-format and picker open/close flow.
+  - Acceptance: picker matches Figma in both types, hex remains editable regardless of format, copied text matches selected format, editable slider values work in picker and Tweak, dropdown follows swatch tone, overflow list fades, component usable standalone in `/kit`; all tests/E2E/snapshots pass.
 
 - [ ] **1.4 Remaining controls: palette size, lock all/unlock all, export, status, settings**
   - Map Button, Dialog, Slider/Labelled Slider, Option List/Row, and navigation/settings icon controls to existing actions using kit primitives.
@@ -426,8 +499,9 @@ No existing action is dropped; colour math, lock immutability, midpoint add, 2�
   - Acceptance: all Figma contrast states reachable; drag has non-drag path; Escape closes overlays.
 
 - [ ] **2.4 Contrast motion and polish**
-  - Recreate Animation page Contrast Check choreography: swatch notch/width change, controls/actions slide/fade, tag pop/rotate, stats focus swipe; reversible and reduced-motion safe.
-  - Acceptance: interaction feels fluid when toggling/ interrupting; no layout jank; verified in browser.
+  - Recreate Animation page Contrast Check choreography: swatch notch/width change, controls/actions slide/fade, tag pop/rotate, stats focus swipe; reversible and reduced-motion safe. Include Figma comments: animate Color Code background fading away on hover; hovering contrast previews/targets brings down the notch with a “down” arrow like the second swatch.
+  - **Tests:** Playwright browser checks for motion, comment-driven notch/arrow states, reduced-motion fallback; visual snapshots mid/post transition.
+  - Acceptance: interaction feels fluid when toggling/ interrupting; no layout jank; verified in browser; comments covered.
 
 ### Phase 3 — Colorblind Test
 
@@ -455,16 +529,16 @@ No existing action is dropped; colour math, lock immutability, midpoint add, 2�
 ### Phase 4 — Tweak Palette
 
 - [ ] **4.1 Tweak transforms module**
-  - Add `src/lib/tweak.ts`: pure transforms for global Hue, Saturation, Brightness, Temperature around base palette; define units/ranges matching Figma sliders; preserve locks exactly; deterministic output.
+  - Add `src/lib/tweak.ts`: pure transforms for global Hue, Saturation, Brightness, Temperature around base palette; define units/ranges matching Figma sliders (Tweak **Hue `-180..180`**, Saturation/Brightness/Temperature `-100..100`; picker sliders differ: Hue `0..360`, Sat/Bright `0..100`); preserve locks exactly; deterministic output.
   - Add tests for zero delta, boundaries, lock preservation, round-trip/reset, temperature direction.
   - **Tests:** TDD — write these specs before implementing the transforms.
   - Acceptance: pure functions tested; no mutation of stored base palette.
 
 - [ ] **4.2 Tweak UI and live preview**
   - Implement Navigation `Tweak Palette` state and `Palette Adjustment` bar with 4 bits-ui `Slider`s (`Labelled Slider`, custom `Thumb`), applying changes to a draft preview row (second palette strip) while keeping committed palette separate.
-  - Add apply/confirm, cancel/undo, reset controls matching Figma; display active slider values; preserve keyboard access.
+  - Add apply/confirm, cancel/undo, reset controls matching Figma; active slider values are **editable numeric fields** (same component as picker Labelled Slider; digits only, signed `-` allowed for hue `-180..180` and the other signed tracks, clamp/revert, `inputmode="numeric"`); preserve keyboard access and suppress global shortcuts while typing.
   - Update Paraglide keys in all locales.
-  - **Tests:** component tests for slider keyboard/ARIA + draft preview; E2E tweak flow (preview → cancel restores exact palette; confirm commits only unlocked colours); visual snapshot of tweak bar + preview row.
+  - **Tests:** component tests for slider keyboard/ARIA + editable numeric values (digits-only, minus handling, clamp/revert) + draft preview; E2E tweak flow (preview → cancel restores exact palette; confirm commits only unlocked colours); visual snapshot of tweak bar + preview row.
   - Acceptance: dragging sliders previews smoothly; confirm commits only unlocked colors; cancel restores exact prior palette; locks never change.
 
 - [ ] **4.3 Tweak motion and history integration**
@@ -474,8 +548,8 @@ No existing action is dropped; colour math, lock immutability, midpoint add, 2�
 ### Phase 5 — Additional swatch views and components
 
 - [ ] **5.1 Shades view**
-  - Inspect Figma `Color Shade` / `View=Shades` components and any prototype notes; define exact shade ramp behavior and interaction (hover/click/copy?).
-  - Implement ladder/rows per swatch in `View=Shades`; pure shade generation helper + tests (TDD).
+  - Build `Color Shade` (`87:3912`, 244×30 rows, Resting/Hover states): row background is the shade colour, 8px dot + hex (`Data/md` Space Mono 18/24, overlay ink) left-padded `8px 16px`, delta value (e.g. `+0.031`, `Data/sm`, ~60% ink) right-aligned on hover only. `View=Shades` stacks ~15 rows full-height (first 35px top-rounded, then 31px rows) with no swatch boolean shape.
+  - Inspect exact shade ramp behaviour/delta semantics and interaction (hover/click/copy?) during build; implement ladder/rows per swatch in `View=Shades`; pure shade generation helper + tests (TDD).
   - **Tests:** shade helper specs first; component + E2E non-drag/keyboard path; visual snapshots of Shades view.
   - Acceptance: Shades view matches Figma; non-drag/keyboard path works; palette/locks unchanged unless explicitly committed.
 
@@ -485,7 +559,7 @@ No existing action is dropped; colour math, lock immutability, midpoint add, 2�
   - Acceptance: reachable per Figma navigation/flows; accessible.
 
 - [ ] **5.3 Component state completeness**
-  - Fill remaining state variants: hover/disabled swatch, action overflow/menus, dropdown option rows, tooltip placements/tool labels (custom only, never native), dialog states, danger buttons, glass vs transparent variants.
+  - Fill remaining state variants: hover/disabled swatch, action overflow/menus, dropdown option rows, `Dropdown/Small` states (closed/hovered/open/disabled + overlay tones), `ColorPicker` states/variants, Option List overflow, tooltip placements/tool labels (custom only, never native), dialog states, danger buttons, glass vs transparent variants.
   - **Tests:** component tests per state/interaction; refresh kit visual snapshots covering every state in light/dark and overlay tones.
   - Acceptance: all interactive controls have resting/hover/focus/disabled states; no missing icons; custom tooltip uses the single dark tooltip style in both app themes and over swatches.
 
@@ -497,7 +571,7 @@ No existing action is dropped; colour math, lock immutability, midpoint add, 2�
   - Acceptance: motion tokens used consistently; no one-shot animation snap on rapid input.
 
 - [ ] **6.2 Animation page choreography parity**
-  - Implement Contrast Check and Add Color showcase sequences mapped to real user triggers (not auto-playing timelines): notch morph, controls/actions stagger, tags pop, add-color bubble/plus rotate, stats focus swipe.
+  - Implement Contrast Check, Add Color, and **Color Picker Open** (`286:9495`) showcase sequences mapped to real user triggers (not auto-playing timelines): notch morph, controls/actions stagger, tags pop, add-color bubble/plus rotate, stats focus swipe, picker open/format dropdown motion (same as existing Option List open/close), Color Code background fade per comment.
   - **Tests:** component tests for interruptible/reversible state transitions; E2E reduced-motion fallback; visual snapshots at settled states.
   - Acceptance: side-by-side against Figma Animation timeline in browser; triggers reversible; no hard-coded demo timing in normal UI.
 
@@ -515,9 +589,9 @@ No existing action is dropped; colour math, lock immutability, midpoint add, 2�
 
 - [ ] **7.1 Keyboard and screen-reader audit**
   - Verify Space/1–9/L/U/Escape, focus order, focus trap/return in dialogs/menus/popovers, `aria-label`/`aria-pressed`/`aria-expanded`, custom tooltip `aria-describedby`/focus visibility/Escape dismissal, live announcements for pass/fail and status.
-  - Ensure shortcuts don't fire inside form controls, menus, dialogs, or contenteditable.
+  - Ensure shortcuts don't fire inside form controls, menus, dialogs, or contenteditable; verify numeric inputs (`inputmode="numeric"`), editable slider values (digit/sign keyboard path), and hex editable field with screen reader labels.
   - **Tests:** automated **axe accessibility pass** (Playwright + `@axe-core/playwright`) over major views × light/dark themes; keyboard-only E2E walkthrough covering every feature; assert zero native `title` attributes and zero critical/serious axe violations.
-  - Acceptance: keyboard-only walkthrough covers all features; axe accessibility check clean for major views; no native browser tooltips appear anywhere.
+  - Acceptance: keyboard-only walkthrough covers all features; axe accessibility check clean for major views; no native browser tooltips appear anywhere; mobile numeric keyboard attributes present (desktop layout still deferred).
 
 - [ ] **7.2 Localization pass**
   - Add/maintain every new string in `messages/en.json`, `pt.json`, `fr.json`; remove prototype-only keys if unused; verify parameter names match; `document.documentElement.lang` follows locale.
@@ -525,7 +599,7 @@ No existing action is dropped; colour math, lock immutability, midpoint add, 2�
   - Acceptance: no hard-coded user-facing strings in components; locale switch works.
 
 - [ ] **7.3 State, persistence, and edge-case QA**
-  - Test restore/migration, corrupt storage, min/max slots, locked swatches through generate/tweak/contrast/colorblind, export/copy failures, status timers, GH Pages base path.
+  - Test restore/migration, corrupt storage, min/max slots, locked swatches through generate/tweak/contrast/colorblind, persisted `colorFormat`/view defaults, copy-selected-format, editable value invalid/clamp recovery, export/copy failures, status timers, GH Pages base path.
   - **Tests:** extend Playwright E2E with invalid/expired storage, v1 migration, size extremes 2/16, clipboard denial, export download, status timer; base-path production build run.
   - Acceptance: manual + unit coverage passes; no regression in prior function tests.
 
@@ -561,6 +635,8 @@ No existing action is dropped; colour math, lock immutability, midpoint add, 2�
 ---
 
 ## Progress log
+
+- **2026-12-20 — Figma re-audit (Color Picker, Dropdown/Small, Color Shade, Figma comments) + Culori decision (docs only):** Re-read Figma `App`/`showcase`/`Animation` pages and all 8 comments. Recorded new Color Picker component (`285:9196`, Hex 200×174 / Sliders 200×280, always-dark card, pad + editable hex field + copy-selected-format + format Dropdown/Small + Hue 0–360/Sat 0–100/Bright 0–100 sliders), Dropdown/Small (`285:8986`, overlay-tone following, 52×19 pill, 57×140 list), Option List Overflow Mode (`285:9151`), Color Shade (`87:3912`, 244×30 resting/hover rows with dot + hex + hover delta), `View=Color Picker` swatch composition, and Color Picker Open animation (`286:9495`). Added Review decisions 2026-12-20: **Culori** chosen as colour engine (Color.js rejected; no façade — refactor callers directly; don’t re-test Culori math; custom CMYK conversion research + implementation), Color Picker as independent self-contained component composed by swatch, hex field rules (always visible/editable hex regardless of format; strip leading `#`; drop alpha from 8-digit hex; copy selected format), editable numeric Labelled Slider values (digits only, signed `-` handling, `inputmode="numeric"` for mobile keypad; Tweak Hue `-180..180`), Dropdown/Small overlay tone, Option List overflow, Color Shade stays Phase 5.1. Split Step 1.3 into 1.3a interactions and 1.3b Color Picker/Dropdown/Small/editable values; added Step 1.2a Culori/CMYK migration; updated 2.4/4.1/4.2/5.1/5.3/6.2/7.1/7.3 and AGENTS.md. No source code changed; Step 1.1a already complete, next step remains 1.2.
 
 - **2026-12-19 — Regression reconciliation against `e1da38f` and Figma:** User reported regressions from Step 1.1a; fixed all four plus motion differences. (1) Navigation: mode-info label (`Color Blindness Test`, `Contrast Check`, `Tweak Palette`) restored to Interface/ui `font-sans text-[14px] leading-[16px] font-normal` and `text-scheme-ink`; mode icons back to `strokeWidth={1.5}`; colorblind options now bare names (`Protanopia`, …) per Figma; Contrast Check center dropdown removed (only default/colorblind selectors and tweak sliders occupy center); tweak `PaletteAdjustment` is again a direct flex child (`flex-1 basis-0 max-w-[800px]`), so its four fluid sliders fill the header instead of being squeezed by a centered wrapper; `modeLabel` uses a `Record<NavigationMode, () => string>` map. (2) Option rows looked hovered because `OptionRow` overwrote bits-ui `data-state` (checked/unchecked) with open/closed and the shared `material` hover/open selector matches `[data-state='open']`; row open/closed now lives in `data-open` (`motion.css` selects `&[data-open='false']`), bits-ui keeps its own `data-state`, and `data-checked` was dropped. (3) Dialog opened only as overlay blur because `.material-*` recipes were unlayered CSS (after Tailwind's `@layer utilities`), so `@apply material`'s `position: relative` beat the `fixed` utility; wrapped all semantic semantic recipe classes in `@layer components` (Tailwind utilities now win as they did when recipes were utilities), restoring fixed positioning/visibility. (4) Motion: keyframes/timings match `e1da38f`; row open/close and dialog data-state selectors restored equivalent classes; visual diffs explained by the two bugs above. Tests added/updated: `tests/navigation.svelte.spec.ts` + `tests/helpers/NavigationHarness.svelte` (mode label typography/no contrast dropdown/bare colorblind labels/tweak slider width), `dialog.svelte.spec.ts` asserts `position: fixed` and non-zero box, `select-menu.svelte.spec.ts` asserts rows have `data-open='true'` and no `data-highlighted`, design-tokens asserts `@layer components`, motion spec asserts `[data-open='false']`; visual kit snapshots regenerated unmasked (header mask had produced magenta blocks). Verified `pnpm check` 0/0, `pnpm test` 26 files / 140 tests, `pnpm test:e2e` 16 passed / 1 skipped, `pnpm build`, `pnpm lint` (only pre-existing `TODO.md` warning). Ignored in-progress Figma color-picker design for swatches as requested.
 - **2026-12-19 — Step 1.1a Styling foundation and structural cleanup:** Split `src/routes/layout.css` into `src/lib/styles/tokens.css`, `materials.css`, `motion.css` (layout imports Tailwind + local files, keeps base rules); deduped scheme blocks as `:root, [data-theme='light'], [data-overlay-tone='dark']` and `[data-theme='dark'], [data-overlay-tone='light']`. Moved all recipes out of `src/lib/ui.ts` into semantic `.material-*` classes keyed by `data-variant`/`data-tone`/`data-size`/`data-action`, reduced `ui.ts` to `cn()` + one legacy layout constant, replaced `.filter(Boolean).join` sites, removed conflicting width defaults. Motion is driven by `data-state`/`data-action`/`data-open` (`OptionRow` uses a `child` snippet because bits-ui owns `RadioButton` `data-state` for checked; it carries open state in `data-state` on the row element), chevron rotates via CSS easings, reduced-motion disable lives in `motion.css`. Variants standardized on CSS data attributes/Record maps; scoped styles allowed. Replaced hand-rolled `Icon.svelte`/`icons.ts` with direct Lucide imports in legacy components and deleted both files. Split `state.ts` into `state/schema.ts` + `state/storage.ts` (barrel preserved), added `contrast.ts` (consumed by `overlay.ts`), `palette/operations.ts` (old palette stats moved to `palette/index.ts`), `clipboard.ts`, `download.ts`, `shortcuts.ts`; `+page.svelte` uses `createDefaultState`/`toPersistedState`; consolidated `theme.ts` apply/watch; `clamp`/`wrapHue` consolidated in `stats.ts`; colorblind labels moved to `methods.ts`; cleaned `auto/index.ts`. Moved `Navigation.svelte` to `components/shell/`. Renamed all tests to `.spec.ts`; rewrote design-token/motion CSS contract specs, added pure-module specs (`operations`, `state`, `contrast`, `shortcuts`, `clipboard`, `download`, `ui`), Vitest browser specs (`dialog`, `select-menu`, `slider`, `tooltip`, `reduced-motion`), and Playwright foundation (`@playwright/test` 1.66.1/`playwright` 1.66.1, `playwright.config.ts` webServer build+preview, `e2e/smoke.spec.ts`, `e2e/base-path.spec.ts`, `e2e/visual.spec.ts` with deterministic light/dark light snapshots). Verified `pnpm check` 0/0, `pnpm lint` (only pre-existing `TODO.md` Prettier warning), `pnpm test` 25 files / 137 tests, `pnpm test:e2e` 16 passed / 1 skipped (12 smoke + 4 visual; base-path separately passed under `BASE_PATH=/autocolor`), `pnpm build`. Gotchas: bits-ui `MenuRadioItem` owns `data-state` (checked/unchecked), so rows expose open/closed via `data-state` implemented through the `child` snippet while keeping `data-checked`; Playwright 1.65.1 conflicted with `@playwright/test` 1.66.1, so `playwright` was bumped to 1.66.1; `e2e/base-path.spec.ts` self-skips unless `BASE_PATH=/autocolor` (run separately); visual baselines generated once with `--update-snapshots` then verified.
