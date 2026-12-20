@@ -47,6 +47,10 @@ describe('SelectMenu', () => {
 
 		const rows = document.querySelectorAll('[role="menuitemradio"]');
 		expect(rows).toHaveLength(3);
+		for (const row of rows) {
+			expect(row.getAttribute('data-open')).toBe('true');
+			expect(row.getAttribute('data-highlighted')).toBeNull();
+		}
 		expect(rows[0]?.getAttribute('style')).toContain('--option-row-open-delay: 0ms');
 		expect(rows[1]?.getAttribute('style')).toContain('--option-row-open-delay: 30ms');
 		expect(rows[2]?.getAttribute('style')).toContain('--option-row-open-delay: 60ms');

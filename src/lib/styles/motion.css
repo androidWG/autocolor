@@ -249,7 +249,7 @@
 			var(--option-row-open-delay, 0ms) both,
 		motion-fade-in 150ms cubic-bezier(0.09, 0.55, 0.5, 1) var(--option-row-open-delay, 0ms) both;
 
-	&[data-state='closed'] {
+	&[data-open='false'] {
 		animation:
 			motion-option-row-out-position 300ms cubic-bezier(0.55, 0, 0.7, 2.2)
 				var(--option-row-close-delay, 0ms) both,

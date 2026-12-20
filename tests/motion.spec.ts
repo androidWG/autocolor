@@ -37,6 +37,7 @@ describe('overlay and dropdown motion', () => {
 		expect(css).toContain('@utility motion-option-list');
 		expect(css).toContain('@utility motion-option-row');
 		expect(css).toContain("&[data-state='closed']");
+		expect(css).toContain("&[data-open='false']");
 		expect(css).toContain('animation: none !important;');
 		expect(css).toContain('transition: none !important;');
 		expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);

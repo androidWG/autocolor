@@ -39,8 +39,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(page.getByRole('heading', { name: /Component kit preview/ })).toBeVisible();
 		await page.evaluate(() => document.fonts.ready);
 		await expect(page).toHaveScreenshot(`kit-${theme}.png`, {
-			fullPage: true,
-			mask: [page.locator('header')]
+			fullPage: true
 		});
 	});
 }

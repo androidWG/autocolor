@@ -22,8 +22,7 @@
 	{#snippet child({ props, checked })}
 		<div
 			{...props}
-			data-state={open ? 'open' : 'closed'}
-			data-checked={checked ? 'true' : 'false'}
+			data-open={open ? 'true' : 'false'}
 			class={cn(
 				'material-option-row flex h-[34px] w-full motion-option-row cursor-default items-center justify-end gap-2 rounded-control px-3 py-2 text-left font-sans text-[13px] leading-[18px] font-normal outline-none select-none'
 			)}

@@ -53,20 +53,18 @@
 	let colorblindOptions = $derived(
 		COLORBLIND_TYPES.map((type) => ({
 			value: type,
-			label: `${m.colorblind_filter_label()} ${colorblindLabel(type)}`
+			label: colorblindLabel(type)
 		}))
 	);
 	let isTweak = $derived(mode === 'tweak');
 	let hasModeInfo = $derived(mode === 'contrast' || mode === 'colorblind' || mode === 'tweak');
-	let modeLabel = $derived(
-		mode === 'contrast'
-			? m.nav_contrast_mode()
-			: mode === 'colorblind'
-				? m.nav_colorblind_mode()
-				: mode === 'tweak'
-					? m.nav_tweak_mode()
-					: ''
-	);
+	const MODE_LABELS: Record<NavigationMode, () => string> = {
+		default: () => '',
+		contrast: m.nav_contrast_mode,
+		colorblind: m.nav_colorblind_mode,
+		tweak: m.nav_tweak_mode
+	};
+	let modeLabel = $derived(MODE_LABELS[mode]());
 </script>
 
 <header
@@ -89,62 +87,55 @@
 			<span class="text-app-brand-muted">{m.brand_auto()}</span>
 			<span class="text-app-brand italic">{m.brand_color()}</span>
 		</h1>
-		{#if hasModeInfo && !isTweak}
+		{#if hasModeInfo}
 			<div class="h-6 w-px shrink-0 bg-scheme-ink" aria-hidden="true"></div>
-			<div
-				class={cn(
-					'flex min-w-0 items-center gap-2',
-					'font-display text-[13px] leading-[16px] font-bold text-scheme-ink-muted'
-				)}
-			>
+			<div class="flex min-w-0 items-center gap-2 text-scheme-ink">
 				{#if mode === 'contrast'}
-					<ContrastIcon class="size-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+					<ContrastIcon class="size-[18px] shrink-0" strokeWidth={1.5} aria-hidden="true" />
 				{:else if mode === 'colorblind'}
 					<CirclePersonArmsSpreadIcon
 						class="size-[18px] shrink-0"
-						strokeWidth={1.8}
+						strokeWidth={1.5}
 						aria-hidden="true"
 					/>
 				{:else if mode === 'tweak'}
-					<Settings2Icon class="size-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+					<Settings2Icon class="size-[18px] shrink-0" strokeWidth={1.5} aria-hidden="true" />
 				{/if}
-				<span class="font-mono text-[13px] leading-[16px] font-bold tracking-[0.07em] uppercase">
+				<span class="font-sans text-[14px] leading-[16px] font-normal whitespace-nowrap">
 					{modeLabel}
 				</span>
 			</div>
 		{/if}
 	</div>
 
-	<div class="flex items-center justify-center">
-		{#if isTweak}
-			<PaletteAdjustment
-				value={tweakDraft}
-				onValueChange={(draft: TweakDraft) => onTweakDraftChange?.(draft)}
-			/>
-		{:else if mode === 'colorblind'}
-			<SelectMenu
-				variant="transparent"
-				align="center"
-				value={colorblindType}
-				options={colorblindOptions}
-				onValueChange={(next) => onColorblindTypeChange?.(next as ColorblindType)}
-				triggerLabel={m.colorblind_filter_label()}
-				menuWidthClass="w-[180px]"
-				listWidthClass="w-[179px]"
-			/>
-		{:else}
-			<SelectMenu
-				value={method}
-				options={methodOptions}
-				onValueChange={(next) => onMethodChange?.(next as Method)}
-				triggerLabel={m.method_caption()}
-				variant="transparent"
-				align="center"
-				menuWidthClass="w-[180px]"
-				listWidthClass="w-[179px]"
-			/>
-		{/if}
-	</div>
+	{#if isTweak}
+		<PaletteAdjustment
+			value={tweakDraft}
+			onValueChange={(draft: TweakDraft) => onTweakDraftChange?.(draft)}
+		/>
+	{:else if mode === 'colorblind'}
+		<SelectMenu
+			variant="transparent"
+			align="center"
+			value={colorblindType}
+			options={colorblindOptions}
+			onValueChange={(next) => onColorblindTypeChange?.(next as ColorblindType)}
+			triggerLabel={m.colorblind_filter_label()}
+			menuWidthClass="w-[180px]"
+			listWidthClass="w-[179px]"
+		/>
+	{:else if mode === 'default'}
+		<SelectMenu
+			value={method}
+			options={methodOptions}
+			onValueChange={(next) => onMethodChange?.(next as Method)}
+			triggerLabel={m.method_caption()}
+			variant="transparent"
+			align="center"
+			menuWidthClass="w-[180px]"
+			listWidthClass="w-[179px]"
+		/>
+	{/if}
 
 	<div
 		class={cn(

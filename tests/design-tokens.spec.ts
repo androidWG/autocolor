@@ -47,6 +47,7 @@ describe('material tokens and kit guardrails', () => {
 		expect(layout).toContain("@import '../lib/styles/materials.css';");
 		expect(layout).toContain("@import '../lib/styles/motion.css';");
 		expect(layout).not.toContain('@utility material');
+		expect(materials).toContain('@layer components {');
 		expect(layout).not.toContain('@keyframes');
 		expect(layout).not.toContain('--scheme-');
 	});

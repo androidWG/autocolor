@@ -19,6 +19,10 @@ describe('Dialog', () => {
 		await expect.element(page.getByText('Test dialog')).toBeVisible();
 
 		const node = document.querySelector('[role="dialog"]') as HTMLElement;
+		expect(getComputedStyle(node).position).toBe('fixed');
+		const box = node.getBoundingClientRect();
+		expect(box.width).toBeGreaterThan(0);
+		expect(box.height).toBeGreaterThan(0);
 		const body = node.querySelector('.motion-dialog-body');
 		expect(body?.getAttribute('data-state')).toBe('open');
 		const actions = node.querySelectorAll('.motion-dialog-action');
