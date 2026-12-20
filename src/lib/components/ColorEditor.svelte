@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import CopyIcon from '@lucide/svelte/icons/copy';
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatHex, hexToRgb, hsvToRgb, isHex, rgbToHex, rgbToHsv } from '#lib/color';
 	import ToolButton from './ToolButton.svelte';
@@ -192,7 +193,7 @@
 		</span>
 		<ToolButton
 			label={m.action_copy_hex()}
-			icon="copy"
+			icon={CopyIcon}
 			side="left"
 			small
 			visible

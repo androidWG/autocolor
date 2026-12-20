@@ -1,9 +1,15 @@
 <script lang="ts">
 	import { Popover } from 'bits-ui';
+	import CopyIcon from '@lucide/svelte/icons/copy';
+	import LockIcon from '@lucide/svelte/icons/lock';
+	import LockOpenIcon from '@lucide/svelte/icons/lock-open';
+	import MoveHorizontalIcon from '@lucide/svelte/icons/move-horizontal';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import XIcon from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatHex, isLight } from '#lib/color';
 	import ColorEditor from './ColorEditor.svelte';
-	import Icon from './Icon.svelte';
 	import ToolButton from './ToolButton.svelte';
 
 	let {
@@ -143,7 +149,7 @@
 
 			<ToolButton
 				label={m.tool_remove()}
-				icon="remove"
+				icon={XIcon}
 				variant="remove"
 				side={flipped ? 'left' : 'right'}
 				visible={dragging}
@@ -151,7 +157,7 @@
 			/>
 			<ToolButton
 				label={m.tool_drag()}
-				icon="drag"
+				icon={MoveHorizontalIcon}
 				side={flipped ? 'left' : 'right'}
 				visible={dragging}
 				draggable="true"
@@ -160,14 +166,14 @@
 			/>
 			<ToolButton
 				label={m.tool_copy()}
-				icon="copy"
+				icon={CopyIcon}
 				side={flipped ? 'left' : 'right'}
 				visible={dragging}
 				onclick={() => onCopyHex(hexLabel)}
 			/>
 			<ToolButton
 				label={locked ? m.tool_unlock() : m.tool_lock()}
-				icon={locked ? 'lock' : 'unlock'}
+				icon={locked ? LockIcon : LockOpenIcon}
 				side={flipped ? 'left' : 'right'}
 				pressed={locked}
 				visible={locked || dragging}
@@ -179,7 +185,7 @@
 				<ToolButton
 					bind:buttonRef={editButton}
 					label={m.tool_edit()}
-					icon="edit"
+					icon={PencilIcon}
 					side={flipped ? 'left' : 'right'}
 					visible={dragging}
 					onclick={() => (editorOpen = true)}
@@ -211,7 +217,7 @@
 			aria-label={m.tool_add()}
 			onclick={onAdd}
 		>
-			<Icon name="add" class="size-[52%]" />
+			<PlusIcon class="block size-[52%]" />
 		</button>
 	{/if}
 </div>

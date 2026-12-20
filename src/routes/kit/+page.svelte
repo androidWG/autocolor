@@ -17,7 +17,7 @@
 		type AppTheme,
 		type ThemePreference
 	} from '#lib/theme';
-	import Navigation from '#lib/components/Navigation.svelte';
+	import Navigation from '#lib/components/shell/Navigation.svelte';
 	import SwatchSurface from '#lib/components/SwatchSurface.svelte';
 	import Button from '#lib/components/kit/Button.svelte';
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';

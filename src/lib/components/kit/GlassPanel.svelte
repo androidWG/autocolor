@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { glassSurfaceClass } from '#lib/ui';
+	import { cn } from '#lib/ui';
 
 	type Props = {
 		class?: string;
@@ -10,6 +10,6 @@
 	let { class: className = '', children }: Props = $props();
 </script>
 
-<div class={[glassSurfaceClass, className].filter(Boolean).join(' ')}>
+<div class={cn('material-panel', className)}>
 	{@render children?.()}
 </div>

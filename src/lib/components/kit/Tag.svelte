@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { tagBaseClass, tagFailClass, tagNeutralClass, tagPassClass } from '#lib/ui';
+	import { cn } from '#lib/ui';
 
 	type Props = {
 		tone?: 'pass' | 'fail' | 'neutral';
@@ -11,20 +11,15 @@
 	};
 
 	let { tone = 'neutral', class: className = '', children }: Props = $props();
-
-	let classes = $derived(
-		[
-			tagBaseClass,
-			tone === 'pass' ? tagPassClass : tone === 'fail' ? tagFailClass : tagNeutralClass,
-			tone === 'neutral' ? 'pr-2' : '',
-			className
-		]
-			.filter(Boolean)
-			.join(' ')
-	);
 </script>
 
-<span class={classes}>
+<span
+	class={cn(
+		'material-tag inline-flex h-5 items-center gap-1 overflow-hidden rounded-tag pr-2 pl-2 font-display text-[11px] leading-[12px] font-bold whitespace-nowrap select-none data-[tone=fail]:pr-0 data-[tone=pass]:pr-0',
+		className
+	)}
+	data-tone={tone}
+>
 	<span class="flex items-center">{@render children()}</span>
 	{#if tone !== 'neutral'}
 		<span class="grid h-[18px] w-[26px] shrink-0 place-items-center" aria-hidden="true">

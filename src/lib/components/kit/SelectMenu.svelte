@@ -1,16 +1,8 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import {
-		menuTriggerBaseClass,
-		menuTriggerGlassClass,
-		menuTriggerWidthClass,
-		menuTriggerTransparentClass,
-		menuChevronClass,
-		menuChevronOpenClass,
-		menuChevronClosedClass
-	} from '#lib/ui';
 	import { chooseDropdownSide, dropdownListHeight, type DropdownSide } from '#lib/dropdown';
+	import { cn } from '#lib/ui';
 	import OptionList from './OptionList.svelte';
 	import OptionRow from './OptionRow.svelte';
 
@@ -37,7 +29,7 @@
 		options,
 		onValueChange,
 		triggerLabel,
-		menuWidthClass = menuTriggerWidthClass,
+		menuWidthClass,
 		listWidthClass,
 		variant = 'glass',
 		align = 'start',
@@ -49,16 +41,6 @@
 	let triggerEl = $state<HTMLButtonElement | null>(null);
 	let side = $state<DropdownSide>('bottom');
 	let selectedLabel = $derived(options.find((option) => option.value === value)?.label ?? '');
-	let triggerClass = $derived(
-		[
-			menuTriggerBaseClass,
-			menuWidthClass,
-			variant === 'transparent' ? menuTriggerTransparentClass : menuTriggerGlassClass,
-			className
-		]
-			.filter(Boolean)
-			.join(' ')
-	);
 
 	function handleOpenChange(next: boolean): void {
 		if (next && triggerEl) {
@@ -78,15 +60,19 @@
 <DropdownMenu.Root {open} onOpenChange={handleOpenChange}>
 	<DropdownMenu.Trigger
 		bind:ref={triggerEl}
-		class={triggerClass}
+		class={cn(
+			'material-trigger group flex h-[46px] shrink-0 items-center gap-2 rounded-trigger py-2.5 pr-3 pl-3.5 font-sans text-[14px] leading-[16px] font-normal outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+			menuWidthClass,
+			className
+		)}
+		data-variant={variant}
 		aria-label={`${triggerLabel} ${selectedLabel}`.trim()}
 		{disabled}
 	>
 		<span class="min-w-0 flex-1 truncate text-center">{selectedLabel}</span>
 		<ChevronDownIcon
-			class={[menuChevronClass, open ? menuChevronOpenClass : menuChevronClosedClass]
-				.filter(Boolean)
-				.join(' ')}
+			class="size-6 shrink-0 menu-chevron"
+			data-open={open ? 'true' : 'false'}
 			strokeWidth={1.8}
 			aria-hidden="true"
 		/>

@@ -1,17 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import {
-		actionButtonBaseClass,
-		actionButtonClearClass,
-		actionButtonDangerClearClass,
-		actionButtonDangerFilledClass,
-		actionButtonFilledClass
-	} from '#lib/ui';
+	import { cn } from '#lib/ui';
 
 	type Props = {
 		variant?: 'filled' | 'clear';
 		tone?: 'neutral' | 'danger';
 		disabled?: boolean;
+		state?: 'open' | 'closed';
+		action?: string;
 		class?: string;
 		onclick?: (event: MouseEvent) => void;
 		children: Snippet;
@@ -21,24 +17,26 @@
 		variant = 'filled',
 		tone = 'neutral',
 		disabled = false,
+		state,
+		action,
 		class: className = '',
 		onclick,
 		children
 	}: Props = $props();
-
-	let toneClass = $derived(
-		tone === 'danger'
-			? variant === 'clear'
-				? actionButtonDangerClearClass
-				: actionButtonDangerFilledClass
-			: variant === 'filled'
-				? actionButtonFilledClass
-				: actionButtonClearClass
-	);
-
-	let classes = $derived([actionButtonBaseClass, toneClass, className].filter(Boolean).join(' '));
 </script>
 
-<button type="button" class={classes} {disabled} {onclick}>
+<button
+	type="button"
+	class={cn(
+		'material-button inline-flex h-8 items-center justify-center gap-2 rounded-control px-[15px] py-2 font-sans text-[14px] leading-[16px] font-normal whitespace-nowrap outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+		className
+	)}
+	data-variant={variant}
+	data-tone={tone}
+	data-state={state}
+	data-action={action}
+	{disabled}
+	{onclick}
+>
 	{@render children()}
 </button>

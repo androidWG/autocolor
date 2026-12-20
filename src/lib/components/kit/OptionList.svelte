@@ -2,7 +2,7 @@
 	import { DropdownMenu } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 	import { getSurfaceContext } from '#lib/surface';
-	import { optionListGlassClass, optionListTransparentClass, optionListWidthClass } from '#lib/ui';
+	import { cn } from '#lib/ui';
 
 	type Props = {
 		children: Snippet;
@@ -21,7 +21,7 @@
 		align = 'start',
 		side = 'bottom',
 		sideOffset = 6,
-		widthClass = optionListWidthClass,
+		widthClass,
 		open = true,
 		class: className = ''
 	}: Props = $props();
@@ -40,15 +40,6 @@
 			parseFloat(style.borderBottomWidth || '0');
 		contentEl.style.setProperty('--option-list-height', `${height}px`);
 	});
-	let classes = $derived(
-		[
-			variant === 'transparent' ? optionListTransparentClass : optionListGlassClass,
-			widthClass,
-			className
-		]
-			.filter(Boolean)
-			.join(' ')
-	);
 </script>
 
 <DropdownMenu.Portal>
@@ -61,7 +52,13 @@
 		updatePositionStrategy="optimized"
 		data-theme={surface.theme}
 		data-overlay-tone={surface.overlayTone}
-		class={classes}
+		data-variant={variant}
+		data-open={open ? 'true' : 'false'}
+		class={cn(
+			'material-option-list z-50 flex motion-option-list flex-col overflow-hidden rounded-option-list p-2 outline-none',
+			widthClass,
+			className
+		)}
 	>
 		{@render children()}
 	</DropdownMenu.Content>

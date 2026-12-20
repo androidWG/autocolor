@@ -4,7 +4,6 @@
 	import { METHODS } from '#lib/generator';
 	import type { Method } from '#lib/generator';
 	import { methodLabel } from '#lib/methods';
-	import { primaryButtonClass } from '#lib/ui';
 
 	let {
 		method,
@@ -72,7 +71,10 @@
 			</DropdownMenu.Portal>
 		</DropdownMenu.Root>
 
-		<button class={primaryButtonClass} onclick={onGenerate}>
+		<button
+			class="inline-flex items-center justify-center gap-2.5 rounded-panel border border-accent bg-accent px-3.5 py-2 font-semibold text-white shadow-sm transition-colors duration-150 ease-out hover:border-[#3d45e8] hover:bg-[#3d45e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+			onclick={onGenerate}
+		>
 			<span>{m.action_generate()}</span>
 			<kbd class="rounded bg-white/22 px-1.5 py-0.5 font-sans text-[11px] font-medium">
 				{m.shortcut_space()}

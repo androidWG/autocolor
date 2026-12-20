@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { LucideIcon } from '@lucide/svelte';
-	import { statIconValueClass, statLabelClass, statValueClass } from '#lib/ui';
+	import { cn } from '#lib/ui';
 
 	type Props = {
 		label: string;
@@ -23,9 +23,7 @@
 	</span>
 {/snippet}
 
-<div
-	class={['inline-flex h-5 items-center justify-center gap-2', className].filter(Boolean).join(' ')}
->
+<div class={cn('inline-flex h-5 items-center justify-center gap-2', className)}>
 	{#if variant === 'icon'}
 		{#if Icon}
 			<Icon
@@ -35,9 +33,15 @@
 			/>
 		{/if}
 		<span class="sr-only">{label}</span>
-		{@render valueParts(statIconValueClass)}
+		{@render valueParts('font-mono text-[18px] leading-[24px] font-normal text-scheme-ink')}
 	{:else}
-		<span class={statLabelClass}>{label}</span>
-		{@render valueParts(statValueClass)}
+		<span
+			class="font-display text-[16px] leading-[20px] font-bold tracking-[0.07em] text-scheme-ink-muted uppercase"
+		>
+			{label}
+		</span>
+		{@render valueParts(
+			'font-mono text-[16px] leading-[20px] font-normal tracking-[0.07em] text-scheme-ink uppercase'
+		)}
 	{/if}
 </div>

@@ -1,7 +1,8 @@
 <script lang="ts">
+	const SMALL_BUTTON =
+		'inline-flex items-center justify-center gap-2 rounded-panel border border-line-strong bg-panel px-3 py-1.5 text-xs text-ink shadow-sm transition-colors duration-150 ease-out hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 	import { Slider } from 'bits-ui';
 	import { m } from '#lib/paraglide/messages.js';
-	import { smallButtonClass } from '#lib/ui';
 
 	let {
 		count,
@@ -48,9 +49,9 @@
 	</div>
 
 	<div class="flex items-center gap-2">
-		<button class={smallButtonClass} onclick={onLockAll}>{m.action_lock_all()}</button>
-		<button class={smallButtonClass} onclick={onUnlockAll}>{m.action_unlock_all()}</button>
-		<button class={smallButtonClass} onclick={onExport}>{m.action_export()}</button>
+		<button class={SMALL_BUTTON} onclick={onLockAll}>{m.action_lock_all()}</button>
+		<button class={SMALL_BUTTON} onclick={onUnlockAll}>{m.action_unlock_all()}</button>
+		<button class={SMALL_BUTTON} onclick={onExport}>{m.action_export()}</button>
 	</div>
 
 	<p

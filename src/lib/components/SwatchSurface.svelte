@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '#lib/ui';
 	import { untrack } from 'svelte';
 	import { Spring, prefersReducedMotion } from 'svelte/motion';
 	import { formatHex } from '#lib/color';
@@ -77,7 +78,7 @@
 			notchRadius
 		})
 	);
-	let rootClass = $derived(['relative', className].filter(Boolean).join(' '));
+	let rootClass = $derived(cn('relative', className));
 </script>
 
 <div bind:clientWidth={boxWidth} bind:clientHeight={boxHeight} class={rootClass}>

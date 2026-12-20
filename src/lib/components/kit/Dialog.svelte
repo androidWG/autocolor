@@ -2,16 +2,7 @@
 	import { Dialog as BitsDialog } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 	import { getSurfaceContext } from '#lib/surface';
-	import {
-		dialogBodyInMotionClass,
-		dialogBodyOutMotionClass,
-		dialogCancelInMotionClass,
-		dialogCancelOutMotionClass,
-		dialogConfirmInMotionClass,
-		dialogConfirmOutMotionClass,
-		dialogContentClass,
-		dialogOverlayClass
-	} from '#lib/ui';
+	import { cn } from '#lib/ui';
 	import Button from './Button.svelte';
 
 	type Props = {
@@ -41,11 +32,7 @@
 	}: Props = $props();
 
 	const surface = getSurfaceContext();
-	const bodyMotionClass = $derived(open ? dialogBodyInMotionClass : dialogBodyOutMotionClass);
-	const cancelMotionClass = $derived(open ? dialogCancelInMotionClass : dialogCancelOutMotionClass);
-	const confirmMotionClass = $derived(
-		open ? dialogConfirmInMotionClass : dialogConfirmOutMotionClass
-	);
+	let state: 'open' | 'closed' = $derived(open ? 'open' : 'closed');
 
 	function cancel(): void {
 		open = false;
@@ -60,11 +47,16 @@
 
 <BitsDialog.Root bind:open>
 	<BitsDialog.Portal>
-		<BitsDialog.Overlay class={dialogOverlayClass} />
+		<BitsDialog.Overlay
+			class="fixed inset-0 z-50 motion-dialog-overlay bg-scrim backdrop-blur-[2px]"
+		/>
 		<BitsDialog.Content
 			data-theme={surface.theme}
 			data-overlay-tone={surface.overlayTone}
-			class={[dialogContentClass, className].filter(Boolean).join(' ')}
+			class={cn(
+				'material-dialog fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[349px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 motion-dialog-panel flex-col gap-4 overflow-y-auto rounded-dialog p-4 outline-none',
+				className
+			)}
 		>
 			<div class="flex w-full flex-col gap-3">
 				<BitsDialog.Title class="font-display text-[28px] leading-[30px] font-bold text-scheme-ink">
@@ -77,12 +69,8 @@
 				</div>
 				{#if description}
 					<BitsDialog.Description
-						class={[
-							'font-sans text-[16px] leading-[21px] font-normal text-scheme-ink',
-							bodyMotionClass
-						]
-							.filter(Boolean)
-							.join(' ')}
+						data-state={state}
+						class="motion-dialog-body font-sans text-[16px] leading-[21px] font-normal text-scheme-ink"
 					>
 						{description}
 					</BitsDialog.Description>
@@ -94,7 +82,9 @@
 			<div class="flex h-8 w-full items-stretch gap-4">
 				<Button
 					variant="filled"
-					class={['h-8 flex-1', cancelMotionClass].join(' ')}
+					{state}
+					action="cancel"
+					class="h-8 flex-1 motion-dialog-action"
 					onclick={cancel}
 				>
 					{cancelLabel}
@@ -103,7 +93,9 @@
 					<Button
 						variant="filled"
 						tone={confirmTone}
-						class={['h-8 flex-1', confirmMotionClass].join(' ')}
+						{state}
+						action="confirm"
+						class="h-8 flex-1 motion-dialog-action"
 						onclick={confirm}
 					>
 						{confirmLabel}

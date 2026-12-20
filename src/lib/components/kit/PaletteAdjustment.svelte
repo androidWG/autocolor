@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import type { TweakDraft } from '#lib/state';
-	import { paletteAdjustmentClass } from '#lib/ui';
+	import type { TweakDraft } from '#lib/state/schema';
+	import { cn } from '#lib/ui';
 	import Slider from './Slider.svelte';
 
 	type Props = {
@@ -17,7 +17,12 @@
 	}
 </script>
 
-<div class={[paletteAdjustmentClass, className].filter(Boolean).join(' ')}>
+<div
+	class={cn(
+		'flex h-[46px] max-w-[800px] min-w-0 flex-1 basis-0 items-center gap-8 rounded-[16px] px-8',
+		className
+	)}
+>
 	<Slider
 		fluid
 		track="hue"

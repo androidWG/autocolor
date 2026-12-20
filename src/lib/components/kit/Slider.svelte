@@ -1,17 +1,7 @@
 <script lang="ts">
 	import { Slider as BitsSlider } from 'bits-ui';
 	import { formatSliderValue, sliderRange, type SliderTrack } from '#lib/slider';
-	import {
-		sliderDefaultRootClass,
-		sliderFluidRootClass,
-		sliderRootClass,
-		sliderThumbClass,
-		sliderTrackBrightnessClass,
-		sliderTrackClass,
-		sliderTrackHueClass,
-		sliderTrackSaturationClass,
-		sliderTrackTemperatureClass
-	} from '#lib/ui';
+	import { cn } from '#lib/ui';
 
 	type Props = {
 		label: string;
@@ -41,13 +31,6 @@
 		class: className = ''
 	}: Props = $props();
 
-	const trackClass: Record<SliderTrack, string> = {
-		hue: sliderTrackHueClass,
-		saturation: sliderTrackSaturationClass,
-		brightness: sliderTrackBrightnessClass,
-		temperature: sliderTrackTemperatureClass
-	};
-
 	let range = $derived(sliderRange(track));
 	let minValue = $derived(min ?? range.min);
 	let maxValue = $derived(max ?? range.max);
@@ -55,9 +38,10 @@
 </script>
 
 <div
-	class={[fluid ? sliderFluidRootClass : sliderDefaultRootClass, className]
-		.filter(Boolean)
-		.join(' ')}
+	class={cn(
+		fluid ? 'flex min-w-0 flex-1 basis-0 flex-col' : 'flex w-[130px] shrink-0 flex-col',
+		className
+	)}
 >
 	<div class="flex h-[18px] items-center justify-between gap-2">
 		<span class="font-sans text-[13px] leading-[18px] font-normal text-scheme-ink">{label}</span>
@@ -74,13 +58,21 @@
 		{disabled}
 		aria-label={label}
 		onValueChange={(next) => onValueChange?.(next)}
-		class={sliderRootClass}
+		class="relative flex h-5 w-full touch-none items-center select-none"
 	>
-		<div class={[sliderTrackClass, trackClass[track]].join(' ')} aria-hidden="true"></div>
+		<div
+			data-track={track}
+			class="material-slider-track pointer-events-none absolute inset-x-0 top-[5px] h-2.5 rounded-[16px] shadow-track"
+			aria-hidden="true"
+		></div>
 		<span
 			class="pointer-events-none absolute top-1/2 left-1/2 size-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-light"
 			aria-hidden="true"
 		></span>
-		<BitsSlider.Thumb index={0} class={sliderThumbClass} />
+		<BitsSlider.Thumb
+			index={0}
+			aria-label={label}
+			class="material-slider-thumb block size-4 rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+		/>
 	</BitsSlider.Root>
 </div>

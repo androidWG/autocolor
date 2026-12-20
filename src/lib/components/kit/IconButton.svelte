@@ -1,12 +1,6 @@
 <script lang="ts">
 	import type { LucideIcon } from '@lucide/svelte';
-	import {
-		iconButtonBaseClass,
-		iconButtonGlassClass,
-		iconButtonMdClass,
-		iconButtonSmClass,
-		iconButtonTransparentClass
-	} from '#lib/ui';
+	import { cn } from '#lib/ui';
 	import GlassTooltip from './GlassTooltip.svelte';
 
 	type Props = {
@@ -33,16 +27,6 @@
 		onclick
 	}: Props = $props();
 
-	let classes = $derived(
-		[
-			iconButtonBaseClass,
-			variant === 'glass' ? iconButtonGlassClass : iconButtonTransparentClass,
-			size === 'sm' ? iconButtonSmClass : iconButtonMdClass,
-			className
-		]
-			.filter(Boolean)
-			.join(' ')
-	);
 	// The design's 26/20px icon boxes include internal glyph padding (the drawn glyph
 	// is ~22/17px). Lucide glyphs fill more of their 24px viewBox, so render them at
 	// 24/18px to keep the same visual inset inside the 46/36px button.
@@ -54,7 +38,12 @@
 		<button
 			{...triggerProps}
 			type="button"
-			class={classes}
+			class={cn(
+				'material-icon-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+				className
+			)}
+			data-variant={variant}
+			data-size={size}
 			aria-label={label}
 			aria-pressed={pressed}
 			{disabled}

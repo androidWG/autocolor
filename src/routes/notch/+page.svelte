@@ -2,14 +2,14 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import SwatchSurface from '#lib/components/SwatchSurface.svelte';
 	import { SWATCH_NOTCH_WIDTH } from '#lib/notch';
-	import { smallButtonClass } from '#lib/ui';
 
 	const WIDTHS = [
 		{ value: SWATCH_NOTCH_WIDTH.narrow, label: m.notch_demo_narrow },
 		{ value: SWATCH_NOTCH_WIDTH.medium, label: m.notch_demo_medium },
 		{ value: SWATCH_NOTCH_WIDTH.wide, label: m.notch_demo_wide }
 	] as const;
-	const buttonClass = `${smallButtonClass} aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white`;
+	const buttonClass =
+		'inline-flex items-center justify-center gap-2 rounded-panel border border-line-strong bg-panel px-3 py-1.5 text-xs text-ink shadow-sm transition-colors duration-150 ease-out hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white';
 
 	let open = $state(false);
 	let widthChoice = $state<number>(SWATCH_NOTCH_WIDTH.medium);

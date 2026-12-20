@@ -1,44 +1,48 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import { DEFAULT_PALETTE } from '#lib/auto/defaults';
-	import { formatHex, mixHex, normaliseHex, randomHex } from '#lib/color';
+	import { formatHex, randomHex } from '#lib/color';
 	import { generate } from '#lib/generator';
 	import type { Method } from '#lib/generator';
 	import { methodLabel } from '#lib/methods';
 	import { navigationModeFor } from '#lib/navigation';
+	import { clipboardHex, copyToClipboard } from '#lib/clipboard';
+	import { downloadPalette } from '#lib/download';
 	import {
-		DEFAULT_TWEAK_DRAFT,
-		loadPersistedState,
+		addMidpoint,
+		lockAll as lockAllSlots,
+		moveSlot,
+		removeAt,
+		resizePalette,
+		toggleLock as toggleLockSlot,
+		unlockAll as unlockAllSlots,
+		updateColour as updateColourSlot
+	} from '#lib/palette/operations';
+	import { handleShortcutEvent } from '#lib/shortcuts';
+	import {
 		MAX_SLOTS,
 		MIN_SLOTS,
-		savePersistedState,
 		type ColorblindType,
 		type PersistedState,
 		type SwatchView,
 		type TweakDraft
-	} from '#lib/state';
-	import { setThemePreference } from '#lib/theme';
-	import type { ThemePreference } from '#lib/theme';
-	import Navigation from '#lib/components/Navigation.svelte';
+	} from '#lib/state/schema';
+	import { createDefaultState, loadPersistedState, savePersistedState } from '#lib/state/storage';
+	import { setThemePreference, type ThemePreference } from '#lib/theme';
+	import Navigation from '#lib/components/shell/Navigation.svelte';
 	import Bottombar from '#lib/components/Bottombar.svelte';
 	import Swatch from '#lib/components/Swatch.svelte';
 
-	const DEFAULT_SLOTS = 5;
+	const initial = createDefaultState();
 
-	const initialColours = Array.from(
-		{ length: DEFAULT_SLOTS },
-		(_, index) => DEFAULT_PALETTE[index] ?? randomHex()
-	);
-
-	let colours = $state<string[]>(initialColours);
-	let locked = $state<boolean[]>(initialColours.map(() => false));
-	let method = $state<Method>('AUTO');
-	let themePreference = $state<ThemePreference>('system');
-	let activeView = $state<SwatchView>('default');
-	let colorblindType = $state<ColorblindType>('protanopia');
-	let tweakActive = $state(false);
-	let tweakDraft = $state<TweakDraft>({ ...DEFAULT_TWEAK_DRAFT });
+	let colours = $state<string[]>([...initial.colours]);
+	let locked = $state<boolean[]>([...initial.locked]);
+	let method = $state<Method>(initial.method);
+	let themePreference = $state<ThemePreference>(initial.theme);
+	let activeView = $state<SwatchView>(initial.activeView);
+	let colorblindType = $state<ColorblindType>(initial.colorblindType);
+	let tweakActive = $state(initial.tweakActive);
+	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
 	let dragging = $state(false);
 	let version = $state(0);
 	let status = $state('');
@@ -47,9 +51,8 @@
 	let statusTimer: ReturnType<typeof setTimeout> | null = null;
 	let navigationMode = $derived(navigationModeFor(activeView, tweakActive));
 
-	$effect(() => {
-		if (!ready) return;
-		const snapshot: PersistedState = {
+	function toPersistedState(): PersistedState {
+		return {
 			version: 2,
 			colours: [...colours],
 			locked: [...locked],
@@ -60,7 +63,11 @@
 			tweakActive,
 			tweakDraft: { ...tweakDraft }
 		};
-		savePersistedState(snapshot, localStorage);
+	}
+
+	$effect(() => {
+		if (!ready) return;
+		savePersistedState(toPersistedState(), localStorage);
 	});
 
 	function restore(): boolean {
@@ -107,16 +114,24 @@
 		);
 	}
 
+	function applyResult(result: {
+		colours: string[];
+		locked: boolean[];
+		changed: boolean;
+	}): boolean {
+		if (!result.changed) return false;
+		colours = result.colours;
+		locked = result.locked;
+		return true;
+	}
+
 	function setSize(value: number) {
-		const count = Math.max(MIN_SLOTS, Math.min(MAX_SLOTS, Math.round(value)));
-		const nextColours = colours.slice(0, count);
-		const nextLocked = locked.slice(0, count);
-		while (nextColours.length < count) {
-			nextColours.push(randomHex());
-			nextLocked.push(false);
-		}
-		colours = nextColours;
-		locked = nextLocked;
+		const result = resizePalette(colours, locked, value, () =>
+			Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) =>
+				b.toString(16).padStart(2, '0')
+			).join('')
+		);
+		applyResult(result);
 		regenerate();
 	}
 
@@ -144,135 +159,68 @@
 	}
 
 	function toggleLock(index: number) {
-		locked = locked.map((value, current) => (current === index ? !value : value));
+		applyResult(toggleLockSlot(colours, locked, index));
 	}
 
 	function lockAll() {
-		locked = locked.map(() => true);
+		applyResult(lockAllSlots(colours, locked));
 	}
 
 	function unlockAll() {
-		locked = locked.map(() => false);
+		applyResult(unlockAllSlots(colours, locked));
 	}
 
 	function updateColour(index: number, value: string) {
-		colours = colours.map((colour, current) => (current === index ? normaliseHex(value) : colour));
+		applyResult(updateColourSlot(colours, locked, index, value));
 	}
 
 	function addColourAfter(index: number) {
-		if (colours.length >= MAX_SLOTS) {
-			showStatus(m.status_max_slots({ max: MAX_SLOTS }), true);
+		const result = addMidpoint(colours, locked, index);
+		if (!result) {
+			if (colours.length >= MAX_SLOTS) showStatus(m.status_max_slots({ max: MAX_SLOTS }), true);
 			return;
 		}
-		const left = colours[index];
-		const right = colours[index + 1];
-		if (!left || !right) return;
-		const added = mixHex(left, right, 0.5);
-		colours = [...colours.slice(0, index + 1), added, ...colours.slice(index + 1)];
-		locked = [...locked.slice(0, index + 1), false, ...locked.slice(index + 1)];
+		applyResult(result);
 		version += 1;
+		const added = result.colours[index + 1] ?? '';
 		showStatus(m.status_added({ hex: formatHex(added) }));
 	}
 
 	function removeColour(index: number) {
-		if (colours.length <= MIN_SLOTS) {
-			showStatus(m.status_min_slots({ min: MIN_SLOTS }), true);
+		const result = removeAt(colours, locked, index);
+		if (!result) {
+			if (colours.length <= MIN_SLOTS) showStatus(m.status_min_slots({ min: MIN_SLOTS }), true);
 			return;
 		}
-		const removed = colours[index];
-		colours = colours.filter((_, current) => current !== index);
-		locked = locked.filter((_, current) => current !== index);
+		const removed = colours[index] ?? '';
+		applyResult(result);
 		version += 1;
-		if (removed) showStatus(m.status_removed({ hex: formatHex(removed) }));
+		showStatus(m.status_removed({ hex: formatHex(removed) }));
 	}
 
 	function moveColour(from: number, to: number) {
-		if (from === to) return;
-		if (from < 0 || from >= colours.length || to < 0 || to >= colours.length) return;
-		const nextColours = [...colours];
-		const nextLocked = [...locked];
-		const [movedColour] = nextColours.splice(from, 1);
-		const [movedLock] = nextLocked.splice(from, 1);
-		nextColours.splice(to, 0, movedColour);
-		nextLocked.splice(to, 0, movedLock);
-		colours = nextColours;
-		locked = nextLocked;
-		version += 1;
-	}
-
-	function legacyCopy(text: string): boolean {
-		try {
-			const area = document.createElement('textarea');
-			area.value = text;
-			area.setAttribute('readonly', '');
-			area.style.position = 'fixed';
-			area.style.opacity = '0';
-			document.body.appendChild(area);
-			area.select();
-			const copied = document.execCommand('copy');
-			area.remove();
-			return copied;
-		} catch {
-			return false;
-		}
+		if (applyResult(moveSlot(colours, locked, from, to))) version += 1;
 	}
 
 	async function copyText(text: string) {
-		if (navigator.clipboard?.writeText) {
-			try {
-				await navigator.clipboard.writeText(text);
-				showStatus(m.status_copied({ hex: text }));
-				return;
-			} catch {
-				if (legacyCopy(text)) {
-					showStatus(m.status_copied({ hex: text }));
-				} else {
-					showStatus(m.status_copy_failed(), true);
-				}
-				return;
-			}
-		}
-		if (legacyCopy(text)) showStatus(m.status_copied({ hex: text }));
+		const outcome = await copyToClipboard(text);
+		if (outcome === 'copied') showStatus(m.status_copied({ hex: text }));
+		else if (outcome === 'copy_failed') showStatus(m.status_copy_failed(), true);
 		else showStatus(m.status_copy_unavailable(), true);
 	}
 
 	function exportPalette() {
-		const text = colours.map((colour) => formatHex(colour)).join('\n');
-		const blob = new Blob([text], { type: 'text/plain' });
-		const url = URL.createObjectURL(blob);
-		const link = document.createElement('a');
-		link.href = url;
-		link.download = 'palette.txt';
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		URL.revokeObjectURL(url);
+		downloadPalette(colours);
 		showStatus(m.status_exported({ count: colours.length }));
 	}
 
 	function onKeydown(event: KeyboardEvent) {
-		if (event.metaKey || event.ctrlKey || event.altKey) return;
-		const target = event.target as HTMLElement | null;
-		if (
-			target?.closest(
-				'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]'
-			)
-		) {
-			return;
-		}
-		if (event.code === 'Space' || event.key === ' ') {
-			event.preventDefault();
-			regenerate();
-			return;
-		}
-		if (/^\d$/.test(event.key)) {
-			const index = Number(event.key) - 1;
-			if (index >= 0 && index < colours.length) toggleLock(index);
-			return;
-		}
-		const key = event.key.toLowerCase();
-		if (key === 'l') lockAll();
-		else if (key === 'u') unlockAll();
+		handleShortcutEvent(event, colours.length, (action) => {
+			if (action.type === 'regenerate') regenerate();
+			else if (action.type === 'toggle-lock') toggleLock(action.index);
+			else if (action.type === 'lock-all') lockAll();
+			else if (action.type === 'unlock-all') unlockAll();
+		});
 	}
 
 	onMount(() => {
@@ -323,7 +271,7 @@
 					{dragging}
 					onRemove={() => removeColour(index)}
 					onToggleLock={() => toggleLock(index)}
-					onCopyHex={copyText}
+					onCopyHex={(value: string) => copyText(clipboardHex(value))}
 					onAdd={() => addColourAfter(index)}
 					onMove={moveColour}
 					onHexChange={(value: string) => updateColour(index, value)}

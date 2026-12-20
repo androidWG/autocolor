@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { colorNameClass } from '#lib/ui';
+	import { cn } from '#lib/ui';
 
 	type Props = {
 		name: string;
@@ -9,4 +9,11 @@
 	let { name, class: className = '' }: Props = $props();
 </script>
 
-<span class={[colorNameClass, className].filter(Boolean).join(' ')}>{name}</span>
+<span
+	class={cn(
+		'inline-flex items-center font-sans text-[14px] leading-[16px] font-medium text-scheme-ink-muted',
+		className
+	)}
+>
+	{name}
+</span>

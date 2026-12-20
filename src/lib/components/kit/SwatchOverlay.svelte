@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '#lib/ui';
 	import { setContext, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import { overlayToneFor } from '#lib/overlay';
@@ -21,6 +22,6 @@
 	setContext(SURFACE_CONTEXT_KEY, surface);
 </script>
 
-<div data-overlay-tone={tone} class={['text-scheme-ink', className].filter(Boolean).join(' ')}>
+<div data-overlay-tone={tone} class={cn('text-scheme-ink', className)}>
 	{@render children?.()}
 </div>
