@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import { m } from '#lib/paraglide/messages.js';
-	import { formatHex, hexToRgb, hsvToRgb, isHex, rgbToHex, rgbToHsv } from '#lib/color';
+	import { formatHex, hexToHsv, hsvToHex, isHex } from '#lib/color';
 	import ToolButton from './ToolButton.svelte';
 
 	let {
@@ -17,15 +17,15 @@
 		onClose: () => void;
 	} = $props();
 
-	const initial = untrack(() => rgbToHsv(hexToRgb(hex)));
+	const initial = untrack(() => hexToHsv(hex));
 	let h = $state(initial.h);
 	let s = $state(initial.s);
 	let v = $state(initial.v);
 	let hexInput = $state(untrack(() => formatHex(hex)));
 	let input = $state<HTMLInputElement | null>(null);
 
-	let current = $derived(rgbToHex(hsvToRgb({ h, s, v })));
-	let hue = $derived(rgbToHex(hsvToRgb({ h, s: 100, v: 100 })));
+	let current = $derived(hsvToHex({ h, s, v }));
+	let hue = $derived(hsvToHex({ h, s: 100, v: 100 }));
 
 	let svActive = $state(false);
 	let hueActive = $state(false);
@@ -36,7 +36,7 @@
 		const incoming = formatHex(hex);
 		untrack(() => {
 			if (incoming === current) return;
-			const hsv = rgbToHsv(hexToRgb(incoming));
+			const hsv = hexToHsv(incoming);
 			h = hsv.h;
 			s = hsv.s;
 			v = hsv.v;
@@ -58,7 +58,7 @@
 	}
 
 	function emit() {
-		const value = rgbToHex(hsvToRgb({ h, s, v }));
+		const value = hsvToHex({ h, s, v });
 		if (document.activeElement !== input) hexInput = formatHex(value);
 		onChange(value);
 	}
@@ -88,7 +88,7 @@
 	function typeHex(event: Event) {
 		const raw = (event.currentTarget as HTMLInputElement).value.trim();
 		if (!isHex(raw)) return;
-		const hsv = rgbToHsv(hexToRgb(raw));
+		const hsv = hexToHsv(raw);
 		h = hsv.h;
 		s = hsv.s;
 		v = hsv.v;

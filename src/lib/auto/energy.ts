@@ -29,7 +29,7 @@
 import type { AutoTuning, Prior, RecipePlan } from './types';
 import { HUE_BINS, HUE_BIN_WIDTH } from './types';
 import type { Lab, Oklch } from '../color';
-import { deltaE2000, oklabToRgb, oklchToOklab, rgbToLab } from '../color';
+import { deltaE2000, oklchToLab } from '../color';
 import { clamp, hueDelta } from '../stats';
 
 /** Index-aligned Oklch per slot; null marks a locked (immovable) slot. */
@@ -268,7 +268,7 @@ function hueBinOf(hue: number): number {
 
 /** Convert one Oklch colour to a CIELAB point plus its co-occurrence bin. */
 function pointOf(colour: Oklch, p: Prior): Point {
-	const lab = rgbToLab(oklabToRgb(oklchToOklab(colour)));
+	const lab = oklchToLab(colour);
 	const hue = ((colour.h % 360) + 360) % 360;
 	const neutral = colour.c < p.hue.neutralChroma;
 	const bin = neutral ? HUE_BINS : Math.min(HUE_BINS - 1, Math.floor(hue / HUE_BIN_WIDTH));

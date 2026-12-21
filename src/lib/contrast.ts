@@ -1,4 +1,4 @@
-import { hexToRgb, normaliseHex } from './color';
+import { luminance } from './color';
 
 /**
  * WCAG contrast helpers. Relative luminance is shared with the overlay-tone
@@ -8,19 +8,9 @@ import { hexToRgb, normaliseHex } from './color';
 export const LIGHT_INK = '#f5f5f5';
 export const DARK_INK = '#191919';
 
-/** Relative luminance (WCAG) of an sRGB channel triplet. */
-export function luminanceFromRgb(r: number, g: number, b: number): number {
-	const linear = (channel: number): number => {
-		const c = channel / 255;
-		return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-	};
-	return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-}
-
-/** Relative luminance of a hex colour. */
+/** Relative luminance (WCAG) of a hex colour, via the shared colour engine. */
 export function relativeLuminance(hex: string): number {
-	const { r, g, b } = hexToRgb(normaliseHex(hex));
-	return luminanceFromRgb(r, g, b);
+	return luminance(hex);
 }
 
 /** WCAG 2 contrast ratio between two relative luminances. */

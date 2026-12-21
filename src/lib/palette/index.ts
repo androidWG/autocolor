@@ -7,7 +7,7 @@
  * it contains, its tonal range, and its pairwise separation.
  */
 
-import { deltaE2000, hexToLab, oklabToOklch, rgbToOklab, hexToRgb } from '../color';
+import { deltaE2000, hexToLab, hexToOklch } from '../color';
 import type { Oklch } from '../color';
 import { hueDistance, meanSd, quantile } from '../stats';
 
@@ -27,7 +27,7 @@ export interface Family {
 }
 
 export function oklchOf(hex: string): Oklch {
-	return oklabToOklch(rgbToOklab(hexToRgb(hex)));
+	return hexToOklch(hex);
 }
 
 export function isNeutral(hex: string, threshold = NEUTRAL_CHROMA): boolean {
@@ -114,9 +114,9 @@ export interface PaletteStats {
 }
 
 export function paletteStats(palette: readonly string[]): PaletteStats {
-	const oklabs = palette.map((hex) => rgbToOklab(hexToRgb(hex)));
-	const chromas = oklabs.map((oklab) => Math.sqrt(oklab[1] * oklab[1] + oklab[2] * oklab[2]));
-	const lightnesses = oklabs.map((oklab) => oklab[0]);
+	const oklchs = palette.map((hex) => hexToOklch(hex));
+	const chromas = oklchs.map((colour) => colour.c);
+	const lightnesses = oklchs.map((colour) => colour.l);
 
 	const distances: number[] = [];
 	const labs = palette.map((hex) => hexToLab(hex));

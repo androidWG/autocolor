@@ -18,6 +18,7 @@
 import type { AutoTuning, Prior, RecipePlan } from './types';
 import type { Oklch, Random } from '../color';
 import { deltaE2000, hexToLab, oklchToHex } from '../color';
+import type { Lab } from '../color';
 import { clamp, gaussian, hueDelta, wrapHue } from '../stats';
 import { energyOf, slotPlans, targetChroma, type AutoState } from './energy';
 
@@ -39,12 +40,12 @@ function proposal(base: Oklch, tuning: AutoTuning, random: Random): Oklch {
 }
 
 /** Nearest CIEDE2000 distance from one Oklch colour to any locked colour. */
-function nearestLocked(colour: Oklch, lockedLab: readonly (readonly number[])[]): number {
+function nearestLocked(colour: Oklch, lockedLab: readonly Lab[]): number {
 	if (lockedLab.length === 0) return Infinity;
 	const lab = hexToLab(oklchToHex(colour));
 	let nearest = Infinity;
 	for (const other of lockedLab) {
-		const distance = deltaE2000(lab, other as unknown as [number, number, number]);
+		const distance = deltaE2000(lab, other);
 		if (distance < nearest) nearest = distance;
 	}
 	return nearest;

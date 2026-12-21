@@ -15,7 +15,7 @@
  * the palette.
  */
 
-import { hexToRgb, hsvToRgb, normaliseHex, randomHex, rgbToHex, rgbToHsv } from './color';
+import { hexToHsv, hsvToHex, normaliseHex, randomHex } from './color';
 import type { Random } from './color';
 import { wrapHue } from './stats';
 import { generateFromPrior } from './auto/index';
@@ -118,7 +118,7 @@ function varyColour(
 	const saturation = reflect(base.s + integerBetween(random, -spread, spread), 0, 100);
 	const value = reflect(base.v + integerBetween(random, -spread, spread), 0, 100);
 
-	return rgbToHex(hsvToRgb({ h: hue, s: saturation, v: value }));
+	return hsvToHex({ h: hue, s: saturation, v: value });
 }
 
 function fillHarmony(palette: (string | null)[], ctx: Context): (string | null)[] {
@@ -127,7 +127,7 @@ function fillHarmony(palette: (string | null)[], ctx: Context): (string | null)[
 
 	/* Colour to build from: a locked one if there is one, else a random hex. */
 	const anchorHex = anchors.length ? pick(anchors, random) : randomHex(random);
-	const base = rgbToHsv(hexToRgb(anchorHex));
+	const base = hexToHsv(anchorHex);
 
 	const wanted = palette.filter((colour) => colour === null).length;
 	const created: string[] = [];
