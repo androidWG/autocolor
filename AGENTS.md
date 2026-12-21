@@ -107,7 +107,9 @@ Users can lock individual swatches, add a Lab-midpoint colour between two swatch
 | `src/lib/palette/operations.ts`       | Pure palette operations: size, add midpoint, remove, move, lock, update                                |
 | `src/lib/color-names.ts`              | Nearest colour name via bundled `color-name-list/bestof` table (CIEDE2000, memoised)                   |
 | `src/lib/contrast.ts`                 | WCAG luminance and contrast ratio (shared with overlay tone and Contrast Check)                        |
-| `src/lib/dropdown.ts`                 | Dropdown list height and side-selection geometry (pure, tested)                                        |
+| `src/lib/dropdown.ts`                 | Dropdown list/small-list heights, side selection and overflow fade geometry (pure, tested)             |
+| `src/lib/numeric-input.ts`            | Pure numeric-input parser/formatter for editable slider values (Step 1.3b)                             |
+| `src/lib/picker.ts`                   | Pure Color Picker pad/key helpers, handle position, hue hex and `PickerVariant` (Step 1.3b)            |
 | `src/lib/tooltip.ts`                  | Shared tooltip delay (`TOOLTIP_DELAY_MS = 500`), side type and tether payload types                    |
 | `src/lib/swatch-controls.ts`          | Pure swatch Controls state machine, geometry constants, move/drop targets (Step 1.3a)                  |
 | `src/lib/ui.ts`                       | `cn()` class joiner and layout-only constants                                                          |
