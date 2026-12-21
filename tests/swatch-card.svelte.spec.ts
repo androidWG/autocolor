@@ -56,6 +56,18 @@ describe('SwatchCard', () => {
 		expect(onCopyHex).toHaveBeenCalledWith('#2274a5');
 	});
 
+	it('shows the hex chip tooltip and copies on click', async () => {
+		const onCopyHex = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onCopyHex });
+		const chip = screen.container.querySelector<HTMLElement>('button[aria-label="Copy #2274a5"]')!;
+		await page.elementLocator(chip).hover();
+		const tooltip = page.getByRole('tooltip');
+		await expect.element(tooltip).toBeVisible();
+		await expect.element(tooltip).toHaveTextContent('Copy color Hex Code');
+		await page.elementLocator(chip).click();
+		expect(onCopyHex).toHaveBeenCalledWith('#2274a5');
+	});
+
 	it('opens the notch while keeping 24px top corners on hover', async () => {
 		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
