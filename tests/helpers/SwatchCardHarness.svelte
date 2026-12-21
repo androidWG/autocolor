@@ -8,7 +8,11 @@
 		theme?: 'light' | 'dark';
 		pair?: boolean;
 		onCopyHex?: (hex: string) => void;
-		onToggleLock?: () => void;
+		onToggleLock?: (locked: boolean) => void;
+		onRemove?: () => void;
+		onAdd?: () => void;
+		onMove?: (from: number, to: number) => void;
+		onHexChange?: (hex: string) => void;
 		onContrast?: () => void;
 	};
 
@@ -19,8 +23,15 @@
 		pair = false,
 		onCopyHex = () => {},
 		onToggleLock = () => {},
+		onRemove = () => {},
+		onAdd = () => {},
+		onMove = () => {},
+		onHexChange = () => {},
 		onContrast = () => {}
 	}: Props = $props();
+
+	let toggled = $state<boolean | null>(null);
+	let isLocked = $derived(toggled ?? locked);
 </script>
 
 <Tooltip.Provider delayDuration={0}>
@@ -29,13 +40,16 @@
 			{hex}
 			index={0}
 			total={2}
-			{locked}
-			onRemove={() => {}}
-			{onToggleLock}
+			locked={isLocked}
+			{onRemove}
+			onToggleLock={() => {
+				toggled = !isLocked;
+				onToggleLock(toggled);
+			}}
 			{onCopyHex}
-			onAdd={() => {}}
-			onMove={() => {}}
-			onHexChange={() => {}}
+			{onAdd}
+			{onMove}
+			{onHexChange}
 			{onContrast}
 		/>
 		{#if pair}

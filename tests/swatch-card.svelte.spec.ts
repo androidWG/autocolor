@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import SwatchCardHarness from './helpers/SwatchCardHarness.svelte';
+import PaletteHarness from './helpers/PaletteHarness.svelte';
 import '../src/routes/layout.css';
 
 describe('SwatchCard', () => {
@@ -43,14 +44,15 @@ describe('SwatchCard', () => {
 		const lockButton = screen.getByRole('button', { name: 'Lock' });
 		await expect.element(lockButton).toBeVisible();
 		expect(lockButton.element().getAttribute('title')).toBeNull();
-		await lockButton.click();
-		expect(onToggleLock).toHaveBeenCalledOnce();
 
 		const remove = screen.getByRole('button', { name: 'Remove' });
 		await remove.hover();
 		const tooltip = page.getByRole('tooltip');
 		await expect.element(tooltip).toBeVisible();
 		await expect.element(tooltip).toHaveTextContent('Remove');
+
+		await lockButton.click();
+		expect(onToggleLock).toHaveBeenCalledOnce();
 
 		screen.container.querySelector<HTMLElement>('button[aria-label="Copy #2274a5"]')!.click();
 		expect(onCopyHex).toHaveBeenCalledWith('#2274a5');
@@ -140,6 +142,9 @@ describe('SwatchCard', () => {
 		const handle = screen.container.querySelector<HTMLElement>('[aria-label="Drag"]')!;
 		expect(handle.tagName).toBe('DIV');
 		expect(screen.container.querySelector('button[aria-label="Drag"]')).toBeNull();
+		expect(handle.getAttribute('role')).toBe('button');
+		expect(handle.getAttribute('tabindex')).toBe('0');
+		expect(handle.getAttribute('aria-keyshortcuts')).toBe('ArrowLeft ArrowRight');
 		expect(handle.getAttribute('title')).toBeNull();
 		expect(getComputedStyle(handle).cursor).toBe('grab');
 		expect(getComputedStyle(handle).opacity).toBe('0.3');
@@ -162,5 +167,270 @@ describe('SwatchCard', () => {
 		expect(contrast.element().tagName).toBe('BUTTON');
 		await contrast.click();
 		expect(onContrast).toHaveBeenCalledOnce();
+	});
+
+	it('replaces the Controls copy button with a Shades toggle and tooltip', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		expect(controls.querySelector('button[aria-label="Copy"]')).toBeNull();
+		const shades = controls.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
+		expect(shades).not.toBeNull();
+		expect(shades.getAttribute('aria-pressed')).toBe('false');
+		expect(shades.getAttribute('title')).toBeNull();
+		await page.elementLocator(shades).hover();
+		const tooltip = page.getByRole('tooltip');
+		await expect.element(tooltip).toBeVisible();
+		await expect.element(tooltip).toHaveTextContent('Shades');
+		await page.elementLocator(shades).click();
+		await expect.poll(() => shades.getAttribute('aria-pressed')).toBe('true');
+		expect(card.dataset.shadesOpen).toBe('true');
+		await page.elementLocator(shades).click();
+		await expect.poll(() => shades.getAttribute('aria-pressed')).toBe('false');
+		expect(card.dataset.shadesOpen).toBeUndefined();
+	});
+
+	it('keeps the hex chip and ColorEditor copy paths working', async () => {
+		const onCopyHex = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onCopyHex });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Edit' }).click();
+		const dialog = page.getByRole('dialog');
+		await expect.element(dialog).toBeVisible();
+		await page.getByRole('button', { name: 'Copy hex' }).click();
+		expect(onCopyHex).toHaveBeenCalledWith('#2274a5');
+	});
+
+	it('shows the locked resting 44x44 circle with a closed lock and no notch', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', locked: true });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		expect(controls.dataset.controlsState).toBe('locked-rest');
+		const box = controls.getBoundingClientRect();
+		expect(Math.round(box.width)).toBe(44);
+		expect(Math.round(box.height)).toBe(44);
+		const lock = screen.getByRole('button', { name: 'Unlock' });
+		expect(lock.element().getAttribute('aria-pressed')).toBe('true');
+		expect(card.querySelector('svg path')!.getAttribute('d')).not.toContain('V 25');
+		const nonLock = card.querySelectorAll<HTMLElement>('.material-swatch-controls-group');
+		expect(nonLock.length).toBe(2);
+		for (const group of nonLock) expect(group.inert).toBe(true);
+	});
+
+	it('opens the full Controls stack on hover when locked with an active lock highlight', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', locked: true });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		expect(controls.dataset.controlsState).toBe('open');
+		await expect.poll(() => Math.round(controls.getBoundingClientRect().width)).toBe(58);
+		await expect.poll(() => Math.round(controls.getBoundingClientRect().height)).toBe(212);
+		const lock = screen.getByRole('button', { name: 'Unlock' });
+		expect(lock.element().getAttribute('aria-pressed')).toBe('true');
+		await expect
+			.poll(() => getComputedStyle(lock.element()).backgroundColor)
+			.not.toBe('rgba(0, 0, 0, 0)');
+		expect(card.querySelector('svg path')!.getAttribute('d')).toContain('V 25');
+	});
+
+	it('collapses to a 62px lock-only pill when locking while active and expands on unlock', async () => {
+		const onToggleLock = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onToggleLock });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		expect(controls.dataset.controlsState).toBe('open');
+		await screen.getByRole('button', { name: 'Lock' }).click();
+		expect(onToggleLock).toHaveBeenLastCalledWith(true);
+		await expect.poll(() => controls.dataset.controlsState).toBe('collapsed');
+		await expect.poll(() => Math.round(controls.getBoundingClientRect().height)).toBe(62);
+		for (const group of card.querySelectorAll<HTMLElement>('.material-swatch-controls-group')) {
+			expect(group.inert).toBe(true);
+		}
+		const lockedButton = screen.getByRole('button', { name: 'Unlock' });
+		expect(lockedButton.element().getAttribute('aria-pressed')).toBe('true');
+		expect(controls.querySelector('[data-glyph="closed"]')).not.toBeNull();
+		await lockedButton.click();
+		expect(onToggleLock).toHaveBeenLastCalledWith(false);
+		await expect.poll(() => controls.dataset.controlsState).toBe('open');
+		await expect.poll(() => Math.round(controls.getBoundingClientRect().height)).toBe(212);
+		for (const group of card.querySelectorAll<HTMLElement>('.material-swatch-controls-group')) {
+			expect(group.inert).toBe(false);
+		}
+	});
+
+	it('resets the collapse after leaving and re-hovering a locked card', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Lock' }).click();
+		await expect.poll(() => controls.dataset.controlsState).toBe('collapsed');
+		(document.activeElement as HTMLElement | null)?.blur();
+		const stage = card.parentElement!;
+		await page.elementLocator(stage).hover({ position: { x: 2, y: 2 } });
+		await expect.poll(() => controls.dataset.controlsState).toBe('locked-rest');
+		await page.elementLocator(card).hover();
+		await expect.poll(() => controls.dataset.controlsState).toBe('open');
+	});
+
+	it('snaps the Controls collapse when reduced motion is preferred', async () => {
+		const session = cdp();
+		await session.send('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+		});
+		try {
+			const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+			const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+			await page.elementLocator(card).hover();
+			const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+			expect(
+				getComputedStyle(controls)
+					.transitionDuration.split(',')
+					.every((part) => part.trim() === '0s')
+			).toBe(true);
+			await screen.getByRole('button', { name: 'Lock' }).click();
+			expect(controls.dataset.controlsState).toBe('collapsed');
+			expect(Math.round(controls.getBoundingClientRect().height)).toBe(62);
+		} finally {
+			await session.send('Emulation.setEmulatedMedia', { features: [] });
+		}
+	});
+
+	it('toggles the interim picker popover with aria-expanded and Escape', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		const edit = screen.getByRole('button', { name: 'Edit' });
+		expect(edit.element().getAttribute('aria-expanded')).toBe('false');
+		await edit.click();
+		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('true');
+		const dialog = page.getByRole('dialog');
+		await expect.element(dialog).toBeVisible();
+		expect(edit.element().getAttribute('aria-controls')).toBe(dialog.element().id);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('false');
+		await edit.click();
+		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('true');
+		await edit.click();
+		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('reorders by keyboard on the focusable grip and clamps at the ends', async () => {
+		const onMove = vi.fn();
+		const screen = await render(PaletteHarness, {
+			colours: ['1d2b2a', '2f6f6a', '8fd0c0'],
+			locked: [true, false, false]
+		});
+		await page.elementLocator(document.body).hover();
+		const cards = () => screen.container.querySelectorAll<HTMLElement>('[role="listitem"]');
+		expect(cards()).toHaveLength(3);
+		const firstGrip = cards()[0].querySelector<HTMLElement>('[aria-label="Drag"]')!;
+		firstGrip.focus();
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(cards()).toHaveLength(3);
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => cards().length).toBe(3);
+		expect(cards()[0].style.backgroundColor).toBe('rgb(47, 111, 106)');
+		expect(cards()[0].dataset.locked).toBe('false');
+		expect(cards()[1].style.backgroundColor).toBe('rgb(29, 43, 42)');
+		expect(cards()[1].dataset.locked).toBe('true');
+		expect(onMove).not.toHaveBeenCalled();
+	});
+
+	it('reorders by DataTransfer drag and moves locks with the colour', async () => {
+		const screen = await render(PaletteHarness, {
+			colours: ['1d2b2a', '2f6f6a', '8fd0c0'],
+			locked: [true, false, false]
+		});
+		const cards = () => screen.container.querySelectorAll<HTMLElement>('[role="listitem"]');
+		const first = cards()[0];
+		const second = cards()[1];
+		await page.elementLocator(first).hover();
+		const grip = first.querySelector<HTMLElement>('[aria-label="Drag"]')!;
+		const dataTransfer = new DataTransfer();
+		grip.dispatchEvent(
+			new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer })
+		);
+		expect(dataTransfer.getData('text/plain')).toBe('0');
+		const box = second.getBoundingClientRect();
+		second.dispatchEvent(
+			new DragEvent('dragover', {
+				bubbles: true,
+				cancelable: true,
+				dataTransfer,
+				clientX: box.left + box.width * 0.8,
+				clientY: box.top + box.height / 2
+			})
+		);
+		second.dispatchEvent(
+			new DragEvent('drop', {
+				bubbles: true,
+				cancelable: true,
+				dataTransfer,
+				clientX: box.left + box.width * 0.8,
+				clientY: box.top + box.height / 2
+			})
+		);
+		await expect.poll(() => cards()[0].style.backgroundColor).toBe('rgb(47, 111, 106)');
+		expect(cards()[1].style.backgroundColor).toBe('rgb(29, 43, 42)');
+		expect(cards()[1].dataset.locked).toBe('true');
+	});
+
+	it('blocks removal at two colours with a min-slots status', async () => {
+		const screen = await render(PaletteHarness, {
+			colours: ['1d2b2a', '8fd0c0'],
+			locked: [false, false]
+		});
+		const cards = () => screen.container.querySelectorAll<HTMLElement>('[role="listitem"]');
+		await page.elementLocator(cards()[0]).hover();
+		await page
+			.elementLocator(cards()[0].querySelector<HTMLElement>('button[aria-label="Remove"]')!)
+			.click();
+		await expect.poll(() => cards().length).toBe(2);
+		expect(screen.container.querySelector('[aria-live="polite"]')!.textContent).toContain(
+			'at least 2'
+		);
+	});
+
+	it('caps adding at sixteen colours with a max-slots status', async () => {
+		const full = Array.from({ length: 16 }, (_, i) => {
+			const channel = Math.round((i / 15) * 255)
+				.toString(16)
+				.padStart(2, '0');
+			return `${channel}3366`;
+		});
+		const screen = await render(PaletteHarness, {
+			colours: full,
+			locked: full.map(() => false)
+		});
+		const cards = () => screen.container.querySelectorAll<HTMLElement>('[role="listitem"]');
+		expect(cards()).toHaveLength(16);
+		const addButton = cards()[0].querySelector<HTMLElement>(
+			'button[aria-label="Add colour between these two colours"]'
+		)!;
+		addButton.focus();
+		addButton.click();
+		await expect.poll(() => cards().length).toBe(16);
+		expect(screen.container.querySelector('[aria-live="polite"]')!.textContent).toContain('16');
+	});
+
+	it('suppresses global shortcuts while typing in the picker dialog', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Edit' }).click();
+		const hexInput = screen.getByLabelText('Hex value');
+		await hexInput.click();
+		const event = new KeyboardEvent('keydown', {
+			key: ' ',
+			code: 'Space',
+			bubbles: true,
+			cancelable: true
+		});
+		hexInput.element().dispatchEvent(event);
+		expect(event.defaultPrevented).toBe(false);
 	});
 });

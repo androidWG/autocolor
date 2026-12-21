@@ -146,6 +146,18 @@ describe('material tokens and kit guardrails', () => {
 		expect(material).toMatch(/&::after \{\s*opacity: 1;\s*\}/);
 	});
 
+	it('defines the swatch controls state recipe inside the components layer', () => {
+		expect(css).toContain('--motion-duration-controls: 500ms;');
+		const components = materials.slice(materials.indexOf('@layer components {'));
+		for (const state of ['hidden', 'collapsed', 'locked-rest']) {
+			expect(components).toContain(`.material-swatch-controls[data-controls-state='${state}']`);
+		}
+		expect(components).toContain('.material-swatch-controls-group');
+		expect(components).toContain('.material-swatch-lock-icon');
+		expect(components).toContain("aria-pressed='true'");
+		expect(materials).not.toMatch(/\[--material-/);
+	});
+
 	it('keeps dialog close-free', () => {
 		const dialog = kitComponents.find((entry) => entry.name === 'Dialog.svelte')?.source ?? '';
 		expect(dialog).not.toContain('XIcon');

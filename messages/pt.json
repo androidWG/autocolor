@@ -116,5 +116,6 @@
 	"nav_colorblind_action": "Daltonismo",
 	"nav_tweak_action": "Ajustar a paleta",
 	"tool_contrast": "Verificar contraste",
-	"tool_copy_hex": "Copiar código hexadecimal"
+	"tool_copy_hex": "Copiar código hexadecimal",
+	"tool_shades": "Tons"
 }

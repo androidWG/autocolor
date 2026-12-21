@@ -1,17 +1,19 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { Popover, Tooltip } from 'bits-ui';
-	import CopyIcon from '@lucide/svelte/icons/copy';
 	import ContrastIcon from '@lucide/svelte/icons/contrast';
 	import GripIcon from '@lucide/svelte/icons/grip';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import LockOpenIcon from '@lucide/svelte/icons/lock-open';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import Rows3Icon from '@lucide/svelte/icons/rows-3';
 	import SquarePenIcon from '@lucide/svelte/icons/square-pen';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatHex } from '#lib/color';
 	import { nearestColorName } from '#lib/color-names';
 	import { cn } from '#lib/ui';
+	import { controlsState, dropTarget, moveTarget } from '#lib/swatch-controls';
 	import ColorEditor from '#lib/components/ColorEditor.svelte';
 	import SwatchSurface from '#lib/components/SwatchSurface.svelte';
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';
@@ -51,26 +53,45 @@
 		onContrast
 	}: Props = $props();
 
-	let editorOpen = $state(false);
+	let pickerOpen = $state(false);
+	let shadesOpen = $state(false);
+	let collapseOnToggle = $state(false);
 	let editButton = $state<HTMLButtonElement | null>(null);
 	let isDragging = $state(false);
 	let dropSide = $state<'before' | 'after' | null>(null);
 	let hovered = $state(false);
 	let focused = $state(false);
 	let root = $state<HTMLDivElement | null>(null);
+	let wasLocked = untrack(() => locked);
+
+	const pickerContentId = $props.id();
 
 	let hexLabel = $derived(formatHex(hex));
 	let colourName = $derived(nearestColorName(hexLabel) ?? hexLabel.slice(1).toUpperCase());
-	let active = $derived(!disabled && (hovered || focused || isDragging || editorOpen));
+	let active = $derived(
+		!disabled && (hovered || focused || isDragging || pickerOpen || shadesOpen)
+	);
+	let controls = $derived(controlsState({ active, locked, collapseOnToggle }));
+	let controlsCollapsed = $derived(controls === 'collapsed' || controls === 'locked-rest');
 
 	const controlsTether = Tooltip.createTether<GlassTooltipPayload>();
 	const actionsTether = Tooltip.createTether<GlassTooltipPayload>();
 
 	const controlButtonClass =
 		'material-swatch-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-scheme-ink';
+	const actionButtonClass =
+		'material-swatch-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';
 
 	$effect(() => {
-		if (isDragging) editorOpen = false;
+		if (isDragging) pickerOpen = false;
+	});
+
+	$effect(() => {
+		const isLocked = locked;
+		const isActive = active;
+		if (isLocked && !wasLocked && isActive) collapseOnToggle = true;
+		else if (!isLocked || !isActive) collapseOnToggle = false;
+		wasLocked = isLocked;
 	});
 
 	$effect(() => {
@@ -101,7 +122,7 @@
 		event.dataTransfer?.setData('text/plain', String(index));
 		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
 		isDragging = true;
-		editorOpen = false;
+		pickerOpen = false;
 	}
 
 	function endDrag() {
@@ -126,8 +147,17 @@
 		const side = dropSide;
 		dropSide = null;
 		if (!Number.isInteger(from) || side === null) return;
-		const target = index + (side === 'after' ? 1 : 0);
-		onMove(from, from < target ? target - 1 : target);
+		const target = dropTarget(index, side, from);
+		if (target === null) return;
+		onMove(from, target);
+	}
+
+	function gripKeys(event: KeyboardEvent) {
+		if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+		event.preventDefault();
+		const delta = event.key === 'ArrowLeft' ? -1 : 1;
+		const target = moveTarget(index, delta, total);
+		if (target !== index) onMove(index, target);
 	}
 </script>
 
@@ -140,8 +170,13 @@
 	)}
 	style="background-color: {hexLabel}"
 	role="listitem"
+	data-locked={locked ? 'true' : 'false'}
+	data-shades-open={shadesOpen ? 'true' : undefined}
+	data-picker-open={pickerOpen ? 'true' : undefined}
 	bind:this={root}
-	onfocusin={() => (focused = true)}
+	onfocusin={(event) => {
+		focused = event.target instanceof Element && event.target.matches(':focus-visible');
+	}}
 	onfocusout={() => {
 		focused = false;
 	}}
@@ -169,39 +204,41 @@
 					></span>
 				{/if}
 
-				<div
-					class={cn(
-						'absolute top-1/2 left-1/2 z-20 flex w-[58px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 rounded-[29px] px-[7px] py-[9px] transition-opacity duration-200',
-						'material-swatch-controls',
-						active ? 'opacity-100' : 'opacity-0'
-					)}
-				>
-					<GlassTooltip label={m.tool_remove()} tether={controlsTether}>
-						{#snippet trigger(triggerProps)}
-							<button
-								{...triggerProps}
-								type="button"
-								class={controlButtonClass}
-								aria-label={m.tool_remove()}
-								onclick={onRemove}
-							>
-								<XIcon size={24} strokeWidth={2} aria-hidden="true" />
-							</button>
-						{/snippet}
-					</GlassTooltip>
-					<GlassTooltip label={m.tool_copy()} tether={controlsTether}>
-						{#snippet trigger(triggerProps)}
-							<button
-								{...triggerProps}
-								type="button"
-								class={controlButtonClass}
-								aria-label={m.tool_copy()}
-								onclick={() => onCopyHex(hexLabel)}
-							>
-								<CopyIcon size={24} strokeWidth={2} aria-hidden="true" />
-							</button>
-						{/snippet}
-					</GlassTooltip>
+				<div class="material-swatch-controls" data-controls-state={controls}>
+					<div
+						class="material-swatch-controls-group"
+						data-controls-group="before"
+						inert={controlsCollapsed}
+					>
+						<GlassTooltip label={m.tool_remove()} tether={controlsTether}>
+							{#snippet trigger(triggerProps)}
+								<button
+									{...triggerProps}
+									type="button"
+									class={controlButtonClass}
+									aria-label={m.tool_remove()}
+									onclick={onRemove}
+								>
+									<XIcon size={24} strokeWidth={2} aria-hidden="true" />
+								</button>
+							{/snippet}
+						</GlassTooltip>
+						<GlassTooltip label={m.tool_shades()} tether={controlsTether}>
+							{#snippet trigger(triggerProps)}
+								<button
+									{...triggerProps}
+									type="button"
+									class={controlButtonClass}
+									aria-label={m.tool_shades()}
+									aria-pressed={shadesOpen}
+									onclick={() => (shadesOpen = !shadesOpen)}
+								>
+									<Rows3Icon size={24} strokeWidth={2} aria-hidden="true" />
+								</button>
+							{/snippet}
+						</GlassTooltip>
+					</div>
+
 					<GlassTooltip label={locked ? m.tool_unlock() : m.tool_lock()} tether={controlsTether}>
 						{#snippet trigger(triggerProps)}
 							<button
@@ -212,47 +249,57 @@
 								aria-pressed={locked}
 								onclick={onToggleLock}
 							>
-								{#if locked}
-									<LockIcon size={24} strokeWidth={2} aria-hidden="true" />
-								{:else}
-									<LockOpenIcon size={24} strokeWidth={2} aria-hidden="true" />
-								{/if}
+								<span class="material-swatch-lock-icon" data-locked={locked ? 'true' : 'false'}>
+									<LockOpenIcon size={24} strokeWidth={2} aria-hidden="true" data-glyph="open" />
+									<LockIcon size={24} strokeWidth={2} aria-hidden="true" data-glyph="closed" />
+								</span>
 							</button>
 						{/snippet}
 					</GlassTooltip>
-					<Popover.Root bind:open={editorOpen}>
-						<GlassTooltip label={m.tool_edit()} tether={controlsTether}>
-							{#snippet trigger(triggerProps)}
-								<button
-									{...triggerProps}
-									bind:this={editButton}
-									type="button"
-									class={controlButtonClass}
-									aria-label={m.tool_edit()}
-									onclick={() => (editorOpen = true)}
+
+					<div
+						class="material-swatch-controls-group"
+						data-controls-group="after"
+						inert={controlsCollapsed}
+					>
+						<Popover.Root bind:open={pickerOpen}>
+							<GlassTooltip label={m.tool_edit()} tether={controlsTether}>
+								{#snippet trigger(triggerProps)}
+									<button
+										{...triggerProps}
+										bind:this={editButton}
+										type="button"
+										class={controlButtonClass}
+										aria-label={m.tool_edit()}
+										aria-expanded={pickerOpen}
+										aria-controls={pickerContentId}
+										onclick={() => (pickerOpen = !pickerOpen)}
+									>
+										<SquarePenIcon size={24} strokeWidth={2} aria-hidden="true" />
+									</button>
+								{/snippet}
+							</GlassTooltip>
+							<Popover.Portal>
+								<Popover.Content
+									id={pickerContentId}
+									customAnchor={editButton}
+									side="bottom"
+									sideOffset={10}
+									trapFocus={false}
+									role="dialog"
+									class="z-[60] w-[268px] rounded-editor border border-line bg-panel p-3.5 shadow-lg outline-none"
+									aria-label={m.editor_title()}
 								>
-									<SquarePenIcon size={24} strokeWidth={2} aria-hidden="true" />
-								</button>
-							{/snippet}
-						</GlassTooltip>
-						<Popover.Portal>
-							<Popover.Content
-								customAnchor={editButton}
-								side="bottom"
-								sideOffset={10}
-								trapFocus={false}
-								class="z-[60] w-[268px] rounded-editor border border-line bg-panel p-3.5 shadow-lg outline-none"
-								aria-label={m.editor_title()}
-							>
-								<ColorEditor
-									{hex}
-									onChange={onHexChange}
-									onCopy={onCopyHex}
-									onClose={() => (editorOpen = false)}
-								/>
-							</Popover.Content>
-						</Popover.Portal>
-					</Popover.Root>
+									<ColorEditor
+										{hex}
+										onChange={onHexChange}
+										onCopy={onCopyHex}
+										onClose={() => (pickerOpen = false)}
+									/>
+								</Popover.Content>
+							</Popover.Portal>
+						</Popover.Root>
+					</div>
 				</div>
 
 				<div class="pointer-events-none mt-auto flex flex-col items-center gap-2 pb-[76px]">
@@ -285,13 +332,16 @@
 			{#snippet trigger(triggerProps)}
 				<div
 					{...dragTriggerProps(triggerProps as Record<string, unknown>)}
-					role="img"
-					class="grid size-9 shrink-0 cursor-grab place-items-center rounded-full opacity-30 outline-none select-none data-[dragging=true]:cursor-grabbing"
+					role="button"
+					tabindex="0"
+					class="grid size-9 shrink-0 cursor-grab place-items-center rounded-full opacity-30 outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent data-[dragging=true]:cursor-grabbing"
 					data-dragging={isDragging ? 'true' : undefined}
 					aria-label={m.tool_drag()}
+					aria-keyshortcuts="ArrowLeft ArrowRight"
 					draggable="true"
 					ondragstart={startDrag}
 					ondragend={endDrag}
+					onkeydown={gripKeys}
 				>
 					<GripIcon size={18} strokeWidth={2} aria-hidden="true" />
 				</div>
@@ -302,7 +352,7 @@
 				<button
 					{...triggerProps}
 					type="button"
-					class={controlButtonClass}
+					class={actionButtonClass}
 					data-size="sm"
 					aria-label={m.tool_contrast()}
 					onclick={onContrast}

@@ -56,10 +56,71 @@ for (const theme of ['light', 'dark'] as const) {
 			const card = page.locator('#palette [role="listitem"]').first();
 			await expect(card).toBeVisible();
 			await page.evaluate(() => document.fonts.ready);
-			await card.hover();
+			await card.hover({ position: { x: 20, y: 220 } });
 			await expect(card.locator('button[aria-label="Remove"]')).toBeVisible();
 			await page.waitForTimeout(700);
 			await expect(page).toHaveScreenshot(`swatch-hover-${tone}-${theme}.png`, {
+				fullPage: true
+			});
+		});
+
+		test(`swatch locked resting over ${tone} swatch (${theme})`, async ({ page }) => {
+			await page.addInitScript(
+				({ state, locale }) => {
+					localStorage.setItem('autocolor.state.v2', JSON.stringify(state));
+					localStorage.setItem('PARAGLIDE_LOCALE', locale);
+				},
+				{
+					state: {
+						...DETERMINISTIC_STATE,
+						theme,
+						colours: [swatch, '2f6f6a', '8fd0c0', 'c16a48', 'ceb700'],
+						locked: [true, false, false, false, false]
+					},
+					locale: 'en'
+				}
+			);
+			await page.goto('/');
+			const card = page.locator('#palette [role="listitem"]').first();
+			await expect(card).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			await expect(card.locator('.material-swatch-controls')).toHaveAttribute(
+				'data-controls-state',
+				'locked-rest'
+			);
+			await page.waitForTimeout(700);
+			await expect(page).toHaveScreenshot(`swatch-locked-rest-${tone}-${theme}.png`, {
+				fullPage: true
+			});
+		});
+
+		test(`swatch locked hover over ${tone} swatch (${theme})`, async ({ page }) => {
+			await page.addInitScript(
+				({ state, locale }) => {
+					localStorage.setItem('autocolor.state.v2', JSON.stringify(state));
+					localStorage.setItem('PARAGLIDE_LOCALE', locale);
+				},
+				{
+					state: {
+						...DETERMINISTIC_STATE,
+						theme,
+						colours: [swatch, '2f6f6a', '8fd0c0', 'c16a48', 'ceb700'],
+						locked: [true, false, false, false, false]
+					},
+					locale: 'en'
+				}
+			);
+			await page.goto('/');
+			const card = page.locator('#palette [role="listitem"]').first();
+			await expect(card).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			await card.hover();
+			await expect(card.locator('.material-swatch-controls')).toHaveAttribute(
+				'data-controls-state',
+				'open'
+			);
+			await page.waitForTimeout(700);
+			await expect(page).toHaveScreenshot(`swatch-locked-hover-${tone}-${theme}.png`, {
 				fullPage: true
 			});
 		});
@@ -67,7 +128,7 @@ for (const theme of ['light', 'dark'] as const) {
 
 	test(`kit primitives (${theme})`, async ({ page }) => {
 		await seed(page, theme);
-		await page.goto('/kit');
+		await page.goto(`${process.env.BASE_PATH ?? ''}/kit`);
 		await expect(page.getByRole('heading', { name: /Component kit preview/ })).toBeVisible();
 		await page.evaluate(() => document.fonts.ready);
 		await expect(page).toHaveScreenshot(`kit-${theme}.png`, {

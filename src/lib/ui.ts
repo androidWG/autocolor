@@ -22,6 +22,3 @@ export function cn(...values: ClassValue[]): string {
 	}
 	return parts.join(' ');
 }
-
-/** Shared narrow control column width for legacy app bars. */
-export const legacyControlWidthClass = 'min-w-[62px]';
