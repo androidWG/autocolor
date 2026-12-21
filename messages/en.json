@@ -115,5 +115,6 @@
 	"kit_nav_default": "Default",
 	"nav_colorblind_action": "Color blindness",
 	"nav_tweak_action": "Tweak palette",
-	"tool_contrast": "Check contrast"
+	"tool_contrast": "Check contrast",
+	"tool_copy_hex": "Copy color Hex Code"
 }

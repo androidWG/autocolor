@@ -1,32 +1,36 @@
 <script lang="ts">
 	import { Tooltip } from 'bits-ui';
 	import type { Snippet } from 'svelte';
+	import type { GlassTooltipTether, TooltipSide } from '#lib/tooltip';
+	import GlassTooltipContent from './GlassTooltipContent.svelte';
 
 	type Props = {
 		label: string;
 		trigger: Snippet<[Record<string, unknown>]>;
-		side?: 'top' | 'right' | 'bottom' | 'left';
+		side?: TooltipSide;
 		sideOffset?: number;
 		disabled?: boolean;
+		tether?: GlassTooltipTether;
 	};
 
-	let { label, trigger, side = 'top', sideOffset = 8, disabled = false }: Props = $props();
+	let { label, trigger, side = 'top', sideOffset = 8, disabled = false, tether }: Props = $props();
+
+	let payload = $derived({ label, side, sideOffset });
 </script>
 
-<Tooltip.Root {disabled}>
-	<Tooltip.Trigger>
+{#if tether}
+	<Tooltip.Trigger {tether} {payload} {disabled}>
 		{#snippet child({ props })}
 			{@render trigger(props)}
 		{/snippet}
 	</Tooltip.Trigger>
-	<Tooltip.Portal>
-		<Tooltip.Content
-			{side}
-			{sideOffset}
-			role="tooltip"
-			class="material-tooltip z-50 inline-flex min-h-7 min-w-[63px] items-center justify-center gap-2.5 overflow-hidden rounded-tooltip px-2.5 py-1 font-sans text-[13px] leading-[18px] font-normal whitespace-nowrap select-none"
-		>
-			{label}
-		</Tooltip.Content>
-	</Tooltip.Portal>
-</Tooltip.Root>
+{:else}
+	<Tooltip.Root {disabled} disableHoverableContent>
+		<Tooltip.Trigger {disabled}>
+			{#snippet child({ props })}
+				{@render trigger(props)}
+			{/snippet}
+		</Tooltip.Trigger>
+		<GlassTooltipContent {label} {side} {sideOffset} />
+	</Tooltip.Root>
+{/if}

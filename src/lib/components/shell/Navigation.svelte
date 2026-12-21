@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Tooltip } from 'bits-ui';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CirclePersonArmsSpreadIcon from '@lucide/svelte/icons/circle-person-arms-spread';
 	import ContrastIcon from '@lucide/svelte/icons/contrast';
@@ -10,7 +11,9 @@
 	import type { ColorblindType, TweakDraft } from '#lib/state/schema';
 	import { cn } from '#lib/ui';
 	import IconButton from '../kit/IconButton.svelte';
+	import GlassTooltipGroup from '../kit/GlassTooltipGroup.svelte';
 	import PaletteAdjustment from '../kit/PaletteAdjustment.svelte';
+	import type { GlassTooltipPayload } from '#lib/tooltip';
 	import SelectMenu from '../kit/SelectMenu.svelte';
 	import type { NavigationMode } from '#lib/navigation';
 	import { DEFAULT_TWEAK_DRAFT, COLORBLIND_TYPES } from '#lib/state/schema';
@@ -56,6 +59,7 @@
 			label: colorblindLabel(type)
 		}))
 	);
+	const headerTether = Tooltip.createTether<GlassTooltipPayload>();
 	let isTweak = $derived(mode === 'tweak');
 	let hasModeInfo = $derived(mode === 'contrast' || mode === 'colorblind' || mode === 'tweak');
 	const MODE_LABELS: Record<NavigationMode, () => string> = {
@@ -148,15 +152,42 @@
 			<IconButton
 				label={m.nav_colorblind_action()}
 				icon={CirclePersonArmsSpreadIcon}
+				tooltipTether={headerTether}
 				onclick={() => onColorblind?.()}
 			/>
-			<IconButton label={m.nav_tweak_action()} icon={Settings2Icon} onclick={() => onTweak?.()} />
+			<IconButton
+				label={m.nav_tweak_action()}
+				icon={Settings2Icon}
+				tooltipTether={headerTether}
+				onclick={() => onTweak?.()}
+			/>
 		{:else if mode === 'tweak'}
-			<IconButton label={m.nav_confirm()} icon={CheckIcon} onclick={() => onTweakConfirm?.()} />
-			<IconButton label={m.nav_back()} icon={Undo2Icon} onclick={() => onBack?.()} />
+			<IconButton
+				label={m.nav_confirm()}
+				icon={CheckIcon}
+				tooltipTether={headerTether}
+				onclick={() => onTweakConfirm?.()}
+			/>
+			<IconButton
+				label={m.nav_back()}
+				icon={Undo2Icon}
+				tooltipTether={headerTether}
+				onclick={() => onBack?.()}
+			/>
 		{:else}
-			<IconButton label={m.nav_back()} icon={Undo2Icon} onclick={() => onBack?.()} />
+			<IconButton
+				label={m.nav_back()}
+				icon={Undo2Icon}
+				tooltipTether={headerTether}
+				onclick={() => onBack?.()}
+			/>
 		{/if}
-		<IconButton label={m.nav_settings()} icon={SettingsIcon} onclick={() => onSettings?.()} />
+		<IconButton
+			label={m.nav_settings()}
+			icon={SettingsIcon}
+			tooltipTether={headerTether}
+			onclick={() => onSettings?.()}
+		/>
 	</div>
+	<GlassTooltipGroup tether={headerTether} />
 </header>

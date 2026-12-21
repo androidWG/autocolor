@@ -1,0 +1,23 @@
+<script lang="ts">
+	import { Tooltip } from 'bits-ui';
+	import type { TooltipSide } from '#lib/tooltip';
+
+	type Props = {
+		label: string;
+		side?: TooltipSide;
+		sideOffset?: number;
+	};
+
+	let { label, side = 'top', sideOffset = 8 }: Props = $props();
+</script>
+
+<Tooltip.Portal>
+	<Tooltip.Content
+		{side}
+		{sideOffset}
+		role="tooltip"
+		class="material-tooltip pointer-events-none z-50 inline-flex min-h-7 min-w-[63px] items-center justify-center gap-2.5 overflow-hidden rounded-tooltip px-2.5 py-1 font-sans text-[13px] leading-[18px] font-normal whitespace-nowrap select-none"
+	>
+		{label}
+	</Tooltip.Content>
+</Tooltip.Portal>

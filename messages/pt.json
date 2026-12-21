@@ -115,5 +115,6 @@
 	"kit_nav_default": "Predefinido",
 	"nav_colorblind_action": "Daltonismo",
 	"nav_tweak_action": "Ajustar a paleta",
-	"tool_contrast": "Verificar contraste"
+	"tool_contrast": "Verificar contraste",
+	"tool_copy_hex": "Copiar código hexadecimal"
 }

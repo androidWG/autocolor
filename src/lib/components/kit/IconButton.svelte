@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { LucideIcon } from '@lucide/svelte';
 	import { cn } from '#lib/ui';
+	import type { GlassTooltipTether, TooltipSide } from '#lib/tooltip';
 	import GlassTooltip from './GlassTooltip.svelte';
 
 	type Props = {
@@ -10,7 +11,8 @@
 		size?: 'md' | 'sm';
 		pressed?: boolean;
 		disabled?: boolean;
-		tooltipSide?: 'top' | 'right' | 'bottom' | 'left';
+		tooltipSide?: TooltipSide;
+		tooltipTether?: GlassTooltipTether;
 		class?: string;
 		draggable?: boolean | 'true' | 'false';
 		buttonRef?: HTMLButtonElement | null;
@@ -27,6 +29,7 @@
 		pressed,
 		disabled = false,
 		tooltipSide = 'top',
+		tooltipTether,
 		class: className = '',
 		draggable,
 		buttonRef = $bindable(null),
@@ -41,7 +44,7 @@
 	let iconSize = $derived(size === 'sm' ? 18 : 24);
 </script>
 
-<GlassTooltip {label} side={tooltipSide} {disabled}>
+<GlassTooltip {label} side={tooltipSide} {disabled} tether={tooltipTether}>
 	{#snippet trigger(triggerProps)}
 		<button
 			{...triggerProps}

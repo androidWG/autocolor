@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Popover } from 'bits-ui';
+	import { Popover, Tooltip } from 'bits-ui';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import ContrastIcon from '@lucide/svelte/icons/contrast';
 	import GripIcon from '@lucide/svelte/icons/grip';
@@ -17,7 +17,9 @@
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';
 	import ColorName from '#lib/components/kit/ColorName.svelte';
 	import GlassTooltip from '#lib/components/kit/GlassTooltip.svelte';
+	import GlassTooltipGroup from '#lib/components/kit/GlassTooltipGroup.svelte';
 	import SwatchOverlay from '#lib/components/kit/SwatchOverlay.svelte';
+	import type { GlassTooltipPayload } from '#lib/tooltip';
 
 	type Props = {
 		hex: string;
@@ -60,6 +62,9 @@
 	let hexLabel = $derived(formatHex(hex));
 	let colourName = $derived(nearestColorName(hexLabel) ?? hexLabel.slice(1).toUpperCase());
 	let active = $derived(!disabled && (hovered || focused || isDragging || editorOpen));
+
+	const controlsTether = Tooltip.createTether<GlassTooltipPayload>();
+	const actionsTether = Tooltip.createTether<GlassTooltipPayload>();
 
 	const controlButtonClass =
 		'material-swatch-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-scheme-ink';
@@ -171,7 +176,7 @@
 						active ? 'opacity-100' : 'opacity-0'
 					)}
 				>
-					<GlassTooltip label={m.tool_remove()}>
+					<GlassTooltip label={m.tool_remove()} tether={controlsTether}>
 						{#snippet trigger(triggerProps)}
 							<button
 								{...triggerProps}
@@ -184,7 +189,7 @@
 							</button>
 						{/snippet}
 					</GlassTooltip>
-					<GlassTooltip label={m.tool_copy()}>
+					<GlassTooltip label={m.tool_copy()} tether={controlsTether}>
 						{#snippet trigger(triggerProps)}
 							<button
 								{...triggerProps}
@@ -197,7 +202,7 @@
 							</button>
 						{/snippet}
 					</GlassTooltip>
-					<GlassTooltip label={locked ? m.tool_unlock() : m.tool_lock()}>
+					<GlassTooltip label={locked ? m.tool_unlock() : m.tool_lock()} tether={controlsTether}>
 						{#snippet trigger(triggerProps)}
 							<button
 								{...triggerProps}
@@ -216,7 +221,7 @@
 						{/snippet}
 					</GlassTooltip>
 					<Popover.Root bind:open={editorOpen}>
-						<GlassTooltip label={m.tool_edit()}>
+						<GlassTooltip label={m.tool_edit()} tether={controlsTether}>
 							{#snippet trigger(triggerProps)}
 								<button
 									{...triggerProps}
@@ -251,14 +256,19 @@
 				</div>
 
 				<div class="pointer-events-none mt-auto flex flex-col items-center gap-2 pb-[76px]">
-					<button
-						type="button"
-						class="pointer-events-auto rounded-color-code outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-scheme-ink"
-						aria-label={m.copy_hex({ hex: hexLabel })}
-						onclick={() => onCopyHex(hexLabel)}
-					>
-						<ColorCode {hex} />
-					</button>
+					<GlassTooltip label={m.tool_copy_hex()}>
+						{#snippet trigger(triggerProps)}
+							<button
+								{...triggerProps}
+								type="button"
+								class="pointer-events-auto rounded-color-code outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-scheme-ink"
+								aria-label={m.copy_hex({ hex: hexLabel })}
+								onclick={() => onCopyHex(hexLabel)}
+							>
+								<ColorCode {hex} />
+							</button>
+						{/snippet}
+					</GlassTooltip>
 					<ColorName name={colourName} />
 				</div>
 			</div>
@@ -271,7 +281,7 @@
 			active ? 'opacity-100' : 'opacity-0'
 		)}
 	>
-		<GlassTooltip label={m.tool_drag()}>
+		<GlassTooltip label={m.tool_drag()} tether={actionsTether}>
 			{#snippet trigger(triggerProps)}
 				<div
 					{...dragTriggerProps(triggerProps as Record<string, unknown>)}
@@ -287,7 +297,7 @@
 				</div>
 			{/snippet}
 		</GlassTooltip>
-		<GlassTooltip label={m.tool_contrast()}>
+		<GlassTooltip label={m.tool_contrast()} tether={actionsTether}>
 			{#snippet trigger(triggerProps)}
 				<button
 					{...triggerProps}
@@ -302,6 +312,9 @@
 			{/snippet}
 		</GlassTooltip>
 	</div>
+
+	<GlassTooltipGroup tether={controlsTether} />
+	<GlassTooltipGroup tether={actionsTether} />
 
 	{#if index < total - 1}
 		<button

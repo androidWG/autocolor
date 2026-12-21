@@ -5,6 +5,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { loadPersistedState } from '#lib/state';
 	import { initAppTheme } from '#lib/theme';
+	import { TOOLTIP_DELAY_MS } from '#lib/tooltip';
 	import './layout.css';
 	import type { LayoutProps } from './$types';
 
@@ -22,6 +23,6 @@
 	<meta name="description" content={m.app_description()} />
 </svelte:head>
 
-<Tooltip.Provider delayDuration={120}>
+<Tooltip.Provider delayDuration={TOOLTIP_DELAY_MS} disableHoverableContent>
 	{@render children()}
 </Tooltip.Provider>
