@@ -108,6 +108,7 @@ Users can lock individual swatches, add a Lab-midpoint colour between two swatch
 | `src/lib/color-names.ts`                | Nearest colour name via bundled `color-name-list/bestof` table (CIEDE2000, memoised)                   |
 | `src/lib/contrast.ts`                   | WCAG luminance and contrast ratio (shared with overlay tone and Contrast Check)                        |
 | `src/lib/dropdown.ts`                   | Dropdown list height and side-selection geometry (pure, tested)                                        |
+| `src/lib/tooltip.ts`                    | Shared tooltip delay (`TOOLTIP_DELAY_MS = 500`), side type and tether payload types                    |
 | `src/lib/ui.ts`                         | `cn()` class joiner and layout-only constants                                                          |
 | `src/lib/styles/tokens.css`             | Design tokens, theme/overlay-tone blocks, `@theme`, `@property`                                        |
 | `src/lib/styles/materials.css`          | Material recipes (`@utility material`, semantic recipe classes/data-variants)                          |
