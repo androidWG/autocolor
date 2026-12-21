@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { chooseDropdownSide, dropdownListHeight } from '#lib/dropdown';
+import {
+	chooseDropdownSide,
+	dropdownListHeight,
+	dropdownSmallListHeight,
+	overflowFade
+} from '#lib/dropdown';
+
+it('sizes small menus and fades only edges with hidden rows', () => {
+	expect(dropdownSmallListHeight(5)).toBe(140);
+	expect(dropdownSmallListHeight(6)).toBe(166);
+	const fade = (scrollTop: number, scrollHeight = 156) =>
+		overflowFade({ scrollTop, scrollHeight, clientHeight: 130 });
+	expect(fade(0, 130)).toEqual({ top: false, bottom: false });
+	expect(fade(1)).toEqual({ top: false, bottom: true });
+	expect(fade(12)).toEqual({ top: true, bottom: true });
+	expect(fade(25)).toEqual({ top: true, bottom: false });
+});
 
 describe('dropdown side selection', () => {
 	it('computes the natural list height from row count', () => {

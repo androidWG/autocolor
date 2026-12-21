@@ -36,6 +36,8 @@ const V1_STATE = {
 };
 
 const V2_STATE: PersistedState = {
+	colorFormat: 'lab',
+	pickerVariant: 'hex',
 	version: 2,
 	colours: ['1d2b2a', '2f6f6a'],
 	locked: [true, false],
@@ -65,6 +67,8 @@ describe('state storage and migration', () => {
 			activeView: 'default',
 			colorblindType: 'protanopia',
 			tweakActive: false,
+			colorFormat: 'hex',
+			pickerVariant: 'sliders',
 			tweakDraft: DEFAULT_TWEAK_DRAFT
 		});
 	});

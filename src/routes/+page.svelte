@@ -41,6 +41,8 @@
 	let themePreference = $state<ThemePreference>(initial.theme);
 	let activeView = $state<SwatchView>(initial.activeView);
 	let colorblindType = $state<ColorblindType>(initial.colorblindType);
+	let colorFormat = $state(initial.colorFormat);
+	let pickerVariant = $state(initial.pickerVariant);
 	let tweakActive = $state(initial.tweakActive);
 	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
 	let version = $state(0);
@@ -59,6 +61,8 @@
 			theme: themePreference,
 			activeView,
 			colorblindType,
+			colorFormat,
+			pickerVariant,
 			tweakActive,
 			tweakDraft: { ...tweakDraft }
 		};
@@ -79,6 +83,8 @@
 		themePreference = saved.theme;
 		activeView = saved.activeView;
 		colorblindType = saved.colorblindType;
+		colorFormat = saved.colorFormat;
+		pickerVariant = saved.pickerVariant;
 		tweakActive = saved.tweakActive;
 		tweakDraft = { ...saved.tweakDraft };
 		setThemePreference(saved.theme, document.documentElement);

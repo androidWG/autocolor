@@ -7,8 +7,38 @@ export const OPTION_ROW_HEIGHT = 34;
 export const OPTION_LIST_CHROME_HEIGHT = 18;
 
 /** Natural resting height of an option list with `count` rows. */
-export function dropdownListHeight(count: number): number {
-	return Math.max(0, count) * OPTION_ROW_HEIGHT + OPTION_LIST_CHROME_HEIGHT;
+export function dropdownListHeight(
+	count: number,
+	rowHeight = OPTION_ROW_HEIGHT,
+	chrome = OPTION_LIST_CHROME_HEIGHT
+): number {
+	return Math.max(0, count) * rowHeight + chrome;
+}
+
+export const DROPDOWN_SMALL_ROW_HEIGHT = 26;
+export const DROPDOWN_SMALL_LIST_PADDING = 4;
+export const DROPDOWN_SMALL_LIST_BORDER = 1;
+
+export function dropdownSmallListHeight(count: number) {
+	return dropdownListHeight(
+		count,
+		DROPDOWN_SMALL_ROW_HEIGHT,
+		2 * (DROPDOWN_SMALL_LIST_PADDING + DROPDOWN_SMALL_LIST_BORDER)
+	);
+}
+
+export function overflowFade(
+	{
+		scrollTop,
+		scrollHeight,
+		clientHeight
+	}: { scrollTop: number; scrollHeight: number; clientHeight: number },
+	threshold = 1
+) {
+	return {
+		top: scrollTop > threshold,
+		bottom: scrollTop + clientHeight < scrollHeight - threshold
+	};
 }
 
 export type DropdownSideInput = {

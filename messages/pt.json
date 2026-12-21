@@ -117,5 +117,22 @@
 	"nav_tweak_action": "Ajustar a paleta",
 	"tool_contrast": "Verificar contraste",
 	"tool_copy_hex": "Copiar código hexadecimal",
-	"tool_shades": "Tons"
+	"tool_shades": "Tons",
+	"picker_title": "Seletor de cor",
+	"picker_close": "Fechar seletor de cor",
+	"picker_switch_variant": "Alternar disposição do seletor",
+	"picker_format_label": "Formato da cor",
+	"picker_format_hex": "Hex",
+	"picker_format_hsb": "HSB",
+	"picker_format_hsl": "HSL",
+	"picker_format_rgb": "RGB",
+	"picker_format_cmyk": "CMYK",
+	"picker_format_lab": "LAB",
+	"picker_copy_format": "Copiar {format}",
+	"picker_hex_label": "Valor hexadecimal",
+	"picker_hex_invalid": "Introduza 3 ou 6 dígitos hex",
+	"picker_pad_label": "Saturação e luminosidade",
+	"picker_pad_value": "Saturação {saturation}%, luminosidade {brightness}%",
+	"slider_value_input": "Editar {label}",
+	"slider_value_invalid": "Introduza um número inteiro de {min} a {max}"
 }

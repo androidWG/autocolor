@@ -11,6 +11,8 @@ import {
 } from '#lib/state/schema';
 
 const V2_STATE: PersistedState = {
+	colorFormat: 'rgb',
+	pickerVariant: 'hex',
 	version: 2,
 	colours: ['1d2b2a', '2f6f6a'],
 	locked: [true, false],
@@ -77,6 +79,14 @@ describe('state v2 validation', () => {
 			parseV2State(JSON.stringify({ version: 2, colours: ['aabbcc', 'not-a-colour'] }))
 		).toBeNull();
 	});
+});
+
+it('defaults absent or unsupported picker preferences in existing v2 data', () => {
+	for (const bad of [undefined, 'unknown', 12]) {
+		expect(
+			parseV2State(JSON.stringify({ ...V2_STATE, colorFormat: bad, pickerVariant: bad }))
+		).toMatchObject({ colorFormat: 'hex', pickerVariant: 'sliders' });
+	}
 });
 
 describe('state schema helpers', () => {

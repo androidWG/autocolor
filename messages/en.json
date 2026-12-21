@@ -117,5 +117,22 @@
 	"nav_tweak_action": "Tweak palette",
 	"tool_contrast": "Check contrast",
 	"tool_copy_hex": "Copy color Hex Code",
-	"tool_shades": "Shades"
+	"tool_shades": "Shades",
+	"picker_title": "Colour picker",
+	"picker_close": "Close colour picker",
+	"picker_switch_variant": "Switch picker layout",
+	"picker_format_label": "Colour format",
+	"picker_format_hex": "Hex",
+	"picker_format_hsb": "HSB",
+	"picker_format_hsl": "HSL",
+	"picker_format_rgb": "RGB",
+	"picker_format_cmyk": "CMYK",
+	"picker_format_lab": "LAB",
+	"picker_copy_format": "Copy {format}",
+	"picker_hex_label": "Hex value",
+	"picker_hex_invalid": "Enter 3 or 6 hex digits",
+	"picker_pad_label": "Saturation and brightness",
+	"picker_pad_value": "Saturation {saturation}%, brightness {brightness}%",
+	"slider_value_input": "Edit {label}",
+	"slider_value_invalid": "Enter a whole number from {min} to {max}"
 }
