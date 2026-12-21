@@ -134,13 +134,14 @@ Users can lock individual swatches, add a Lab-midpoint colour between two swatch
 - Harmony methods keep their existing hue-offset behaviour.
 - The cassette is a training corpus only. It must not appear in the runtime import graph or in `build/`.
 - Adding a colour inserts the Lab midpoint (`mixHex(left, right, 0.5)`) and is capped at 16 slots. Removing is blocked at 2 slots.
-- Reordering moves the colour and its lock together.
-- Copy uses the Clipboard API with a legacy `execCommand` fallback. Hex values are copied uppercase with a leading `#`.
+- Reordering moves the colour and its lock together. Locked swatches use the Figma `View=Locked` states (resting 44px glass lock circle; hover notch + Actions + Controls stack with closed-lock active button); locking collapses the Controls pill 212px → lock-button height with non-lock controls fading and the icon changing open → closed (reverse on unlock; reduced-motion snap).
+- Swatch top corners stay 24px on hover too (same as bottom; user correction 2026-12-20); hover only opens the top notch.
+- Copy uses the Clipboard API with a legacy `execCommand` fallback. Hex values are copied uppercase; a leading `#` is included unless the user turns it off in settings (`copyHexHash`, default on).
 - Color Picker: hex field stays visible and editable regardless of selected format; format dropdown only changes what the copy button copies. Hex input accepts with/without leading `#`, silently strips `#` and drops the final 2 alpha chars from 8-digit pastes, uppercases on commit, keeps partial text while typing, reverts invalid input.
 - Labelled Slider values are editable numeric fields (digits only, letters/decimals rejected, signed `-` allowed only for signed ranges, clamp/revert on commit, `inputmode="numeric"`); picker Hue is 0–360, Tweak Hue is -180..180.
 - Export downloads newline-separated uppercase hex values as `palette.txt`.
 - Status messages clear their error styling after four seconds but keep the text visible.
-- Respect `prefers-reduced-motion`; transitions are disabled globally.
+- Respect `prefers-reduced-motion`; transitions are disabled globally. Settings add manual `reduceMotion` (forces the reduced-motion path) and `reduceTransparency` (opaque glass fallbacks, no backdrop blur, honours `prefers-reduced-transparency`), plus `language` (en/pt/fr, updates `document.documentElement.lang`) and theme (`system`/`light`/`dark`); all persist in `autocolor.state.v2`.
 
 ## Commands
 
