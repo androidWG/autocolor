@@ -109,6 +109,7 @@ Users can lock individual swatches, add a Lab-midpoint colour between two swatch
 | `src/lib/contrast.ts`                   | WCAG luminance and contrast ratio (shared with overlay tone and Contrast Check)                        |
 | `src/lib/dropdown.ts`                   | Dropdown list height and side-selection geometry (pure, tested)                                        |
 | `src/lib/tooltip.ts`                    | Shared tooltip delay (`TOOLTIP_DELAY_MS = 500`), side type and tether payload types                    |
+| `src/lib/swatch-controls.ts`            | Pure swatch Controls state machine, geometry constants, move/drop targets (Step 1.3a)                  |
 | `src/lib/ui.ts`                         | `cn()` class joiner and layout-only constants                                                          |
 | `src/lib/styles/tokens.css`             | Design tokens, theme/overlay-tone blocks, `@theme`, `@property`                                        |
 | `src/lib/styles/materials.css`          | Material recipes (`@utility material`, semantic recipe classes/data-variants)                          |
@@ -116,11 +117,9 @@ Users can lock individual swatches, add a Lab-midpoint colour between two swatch
 | `src/lib/components/kit/`               | New semantic primitives; icons are direct `@lucide/svelte` imports                                     |
 | `src/lib/components/shell/`             | New app shell (Navigation, settings) placed in Phase 1                                                 |
 | `src/lib/components/palette/`           | New palette components placed in Phases 1–5 (`SwatchCard.svelte` landed in Step 1.2)                   |
-| `src/lib/components/Topbar.svelte`      | Legacy, removed in Step 1.1a/1.4 as replaced                                                           |
-| `src/lib/components/Swatch.svelte`      | Legacy, removed in Step 1.1a–1.3 as replaced                                                           |
-| `src/lib/components/ColorEditor.svelte` | SV pad, hue bar, hex input, preview, readout (rebuilt in Step 1.3)                                     |
-| `src/lib/components/Bottombar.svelte`   | Legacy, removed in Step 1.1a/1.4 as replaced                                                           |
-| `src/lib/components/ToolButton.svelte`  | Legacy, removed in Step 1.1a–1.3                                                                       |
+| `src/lib/components/ColorEditor.svelte` | Interim SV pad, hue bar, hex input, preview, readout behind the picker seam (removed in Step 1.3b)     |
+| `src/lib/components/Bottombar.svelte`   | Legacy, removed in Step 1.4 as replaced                                                                |
+| `src/lib/components/ToolButton.svelte`  | Legacy, used by ColorEditor; removed in Step 1.3b                                                      |
 | `src/lib/components/Icon.svelte`        | Legacy hand-rolled icons, deleted in Step 1.1a (replaced by direct Lucide imports)                     |
 | `src/lib/icons.ts`                      | Legacy icon name union, deleted in Step 1.1a                                                           |
 | `src/routes/layout.css`                 | Imports `#lib/styles/tokens.css` + `materials.css`, base/global rules                                  |
