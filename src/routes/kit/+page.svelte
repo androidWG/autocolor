@@ -12,7 +12,8 @@
 	import type { Method } from '#lib/generator';
 	import { methodLabel } from '#lib/methods';
 	import { SWATCH_NOTCH_WIDTH } from '#lib/notch';
-	import { overlayToneFor } from '#lib/overlay';
+	import { overlayToneFor, type OverlayTone } from '#lib/overlay';
+	import type { PickerVariant } from '#lib/state/schema';
 	import { loadPersistedState, updatePersistedTheme, type TweakDraft } from '#lib/state';
 	import {
 		currentThemePreference,
@@ -23,8 +24,10 @@
 	import Navigation from '#lib/components/shell/Navigation.svelte';
 	import SwatchSurface from '#lib/components/SwatchSurface.svelte';
 	import Button from '#lib/components/kit/Button.svelte';
+	import { formatPickerColor } from '#lib/color';
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';
 	import ColorName from '#lib/components/kit/ColorName.svelte';
+	import ColorPicker from '#lib/components/kit/ColorPicker.svelte';
 	import Dialog from '#lib/components/kit/Dialog.svelte';
 	import DropdownSmall from '#lib/components/kit/DropdownSmall.svelte';
 	import GlassPanel from '#lib/components/kit/GlassPanel.svelte';
@@ -57,6 +60,31 @@
 	let overflowMethod = $state('AUTO');
 	let format = $state('hex');
 	let pickerHue = $state(202);
+	const PICKER_TONES: readonly OverlayTone[] = ['dark', 'light'];
+	const PICKER_VARIANT_DEMOS: readonly PickerVariant[] = ['hex', 'sliders'];
+	let pickerDemos = $state<Record<string, { value: string; format: 'hex'; copied: string }>>({});
+
+	function pickerKey(theme: AppTheme, tone: OverlayTone, variant: PickerVariant) {
+		return `${theme}-${tone}-${variant}`;
+	}
+
+	function pickerState(theme: AppTheme, tone: OverlayTone, variant: PickerVariant) {
+		const key = pickerKey(theme, tone, variant);
+		return pickerDemos[key] ?? { value: '2274a5', format: 'hex' as const, copied: '' };
+	}
+
+	function updatePicker(
+		theme: AppTheme,
+		tone: OverlayTone,
+		variant: PickerVariant,
+		patch: Partial<{ value: string; format: 'hex'; copied: string }>
+	) {
+		const key = pickerKey(theme, tone, variant);
+		pickerDemos = {
+			...pickerDemos,
+			[key]: { ...pickerState(theme, tone, variant), ...patch }
+		};
+	}
 	let dialogLightOpen = $state(false);
 	let dialogDarkOpen = $state(false);
 	let notchOpen = $state(false);
@@ -242,6 +270,43 @@
 						</div>
 					</SwatchOverlay>
 				</SwatchSurface>
+			{/each}
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-4">
+		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
+			{m.kit_section_picker()}
+		</h3>
+		<div class="grid gap-4 md:grid-cols-2">
+			{#each PICKER_TONES as tone (tone)}
+				{#each PICKER_VARIANT_DEMOS as variant (variant)}
+					{@const state = pickerState(theme, tone, variant)}
+					<div
+						class="flex flex-col items-center gap-2"
+						data-kit-picker
+						data-kit-theme={theme}
+						data-kit-tone={tone}
+						data-kit-variant={variant}
+					>
+						<div
+							class="flex w-full items-start justify-center rounded-[24px] p-6"
+							style="background-color: {tone === 'dark' ? '#1d2b2a' : '#8fd0c0'}"
+						>
+							<ColorPicker
+								value={state.value}
+								format={state.format}
+								{variant}
+								{tone}
+								onchange={(next: string) => updatePicker(theme, tone, variant, { value: next })}
+								oncopy={(text: string) => updatePicker(theme, tone, variant, { copied: text })}
+							/>
+						</div>
+						<span class="font-mono text-[11px] text-app-ink-muted" aria-live="polite">
+							{state.copied || formatPickerColor(state.value, state.format)}
+						</span>
+					</div>
+				{/each}
 			{/each}
 		</div>
 	</section>

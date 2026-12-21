@@ -164,6 +164,11 @@
 	--track-brightness: linear-gradient(90deg, #000000 0%, #ffffff 100%);
 	--track-temperature: linear-gradient(90deg, #4d72cf 0%, #f7f4f0 50%, #eca24e 100%);
 
+	/* Picker card paints. */
+	--picker-card-fill: #000000;
+	--picker-card-overlay: #ffffff1a;
+	--picker-card-stroke: #ffffff1a;
+
 	/* Material blur values. */
 	--material-blur-strong: 16px;
 	--material-blur-menu: 50px;
@@ -376,7 +381,7 @@
 
 	--radius-panel: 10px;
 	--radius-menu: 12px;
-	--radius-editor: 14px;
+	--radius-picker: 12px;
 	--radius-control: 24px;
 	--radius-swatch: 24px;
 	--radius-swatch-hover: 18px;

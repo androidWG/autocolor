@@ -22,16 +22,10 @@
 	"action_cancel": "Cancelar",
 	"tool_remove": "Remover",
 	"tool_drag": "Arrastar",
-	"tool_copy": "Copiar",
 	"tool_lock": "Bloquear",
 	"tool_unlock": "Desbloquear",
 	"tool_edit": "Editar",
 	"tool_add": "Adicionar cor entre estas duas cores",
-	"editor_title": "Editar cor",
-	"editor_hex": "Valor hexadecimal",
-	"editor_saturation_value": "Saturação e valor",
-	"editor_hue": "Matiz",
-	"action_copy_hex": "Copiar hexadecimal",
 	"copy_hex": "Copiar {hex}",
 	"status_ready": "Pronto — prima espaço para uma nova paleta",
 	"status_auto": "Paleta automática ({ms} ms)",
@@ -135,5 +129,6 @@
 	"picker_pad_label": "Saturação e luminosidade",
 	"picker_pad_value": "Saturação {saturation}%, luminosidade {brightness}%",
 	"slider_value_input": "Editar {label}",
-	"slider_value_invalid": "Introduza um número inteiro de {min} a {max}"
+	"slider_value_invalid": "Introduza um número inteiro de {min} a {max}",
+	"kit_section_picker": "Seletor de cor"
 }

@@ -94,6 +94,38 @@ for (const theme of ['light', 'dark'] as const) {
 			});
 		});
 
+		test(`swatch picker open over ${tone} swatch (${theme})`, async ({ page }) => {
+			await page.addInitScript(
+				({ state, locale }) => {
+					localStorage.setItem('autocolor.state.v2', JSON.stringify(state));
+					localStorage.setItem('PARAGLIDE_LOCALE', locale);
+				},
+				{
+					state: {
+						...DETERMINISTIC_STATE,
+						theme,
+						colours: [swatch, '2f6f6a', '8fd0c0', 'c16a48', 'ceb700']
+					},
+					locale: 'en'
+				}
+			);
+			await page.goto('/');
+			const card = page.locator('#palette [role="listitem"]').first();
+			await expect(card).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			await card.hover({ position: { x: 20, y: 220 } });
+			await card.locator('button[aria-label="Edit"]').click();
+			await expect(card.locator('[data-picker-frame]')).toBeVisible();
+			await expect(card.locator('.material-swatch-controls')).toHaveAttribute(
+				'data-controls-layout',
+				'picker'
+			);
+			await page.waitForTimeout(700);
+			await expect(page).toHaveScreenshot(`swatch-picker-open-${tone}-${theme}.png`, {
+				fullPage: true
+			});
+		});
+
 		test(`swatch locked hover over ${tone} swatch (${theme})`, async ({ page }) => {
 			await page.addInitScript(
 				({ state, locale }) => {

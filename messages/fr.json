@@ -22,16 +22,10 @@
 	"action_cancel": "Annuler",
 	"tool_remove": "Supprimer",
 	"tool_drag": "Déplacer",
-	"tool_copy": "Copier",
 	"tool_lock": "Verrouiller",
 	"tool_unlock": "Déverrouiller",
 	"tool_edit": "Modifier",
 	"tool_add": "Ajouter une couleur entre ces deux couleurs",
-	"editor_title": "Modifier la couleur",
-	"editor_hex": "Valeur hexadécimale",
-	"editor_saturation_value": "Saturation et luminosité",
-	"editor_hue": "Teinte",
-	"action_copy_hex": "Copier l'hexadécimal",
 	"copy_hex": "Copier {hex}",
 	"status_ready": "Prêt — appuyez sur espace pour une nouvelle palette",
 	"status_auto": "Palette automatique ({ms} ms)",
@@ -135,5 +129,6 @@
 	"picker_pad_label": "Saturation et luminosité",
 	"picker_pad_value": "Saturation {saturation} %, luminosité {brightness} %",
 	"slider_value_input": "Modifier {label}",
-	"slider_value_invalid": "Saisissez un nombre entier de {min} à {max}"
+	"slider_value_invalid": "Saisissez un nombre entier de {min} à {max}",
+	"kit_section_picker": "Sélecteur de couleur"
 }

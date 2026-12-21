@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { Tooltip } from 'bits-ui';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
+	import type { PickerColorFormat } from '#lib/color';
+	import type { PickerVariant } from '#lib/state/schema';
 
 	type Props = {
 		hex?: string;
@@ -14,6 +17,11 @@
 		onMove?: (from: number, to: number) => void;
 		onHexChange?: (hex: string) => void;
 		onContrast?: () => void;
+		colorFormat?: PickerColorFormat;
+		pickerVariant?: PickerVariant;
+		onFormatChange?: (format: PickerColorFormat) => void;
+		onPickerVariantChange?: (variant: PickerVariant) => void;
+		onCopyText?: (text: string) => void;
 	};
 
 	let {
@@ -27,17 +35,26 @@
 		onAdd = () => {},
 		onMove = () => {},
 		onHexChange = () => {},
-		onContrast = () => {}
+		onContrast = () => {},
+		colorFormat: initialFormat = 'hex',
+		pickerVariant: initialVariant = 'sliders',
+		onFormatChange = () => {},
+		onPickerVariantChange = () => {},
+		onCopyText = () => {}
 	}: Props = $props();
 
+	let format = $state<PickerColorFormat>(untrack(() => initialFormat));
+	let variant = $state<PickerVariant>(untrack(() => initialVariant));
+
 	let toggled = $state<boolean | null>(null);
+	let currentHex = $state(untrack(() => hex));
 	let isLocked = $derived(toggled ?? locked);
 </script>
 
 <Tooltip.Provider delayDuration={0}>
 	<div class="flex h-[600px] gap-2 bg-app-bg p-4" data-theme={theme}>
 		<SwatchCard
-			{hex}
+			hex={currentHex}
 			index={0}
 			total={2}
 			locked={isLocked}
@@ -49,8 +66,22 @@
 			{onCopyHex}
 			{onAdd}
 			{onMove}
-			{onHexChange}
+			onHexChange={(value: string) => {
+				currentHex = value;
+				onHexChange(value);
+			}}
 			{onContrast}
+			colorFormat={format}
+			pickerVariant={variant}
+			onFormatChange={(next: PickerColorFormat) => {
+				format = next;
+				onFormatChange(next);
+			}}
+			onPickerVariantChange={(next: PickerVariant) => {
+				variant = next;
+				onPickerVariantChange(next);
+			}}
+			{onCopyText}
 		/>
 		{#if pair}
 			<SwatchCard

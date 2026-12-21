@@ -573,6 +573,50 @@
 		background-image: linear-gradient(90deg, #000000, var(--slider-hue));
 	}
 
+	.material-picker-card {
+		@apply material;
+		width: 200px;
+		padding: 0 0 12px;
+		overflow: hidden;
+		border-radius: var(--radius-picker);
+		background-image: linear-gradient(var(--picker-card-overlay), var(--picker-card-overlay));
+		--material-fill: var(--picker-card-fill);
+		--material-shine: var(--shine-light);
+		--material-stroke-base: var(--picker-card-stroke);
+		--material-stroke-width: 1px;
+		--material-shadow: var(--elevation-medium);
+		--material-ink: var(--ink-light);
+		--material-blur: 0px;
+	}
+
+	.material-picker-card[data-variant='hex'] {
+		height: 174px;
+	}
+
+	.material-picker-card[data-variant='sliders'] {
+		height: 280px;
+	}
+
+	.material-picker-pad {
+		background-image:
+			linear-gradient(to top, #000000, transparent), linear-gradient(to right, #ffffff, transparent);
+	}
+
+	.material-picker-handle {
+		border: 2px solid var(--glass-bg-darker);
+		box-shadow:
+			0 0 0 1px var(--glass-dark-bg-dark),
+			var(--elevation-light);
+	}
+
+	.material-swatch-controls[data-controls-layout='picker'] {
+		top: calc(50% - 27px);
+	}
+
+	.material-swatch-controls[data-controls-layout='picker'] .material-swatch-controls-group {
+		height: 94px;
+	}
+
 	.material-navigation {
 		color: var(--scheme-ink);
 	}

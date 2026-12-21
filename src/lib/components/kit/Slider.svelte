@@ -43,6 +43,7 @@
 	let range = $derived(sliderRange(track));
 	let minValue = $derived(min ?? range.min);
 	let maxValue = $derived(max ?? range.max);
+	let sliderValue = $derived(step >= 1 ? Math.round(value) : value);
 	let signed = $derived(minValue < 0);
 	let displayValue = $derived(
 		valueLabel ?? (signed ? formatSliderValue(track, value) : String(Math.round(value)))
@@ -149,13 +150,15 @@
 	</div>
 	<BitsSlider.Root
 		type="single"
-		{value}
+		value={sliderValue}
 		min={minValue}
 		max={maxValue}
 		{step}
 		{disabled}
 		aria-label={label}
-		onValueChange={(next) => onValueChange?.(next)}
+		onValueChange={(next) => {
+			if (next !== sliderValue) onValueChange?.(next);
+		}}
 		class="relative flex h-5 w-full touch-none items-center select-none group-data-[size=sm]/slider:-mt-1 group-data-[size=sm]/slider:h-[18px]"
 	>
 		<div

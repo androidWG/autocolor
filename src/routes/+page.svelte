@@ -4,6 +4,8 @@
 	import { formatHex, randomHex } from '#lib/color';
 	import { generate } from '#lib/generator';
 	import type { Method } from '#lib/generator';
+	import type { PickerColorFormat } from '#lib/color';
+	import type { PickerVariant } from '#lib/state/schema';
 	import { methodLabel } from '#lib/methods';
 	import { navigationModeFor } from '#lib/navigation';
 	import { clipboardHex, copyToClipboard } from '#lib/clipboard';
@@ -280,6 +282,11 @@
 					onMove={moveColour}
 					onHexChange={(value: string) => updateColour(index, value)}
 					onContrast={() => (activeView = 'contrast')}
+					{colorFormat}
+					{pickerVariant}
+					onFormatChange={(next: PickerColorFormat) => (colorFormat = next)}
+					onPickerVariantChange={(next: PickerVariant) => (pickerVariant = next)}
+					onCopyText={(text: string) => copyText(text)}
 				/>
 			{/each}
 		{/key}

@@ -203,6 +203,25 @@ describe('material tokens and kit guardrails', () => {
 		}
 	});
 
+	it('defines picker card paints and recipes inside the components layer', () => {
+		expect(css).toContain('--picker-card-fill: #000000;');
+		expect(css).toContain('--picker-card-overlay: #ffffff1a;');
+		expect(css).toContain('--radius-picker: 12px;');
+		const components = materials.slice(materials.indexOf('@layer components {'));
+		for (const recipe of [
+			'.material-picker-card',
+			'.material-picker-pad',
+			'.material-picker-handle'
+		]) {
+			expect(components).toContain(recipe);
+		}
+		expect(components).toContain(".material-picker-card[data-variant='hex']");
+		expect(components).toContain('height: 174px;');
+		expect(components).toContain(".material-picker-card[data-variant='sliders']");
+		expect(components).toContain('height: 280px;');
+		expect(components).toContain(".material-swatch-controls[data-controls-layout='picker']");
+	});
+
 	it('keeps dialog close-free', () => {
 		const dialog = kitComponents.find((entry) => entry.name === 'Dialog.svelte')?.source ?? '';
 		expect(dialog).not.toContain('XIcon');

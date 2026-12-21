@@ -22,16 +22,10 @@
 	"action_cancel": "Cancel",
 	"tool_remove": "Remove",
 	"tool_drag": "Drag",
-	"tool_copy": "Copy",
 	"tool_lock": "Lock",
 	"tool_unlock": "Unlock",
 	"tool_edit": "Edit",
 	"tool_add": "Add colour between these two colours",
-	"editor_title": "Edit colour",
-	"editor_hex": "Hex value",
-	"editor_saturation_value": "Saturation and value",
-	"editor_hue": "Hue",
-	"action_copy_hex": "Copy hex",
 	"copy_hex": "Copy {hex}",
 	"status_ready": "Ready — press space for a new palette",
 	"status_auto": "Auto palette ({ms} ms)",
@@ -135,5 +129,6 @@
 	"picker_pad_label": "Saturation and brightness",
 	"picker_pad_value": "Saturation {saturation}%, brightness {brightness}%",
 	"slider_value_input": "Edit {label}",
-	"slider_value_invalid": "Enter a whole number from {min} to {max}"
+	"slider_value_invalid": "Enter a whole number from {min} to {max}",
+	"kit_section_picker": "Colour picker"
 }

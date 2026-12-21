@@ -83,7 +83,8 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	const edit = first.locator('button[aria-label="Edit"]');
 	await edit.click();
 	await expect(edit).toHaveAttribute('aria-expanded', 'true');
-	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
+	await expect(first.locator('[data-picker-frame]')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(edit).toHaveAttribute('aria-expanded', 'false');
 
@@ -166,6 +167,10 @@ test('keyboard-only flow for reorder, lock, picker and shortcuts', async ({ page
 	await page.keyboard.type('123456');
 	const lockedBefore = await readStored(page);
 	expect(lockedBefore.locked).toEqual([true, false, false]);
+	// Escape in the hex field reverts the draft first; the next Escape closes the picker.
+	await page.keyboard.press('Escape');
+	await expect(edit).toHaveAttribute('aria-expanded', 'true');
+	await expect(hexInput).toHaveValue('2F6F6A');
 	await page.keyboard.press('Escape');
 	await expect(edit).toHaveAttribute('aria-expanded', 'false');
 

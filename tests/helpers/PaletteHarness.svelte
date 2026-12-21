@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { Tooltip } from 'bits-ui';
 	import { m } from '#lib/paraglide/messages.js';
-	import { formatHex } from '#lib/color';
+	import { formatHex, type PickerColorFormat } from '#lib/color';
 	import { addMidpoint, moveSlot, removeAt } from '#lib/palette/operations';
 	import { MAX_SLOTS, MIN_SLOTS } from '#lib/state/schema';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
@@ -11,12 +11,16 @@
 		colours?: string[];
 		locked?: boolean[];
 		theme?: 'light' | 'dark';
+		colorFormat?: PickerColorFormat;
+		pickerVariant?: 'hex' | 'sliders';
 	};
 
 	let {
 		colours: initialColours = ['1d2b2a', '8fd0c0'],
 		locked: initialLocked = [false, false],
-		theme = 'light'
+		theme = 'light',
+		colorFormat: initialFormat = 'hex',
+		pickerVariant: initialVariant = 'sliders'
 	}: Props = $props();
 
 	let colours = $state<string[]>(untrack(() => [...initialColours]));
@@ -24,6 +28,8 @@
 	let status = $state('');
 	let error = $state(false);
 	let version = $state(0);
+	let colorFormat = $state<PickerColorFormat>(untrack(() => initialFormat));
+	let pickerVariant = $state<'hex' | 'sliders'>(untrack(() => initialVariant));
 
 	function apply(result: { colours: string[]; locked: boolean[]; changed: boolean }): boolean {
 		if (!result.changed) return false;
@@ -93,6 +99,13 @@
 						onMove={move}
 						onHexChange={(value: string) => setHex(index, value)}
 						onContrast={() => {}}
+						{colorFormat}
+						{pickerVariant}
+						onFormatChange={(next: PickerColorFormat) => (colorFormat = next)}
+						onPickerVariantChange={(next: 'hex' | 'sliders') => (pickerVariant = next)}
+						onCopyText={(text: string) => {
+							status = m.status_copied({ hex: text });
+						}}
 					/>
 				{/each}
 			{/key}

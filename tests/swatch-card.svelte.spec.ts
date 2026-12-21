@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { formatPickerColor } from '#lib/color';
 import SwatchCardHarness from './helpers/SwatchCardHarness.svelte';
 import PaletteHarness from './helpers/PaletteHarness.svelte';
 import '../src/routes/layout.css';
@@ -191,16 +192,19 @@ describe('SwatchCard', () => {
 		expect(card.dataset.shadesOpen).toBeUndefined();
 	});
 
-	it('keeps the hex chip and ColorEditor copy paths working', async () => {
+	it('keeps the hex chip and picker copy paths working', async () => {
 		const onCopyHex = vi.fn();
-		const screen = await render(SwatchCardHarness, { hex: '2274a5', onCopyHex });
+		const onCopyText = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onCopyHex, onCopyText });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
 		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Copy #2274a5' }).click();
+		expect(onCopyHex).toHaveBeenCalledWith('#2274a5');
 		await screen.getByRole('button', { name: 'Edit' }).click();
 		const dialog = page.getByRole('dialog');
 		await expect.element(dialog).toBeVisible();
-		await page.getByRole('button', { name: 'Copy hex' }).click();
-		expect(onCopyHex).toHaveBeenCalledWith('#2274a5');
+		await screen.getByRole('button', { name: 'Copy Hex' }).click();
+		expect(onCopyText).toHaveBeenCalledWith(formatPickerColor('2274a5', 'hex'));
 	});
 
 	it('shows the locked resting 44x44 circle with a closed lock and no notch', async () => {
@@ -299,7 +303,7 @@ describe('SwatchCard', () => {
 		}
 	});
 
-	it('toggles the interim picker popover with aria-expanded and Escape', async () => {
+	it('opens the in-swatch picker frame at y52 with the four-button picker Controls layout', async () => {
 		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
 		await page.elementLocator(card).hover();
@@ -307,15 +311,99 @@ describe('SwatchCard', () => {
 		expect(edit.element().getAttribute('aria-expanded')).toBe('false');
 		await edit.click();
 		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('true');
-		const dialog = page.getByRole('dialog');
+		const dialog = page.getByRole('dialog', { name: 'Colour picker' });
 		await expect.element(dialog).toBeVisible();
-		expect(edit.element().getAttribute('aria-controls')).toBe(dialog.element().id);
+		const frame = card.querySelector<HTMLElement>('[data-picker-frame]')!;
+		expect(edit.element().getAttribute('aria-controls')).toBe(frame.id);
+		const cardBox = card.getBoundingClientRect();
+		const frameBox = frame.getBoundingClientRect();
+		expect(frameBox.width).toBe(250);
+		expect(frameBox.height).toBe(292);
+		expect(Math.round(frameBox.top - cardBox.top)).toBe(52);
+		expect(
+			Math.round(frameBox.left + frameBox.width / 2 - (cardBox.left + cardBox.width / 2))
+		).toBe(0);
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		expect(controls.dataset.controlsLayout).toBe('picker');
+		expect(controls.dataset.controlsState).toBe('open');
+		expect(Math.round(controls.getBoundingClientRect().height)).toBe(212);
+		for (const name of ['Close colour picker', 'Shades', 'Switch picker layout', 'Edit']) {
+			expect(screen.getByRole('button', { name }).element()).toBeInstanceOf(HTMLButtonElement);
+		}
+		expect(screen.container.querySelector('[aria-label="Lock"]')).toBeNull();
+		const picker = frame.querySelector<HTMLElement>('.material-picker-card')!;
+		expect(picker.dataset.variant).toBe('sliders');
+		expect(picker.getBoundingClientRect()).toMatchObject({ width: 200, height: 280 });
+		const close = screen.getByRole('button', { name: 'Close colour picker' });
+		await close.click();
+		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('false');
+		expect(card.querySelector('[data-picker-frame]')).toBeNull();
+		expect(document.activeElement).toBe(edit.element());
+		await edit.click();
+		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('true');
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('false');
 		await edit.click();
 		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('true');
 		await edit.click();
 		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('edits hex, pad and slider values and toggles format and variant through callbacks', async () => {
+		const onHexChange = vi.fn();
+		const onFormatChange = vi.fn();
+		const onPickerVariantChange = vi.fn();
+		const screen = await render(SwatchCardHarness, {
+			hex: '2274a5',
+			onHexChange,
+			onFormatChange,
+			onPickerVariantChange
+		});
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Edit' }).click();
+		const hexField = screen.getByLabelText('Hex value');
+		await hexField.click();
+		await hexField.fill('abc');
+		await userEvent.keyboard('{Enter}');
+		expect(onHexChange).toHaveBeenLastCalledWith('aabbcc');
+		await userEvent.keyboard('{Escape}');
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await screen.getByRole('button', { name: 'Colour format Hex' }).click();
+		await page.getByRole('menuitemradio', { name: 'HSB' }).click();
+		expect(onFormatChange).toHaveBeenCalledWith('hsb');
+		const picker = card.querySelector<HTMLElement>('.material-picker-card')!;
+		const slider = screen.getByRole('textbox', { name: 'Edit Hue' });
+		await expect.element(slider).toBeVisible();
+		const swap = screen.getByRole('button', { name: 'Switch picker layout' });
+		expect(swap.element().getAttribute('aria-pressed')).toBe('true');
+		await swap.click();
+		expect(onPickerVariantChange).toHaveBeenCalledWith('hex');
+		await expect.poll(() => swap.element().getAttribute('aria-pressed')).toBe('false');
+		expect(picker.dataset.variant).toBe('hex');
+		await expect.poll(() => picker.querySelector('[data-track="hue"]')).toBeNull();
+		await swap.click();
+		expect(onPickerVariantChange).toHaveBeenLastCalledWith('sliders');
+		expect(picker.dataset.variant).toBe('sliders');
+		await expect.element(screen.getByRole('textbox', { name: 'Edit Hue' })).toBeVisible();
+	});
+
+	it('closes the picker on outside pointerdown and drag start, and opens it on locked swatches', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', locked: true });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Edit' }).click();
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		const grip = card.querySelector<HTMLElement>('[aria-label="Drag"]')!;
+		const transfer = new DataTransfer();
+		grip.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: transfer }));
+		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
+		grip.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Edit' }).click();
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
 	});
 
 	it('reorders by keyboard on the focusable grip and clamps at the ends', async () => {
