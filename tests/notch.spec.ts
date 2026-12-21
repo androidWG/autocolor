@@ -32,6 +32,6 @@ describe('swatchPath', () => {
 			notchRadius: 18
 		});
 		expect(tiny).not.toContain('NaN');
-		expect(tiny).toContain('M 18 0');
+		expect(tiny).toContain('M 24 0');
 	});
 });

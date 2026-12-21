@@ -12,7 +12,7 @@ export interface SwatchShape {
 	notchRadius?: number;
 }
 
-export const SWATCH_TOP_RADIUS = 18;
+export const SWATCH_TOP_RADIUS = 24;
 export const SWATCH_BOTTOM_RADIUS = 24;
 export const SWATCH_NOTCH_DEPTH = 44;
 export const SWATCH_NOTCH_RADIUS = 18;

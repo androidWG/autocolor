@@ -56,13 +56,13 @@ describe('SwatchCard', () => {
 		expect(onCopyHex).toHaveBeenCalledWith('#2274a5');
 	});
 
-	it('opens the notch and shrinks top corners on hover', async () => {
+	it('opens the notch while keeping 24px top corners on hover', async () => {
 		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
 		const path = () => card.querySelector('svg path')!.getAttribute('d') ?? '';
 		expect(path()).toContain('M 24 0');
 		await page.elementLocator(card).hover();
-		await expect.poll(() => path()).toContain('M 18 0');
+		await expect.poll(() => path()).toContain('M 24 0');
 		await expect.poll(() => path()).toContain('V 25');
 	});
 
@@ -111,7 +111,7 @@ describe('SwatchCard', () => {
 				dataTransfer: new DataTransfer()
 			})
 		);
-		await expect.poll(() => path(first)).toContain('M 18 0');
+		await expect.poll(() => path(first)).toContain('M 24 0');
 		expect(path(second)).toContain('M 24 0');
 		const secondControls = second.querySelector<HTMLElement>('.material-swatch-controls')!;
 		expect(getComputedStyle(secondControls).opacity).toBe('0');

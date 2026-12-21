@@ -129,7 +129,7 @@
 <div
 	class={cn(
 		'group/swatch relative min-w-0 flex-1 cursor-default',
-		active ? 'rounded-[18px]' : 'rounded-[24px]',
+		'rounded-[24px]',
 		disabled ? 'opacity-40' : '',
 		isDragging ? 'outline-2 outline-offset-[-6px] outline-white/90 outline-dashed' : ''
 	)}
@@ -151,7 +151,7 @@
 			notchOpen={active}
 			notchWidth={87}
 			notchDepth={43}
-			topRadius={active ? 18 : 24}
+			topRadius={24}
 			bottomRadius={24}
 			class="size-full"
 		>
