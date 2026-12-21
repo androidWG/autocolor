@@ -158,6 +158,51 @@ describe('material tokens and kit guardrails', () => {
 		expect(materials).not.toMatch(/\[--material-/);
 	});
 
+	it('uses overlay ink and the compact glass recipes for the picker controls', () => {
+		const trigger = materials.match(/\.material-dropdown-small-trigger \{([^}]+)\}/)?.[1];
+		expect(trigger).toContain('--material-ink: var(--scheme-ink);');
+		expect(trigger).toContain('--material-fill: var(--glass-bg-light);');
+		expect(trigger).toContain('--material-shine: var(--shine-light);');
+		expect(trigger).toContain('--material-stroke-width: 0.5px;');
+		expect(trigger).toContain('--material-disabled-opacity: 0.4;');
+		expect(css).toContain('--radius-dropdown-small: 16px;');
+		expect(materials).toMatch(
+			/\.material-option-list\[data-size='sm'\] \{[^}]*border-radius: var\(--radius-dropdown-small\)/
+		);
+		expect(materials).toMatch(
+			/\.material-icon-button\[data-size='xs'\] \{[^}]*width: 24px;[^}]*height: 24px;/
+		);
+	});
+
+	it('fades each overflow edge independently with the menu paint', () => {
+		for (const [edge, direction] of [
+			['top', 'bottom'],
+			['bottom', 'top']
+		]) {
+			expect(materials).toContain(
+				`.material-option-list[data-fade-${edge}='true'] .material-option-list-fade[data-fade='${edge}']`
+			);
+			expect(materials).toContain(
+				`linear-gradient(to ${direction}, var(--scheme-menu-fill) 0%, transparent 15%)`
+			);
+		}
+		expect(materials).toMatch(/\.material-option-list-fade \{[^}]*pointer-events: none;/);
+	});
+
+	it('uses the live hue only for picker saturation and brightness tracks', () => {
+		for (const [track, start] of [
+			['saturation', '#ffffff'],
+			['brightness', '#000000']
+		]) {
+			const base = `.material-slider-track[data-track='${track}']`;
+			const picker = `.material-slider-track[data-variant='picker'][data-track='${track}']`;
+			expect(materials.split(base)[1]?.split('}')[0]).toContain(`var(--track-${track})`);
+			expect(materials.split(picker)[1]?.split('}')[0]).toContain(
+				`linear-gradient(90deg, ${start}, var(--slider-hue))`
+			);
+		}
+	});
+
 	it('keeps dialog close-free', () => {
 		const dialog = kitComponents.find((entry) => entry.name === 'Dialog.svelte')?.source ?? '';
 		expect(dialog).not.toContain('XIcon');

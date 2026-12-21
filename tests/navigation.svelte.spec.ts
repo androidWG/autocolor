@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import NavigationHarness from './helpers/NavigationHarness.svelte';
 import '../src/routes/layout.css';
@@ -43,6 +43,11 @@ describe('Navigation', () => {
 			for (const track of roots) {
 				expect(track.parentElement?.getBoundingClientRect().width).toBeGreaterThan(100);
 			}
+			expect(header.querySelectorAll('input[inputmode="numeric"]')).toHaveLength(4);
+			const hue = screen.getByRole('textbox', { name: 'Edit Hue' });
+			await hue.fill('-200');
+			await userEvent.keyboard('{Enter}');
+			await expect.element(hue).toHaveValue('-180');
 		} finally {
 			await page.viewport(414, 896);
 		}

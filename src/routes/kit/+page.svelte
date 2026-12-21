@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { DropdownMenu } from 'bits-ui';
 	import ContrastIcon from '@lucide/svelte/icons/contrast';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import GlassesIcon from '@lucide/svelte/icons/glasses';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { m } from '#lib/paraglide/messages.js';
+	import { COLOR_FORMATS } from '#lib/color';
 	import { METHODS } from '#lib/generator';
 	import type { Method } from '#lib/generator';
 	import { methodLabel } from '#lib/methods';
 	import { SWATCH_NOTCH_WIDTH } from '#lib/notch';
+	import { overlayToneFor } from '#lib/overlay';
 	import { loadPersistedState, updatePersistedTheme, type TweakDraft } from '#lib/state';
 	import {
 		currentThemePreference,
@@ -23,8 +26,11 @@
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';
 	import ColorName from '#lib/components/kit/ColorName.svelte';
 	import Dialog from '#lib/components/kit/Dialog.svelte';
+	import DropdownSmall from '#lib/components/kit/DropdownSmall.svelte';
 	import GlassPanel from '#lib/components/kit/GlassPanel.svelte';
 	import IconButton from '#lib/components/kit/IconButton.svelte';
+	import OptionList from '#lib/components/kit/OptionList.svelte';
+	import OptionRow from '#lib/components/kit/OptionRow.svelte';
 	import SelectMenu from '#lib/components/kit/SelectMenu.svelte';
 	import Slider from '#lib/components/kit/Slider.svelte';
 	import Stat from '#lib/components/kit/Stat.svelte';
@@ -35,10 +41,22 @@
 	const THEMES: readonly AppTheme[] = ['light', 'dark'];
 	const DARK_SWATCH = { hex: '2274a5', name: m.kit_swatch_dark_name };
 	const LIGHT_SWATCH = { hex: 'e7eb90', name: m.kit_swatch_light_name };
+	const formatLabels = {
+		hex: m.picker_format_hex,
+		hsb: m.picker_format_hsb,
+		hsl: m.picker_format_hsl,
+		rgb: m.picker_format_rgb,
+		cmyk: m.picker_format_cmyk,
+		lab: m.picker_format_lab
+	};
 
 	let themePreference = $state<ThemePreference>('system');
 	let methodGlass = $state('AUTO');
 	let methodTransparent = $state('AUTO');
+	let overflowOpen = $state({ light: false, dark: false });
+	let overflowMethod = $state('AUTO');
+	let format = $state('hex');
+	let pickerHue = $state(202);
 	let dialogLightOpen = $state(false);
 	let dialogDarkOpen = $state(false);
 	let notchOpen = $state(false);
@@ -54,6 +72,10 @@
 			value: option,
 			label: methodLabel(option)
 		}))
+	);
+
+	let formatOptions = $derived(
+		COLOR_FORMATS.map((value) => ({ value, label: formatLabels[value]() }))
 	);
 
 	let swatches = $derived([
@@ -150,6 +172,17 @@
 					sliderValues.temperature = next;
 				}}
 			/>
+			<Slider
+				size="sm"
+				label={m.kit_slider_hue()}
+				value={pickerHue}
+				min={0}
+				max={360}
+				track="hue"
+				onValueChange={(next: number) => {
+					pickerHue = next;
+				}}
+			/>
 		</div>
 	</section>
 
@@ -160,6 +193,7 @@
 		<p class="max-w-xl text-xs leading-5 text-app-ink-muted">{m.kit_overlay_note()}</p>
 		<div class="grid gap-4 lg:grid-cols-2">
 			{#each swatches as swatch (swatch.hex)}
+				{@const tone = overlayToneFor(swatch.hex)}
 				<SwatchSurface
 					hex={swatch.hex}
 					{notchOpen}
@@ -180,6 +214,25 @@
 								label={m.kit_icon_contrast()}
 								size="sm"
 								tooltipSide="bottom"
+							/>
+						</div>
+						<div class="flex items-center gap-2">
+							<DropdownSmall
+								{tone}
+								value={format}
+								options={formatOptions}
+								triggerLabel={m.picker_format_label()}
+								onValueChange={(next: string) => {
+									format = next;
+								}}
+							/>
+							<DropdownSmall
+								{tone}
+								value={format}
+								options={formatOptions}
+								triggerLabel={m.picker_format_label()}
+								onValueChange={() => {}}
+								disabled
 							/>
 						</div>
 						<div class="flex flex-wrap items-center gap-2">
@@ -222,6 +275,27 @@
 				triggerLabel={m.kit_menu_trigger()}
 				disabled
 			/>
+			<DropdownMenu.Root bind:open={overflowOpen[theme]}>
+				<DropdownMenu.Trigger
+					class="material-trigger flex h-[46px] items-center rounded-trigger px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+					data-variant="glass"
+				>
+					{m.kit_menu_overflow()}
+				</DropdownMenu.Trigger>
+				<OptionList open={overflowOpen[theme]} maxHeight={182} widthClass="w-[182px]">
+					<DropdownMenu.RadioGroup bind:value={overflowMethod}>
+						{#each methodOptions as option, index (option.value)}
+							<OptionRow
+								value={option.value}
+								label={option.label}
+								{index}
+								count={methodOptions.length}
+								open={overflowOpen[theme]}
+							/>
+						{/each}
+					</DropdownMenu.RadioGroup>
+				</OptionList>
+			</DropdownMenu.Root>
 		</div>
 	</section>
 

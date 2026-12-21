@@ -72,6 +72,7 @@
 	"kit_swatch_light_name": "Lime Cream",
 	"kit_slider_label": "Palette size",
 	"kit_menu_trigger": "Choose generate method",
+	"kit_menu_overflow": "Scrollable menu",
 	"kit_tag_pass": "AA",
 	"kit_tag_fail": "AA",
 	"kit_tag_neutral": "—",

@@ -167,6 +167,23 @@
 		--material-stroke-base-hover: var(--scheme-transparent-trigger-hover-base);
 	}
 
+	.material-dropdown-small-trigger {
+		@apply material;
+		height: 19px;
+		padding: 2px 4px 2px 8px;
+		gap: 4px;
+		border-radius: var(--radius-control);
+		--material-ink: var(--scheme-ink);
+		--material-fill: var(--glass-bg-light);
+		--material-shine: var(--shine-light);
+		--material-stroke-width: 0.5px;
+		--material-stroke-base: var(--glass-stroke-subtle);
+		--material-blur: var(--material-blur-trigger);
+		--material-fill-hover: var(--scheme-trigger-hover-fill);
+		--material-stroke-base-hover: var(--scheme-trigger-hover-base);
+		--material-disabled-opacity: 0.4;
+	}
+
 	.material-button {
 		@apply material;
 		--material-disabled-opacity: 0.4;
@@ -237,6 +254,11 @@
 		--material-shadow-hover: var(--elevation-medium);
 	}
 
+	.material-icon-button[data-size='xs'] {
+		width: 24px;
+		height: 24px;
+	}
+
 	.material-icon-button[data-size='sm'] {
 		width: 36px;
 		height: 36px;
@@ -267,6 +289,38 @@
 
 	.material-option-list[data-variant='transparent'] {
 		--material-fill: var(--scheme-menu-transparent-fill);
+	}
+
+	.material-option-list[data-size='sm'] {
+		padding: 4px;
+		border-radius: var(--radius-dropdown-small);
+	}
+
+	.material-option-list[data-overflow='true']::before,
+	.material-option-list[data-overflow='true']::after {
+		z-index: 3;
+	}
+
+	.material-option-list-fade {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity var(--motion-duration-fast) var(--motion-ease-out);
+	}
+
+	.material-option-list-fade[data-fade='top'] {
+		background-image: linear-gradient(to bottom, var(--scheme-menu-fill) 0%, transparent 15%);
+	}
+
+	.material-option-list-fade[data-fade='bottom'] {
+		background-image: linear-gradient(to top, var(--scheme-menu-fill) 0%, transparent 15%);
+	}
+
+	.material-option-list[data-fade-top='true'] .material-option-list-fade[data-fade='top'],
+	.material-option-list[data-fade-bottom='true'] .material-option-list-fade[data-fade='bottom'] {
+		opacity: 1;
 	}
 
 	.material-option-row {
@@ -509,6 +563,14 @@
 
 	.material-slider-track[data-track='temperature'] {
 		background-image: var(--track-temperature);
+	}
+
+	.material-slider-track[data-variant='picker'][data-track='saturation'] {
+		background-image: linear-gradient(90deg, #ffffff, var(--slider-hue));
+	}
+
+	.material-slider-track[data-variant='picker'][data-track='brightness'] {
+		background-image: linear-gradient(90deg, #000000, var(--slider-hue));
 	}
 
 	.material-navigation {
