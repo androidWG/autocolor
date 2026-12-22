@@ -4,14 +4,13 @@
 	import ColorPicker from '#lib/components/kit/ColorPicker.svelte';
 	import type { PickerColorFormat } from '#lib/color';
 	import type { OverlayTone } from '#lib/overlay';
-	import type { PickerVariant } from '#lib/picker';
 
 	type Props = {
 		value?: string;
 		format?: PickerColorFormat;
-		variant?: PickerVariant;
 		tone?: OverlayTone;
 		theme?: 'light' | 'dark';
+		height?: string;
 		onchange?: (hex: string) => void;
 		onformatchange?: (format: PickerColorFormat) => void;
 		oncopy?: (text: string) => void;
@@ -20,9 +19,9 @@
 	let {
 		value: initialValue = '2274a5',
 		format: initialFormat = 'hex',
-		variant = 'hex',
 		tone = 'dark',
 		theme = 'light',
+		height = 'auto',
 		onchange = () => {},
 		onformatchange = () => {},
 		oncopy = () => {}
@@ -33,11 +32,14 @@
 </script>
 
 <Tooltip.Provider delayDuration={0}>
-	<div class="flex h-[380px] w-[320px] items-start justify-center p-6" data-theme={theme}>
+	<div
+		class="flex w-[320px] items-start justify-center p-6"
+		style="height: {height}"
+		data-theme={theme}
+	>
 		<ColorPicker
 			{value}
 			{format}
-			{variant}
 			{tone}
 			onchange={(hex: string) => {
 				value = hex;

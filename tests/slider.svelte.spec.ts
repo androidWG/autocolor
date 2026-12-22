@@ -126,14 +126,14 @@ describe('Slider', () => {
 			size: 'sm',
 			min: 0,
 			max: 100,
-			hueHex: '#FF0000',
+			stops: ['#000000', '#FF0000'],
 			onValueChange
 		});
 		const wrapper = screen.container.firstElementChild!;
 		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 176, height: 30 });
 		const track = wrapper.querySelector<HTMLElement>('[data-track="brightness"]')!;
 		expect(track.dataset.variant).toBe('picker');
-		expect(track.style.getPropertyValue('--slider-hue')).toBe('#FF0000');
+		expect(track.style.getPropertyValue('--slider-stops')).toBe('#000000, #FF0000');
 		expect(track.getBoundingClientRect()).toMatchObject({ width: 176, height: 10 });
 		const rail = track.parentElement!.getBoundingClientRect();
 		expect(rail.height).toBe(18);

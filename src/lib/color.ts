@@ -61,6 +61,7 @@ const toLab = converter('lab65');
 const toCielab = converter('lab');
 const toOklch = converter('oklch');
 const oklchIntoRgbGamut = toGamut('rgb', 'oklch');
+const labIntoRgbGamut = toGamut('rgb', 'lch');
 const isInRgbGamut = inGamut('rgb');
 const ciede2000 = differenceCiede2000();
 
@@ -219,6 +220,19 @@ export function hexToHsl(value: string): Hsl {
 	return { h: hsl.h ?? 0, s: hsl.s * 100, l: hsl.l * 100 };
 }
 
+/** Bare lowercase hex from HSL (hue degrees, saturation/lightness 0..100). */
+export function hslToHex({ h, s, l }: Hsl): string {
+	const rgb = toRgb({
+		mode: 'hsl',
+		h: wrapHue(h),
+		s: Number.isFinite(s) ? clamp(s, 0, 100) / 100 : 0,
+		l: Number.isFinite(l) ? clamp(l, 0, 100) / 100 : 0
+	});
+	const formatted = serializeHex(rgb);
+	if (!formatted) throw new Error('bad hsl');
+	return formatted.slice(1);
+}
+
 /* ---------------- lab / oklab / oklch ---------------- */
 
 export function hexToLab(value: string): Lab {
@@ -228,6 +242,14 @@ export function hexToLab(value: string): Lab {
 
 function labToRgb({ l, a, b }: { l: number; a: number; b: number }) {
 	return serializeHex(toRgb({ mode: 'lab65', l, a, b }))?.slice(1);
+}
+
+/** Bare lowercase hex from D65 Lab, gamut-mapped into sRGB. */
+export function labToHex([l, a, b]: Lab): string {
+	const mapped = labIntoRgbGamut({ mode: 'lab65', l, a, b });
+	const formatted = serializeHex(mapped);
+	if (!formatted) throw new Error('bad lab');
+	return formatted.slice(1);
 }
 
 /**

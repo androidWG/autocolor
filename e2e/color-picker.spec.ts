@@ -11,7 +11,6 @@ const DETERMINISTIC_STATE = {
 	activeView: 'default',
 	colorblindType: 'protanopia',
 	colorFormat: 'hex',
-	pickerVariant: 'sliders',
 	tweakActive: false,
 	tweakDraft: { hue: 0, saturation: 0, brightness: 0, temperature: 0 }
 };
@@ -35,13 +34,12 @@ async function readStored(page: Page) {
 				colours?: string[];
 				locked?: boolean[];
 				colorFormat?: string;
-				pickerVariant?: string;
 				tweakDraft?: Record<string, number>;
 			})
 		: {};
 }
 
-test('picker opens, edits hex, copies the selected format and persists format and layout', async ({
+test('picker opens, edits hex, copies the selected format and persists format-driven sliders', async ({
 	page,
 	context
 }) => {
@@ -56,10 +54,11 @@ test('picker opens, edits hex, copies the selected format and persists format an
 	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
 	const frame = card.locator('[data-picker-frame]');
 	await expect(frame).toBeVisible();
-	await expect(frame.locator('.material-picker-card')).toHaveAttribute('data-variant', 'sliders');
-	await expect(card.locator('.material-swatch-controls')).toHaveAttribute(
-		'data-controls-layout',
-		'picker'
+	await expect(card.locator('.material-swatch-controls')).toHaveCount(0);
+	await expect(frame.locator('.material-slider-track')).toHaveCount(0);
+	await expect(frame.getByRole('button', { name: 'Close colour picker' })).toHaveCSS(
+		'width',
+		'46px'
 	);
 
 	// Hex stays editable while HSB is the selected copy format.
@@ -84,26 +83,24 @@ test('picker opens, edits hex, copies the selected format and persists format an
 	await page.getByRole('button', { name: 'Copy RGB' }).click();
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('RGB(');
 
-	// Slider value edits update the palette; swap hides them and persists the layout.
-	const hue = page.getByRole('textbox', { name: 'Edit Hue' });
-	await expect(hue).toHaveValue('210');
-	await hue.fill('240');
+	// Format changes the sliders shown; RGB exposes Red/Green/Blue and persists.
+	await expect(page.getByRole('textbox', { name: 'Edit Red' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Edit Hue' })).toHaveCount(0);
+	const red = page.getByRole('textbox', { name: 'Edit Red' });
+	await expect(red).toHaveValue('170');
+	await red.fill('255');
 	await page.keyboard.press('Enter');
-	await expect(hue).toHaveValue('240');
-	await expect.poll(async () => (await readStored(page)).colours?.[0]).toBe('aaaacc');
+	await expect(red).toHaveValue('255');
+	await expect.poll(async () => (await readStored(page)).colours?.[0]).toBe('ffbbcc');
 	const changed = await readStored(page);
 	expect(changed.colorFormat).toBe('rgb');
-	expect(changed.pickerVariant).toBe('sliders');
-
-	await page.getByRole('button', { name: 'Switch picker layout' }).click();
-	await expect(page.getByRole('textbox', { name: 'Edit Hue' })).toHaveCount(0);
-	await expect.poll(async () => (await readStored(page)).pickerVariant).toBe('hex');
 
 	await page.reload();
 	await card.hover();
 	await card.locator('button[aria-label="Edit"]').click();
-	await expect(card.locator('.material-picker-card')).toHaveAttribute('data-variant', 'hex');
 	await expect(page.getByRole('button', { name: 'Colour format RGB' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Edit Red' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Edit Hue' })).toHaveCount(0);
 
 	// Escape closes; shortcuts work again outside the dialog.
 	await page.keyboard.press('Escape');
@@ -123,17 +120,19 @@ test('keyboard picker flow suppresses shortcuts and keeps the picker open on fie
 	const edit = card.locator('button[aria-label="Edit"]');
 	await edit.focus();
 	await page.keyboard.press('Enter');
-	await expect(edit).toHaveAttribute('aria-expanded', 'true');
+	const dialog = page.getByRole('dialog', { name: 'Colour picker' });
+	await expect(dialog).toBeVisible();
+	await expect(card.locator('.material-swatch-controls')).toHaveCount(0);
 	const hex = page.getByLabel('Hex value');
 	await hex.focus();
 	await page.keyboard.type('123');
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
+	await expect(dialog).toBeVisible();
 	await expect(hex).toHaveValue('1D2B2A');
 	await expect.poll(async () => (await readStored(page)).locked).toEqual([true, false, false]);
 	await page.getByRole('button', { name: 'Close colour picker' }).click();
-	await expect(edit).toHaveAttribute('aria-expanded', 'false');
-	await expect(edit).toBeFocused();
+	await expect(dialog).toHaveCount(0);
+	await expect(card.locator('button[aria-label="Edit"]')).toBeFocused();
 });
 
 test('Tweak sliders commit editable values, clamp and revert invalid input', async ({ page }) => {

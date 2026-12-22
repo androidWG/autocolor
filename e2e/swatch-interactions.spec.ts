@@ -79,14 +79,18 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	await expect(controls).toHaveAttribute('data-controls-state', 'open');
 	await expect.poll(async () => (await controls.boundingBox())?.height ?? 0).toBeCloseTo(212, 0);
 
-	// Picker opens from Edit with aria-expanded and closes with Escape.
-	const edit = first.locator('button[aria-label="Edit"]');
-	await edit.click();
-	await expect(edit).toHaveAttribute('aria-expanded', 'true');
+	// Picker opens from Edit; hover Controls hide while it is open and Escape closes it.
+	await first.locator('button[aria-label="Edit"]').click();
 	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
 	await expect(first.locator('[data-picker-frame]')).toBeVisible();
+	await expect(first.locator('.material-swatch-controls')).toHaveCount(0);
 	await page.keyboard.press('Escape');
-	await expect(edit).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toHaveCount(0);
+	await first.hover();
+	await expect(first.locator('button[aria-label="Edit"]')).toHaveAttribute(
+		'aria-expanded',
+		'false'
+	);
 
 	// Copy hex chip copies uppercase with #.
 	await first.locator('button[aria-label^="Copy #"]').click();
@@ -158,10 +162,10 @@ test('keyboard-only flow for reorder, lock, picker and shortcuts', async ({ page
 	await page.locator('body').click({ position: { x: 2, y: 2 } });
 	await page.mouse.move(2, 2);
 	await firstCard.hover();
-	const edit = firstCard.locator('button[aria-label="Edit"]');
-	await edit.focus();
+	await firstCard.locator('button[aria-label="Edit"]').focus();
 	await page.keyboard.press('Enter');
-	await expect(edit).toHaveAttribute('aria-expanded', 'true');
+	const dialog = page.getByRole('dialog', { name: 'Colour picker' });
+	await expect(dialog).toBeVisible();
 	const hexInput = page.getByLabel('Hex value');
 	await hexInput.focus();
 	await page.keyboard.type('123456');
@@ -169,10 +173,10 @@ test('keyboard-only flow for reorder, lock, picker and shortcuts', async ({ page
 	expect(lockedBefore.locked).toEqual([true, false, false]);
 	// Escape in the hex field reverts the draft first; the next Escape closes the picker.
 	await page.keyboard.press('Escape');
-	await expect(edit).toHaveAttribute('aria-expanded', 'true');
+	await expect(dialog).toBeVisible();
 	await expect(hexInput).toHaveValue('2F6F6A');
 	await page.keyboard.press('Escape');
-	await expect(edit).toHaveAttribute('aria-expanded', 'false');
+	await expect(dialog).toHaveCount(0);
 
 	// Global shortcuts still work outside inputs.
 	await page.locator('body').click({ position: { x: 2, y: 2 } });

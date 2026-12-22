@@ -1,7 +1,5 @@
 import { DEFAULT_PALETTE } from '../auto/defaults';
 import { COLOR_FORMATS, isHex, normaliseHex, type PickerColorFormat } from '../color';
-import { PICKER_VARIANTS, type PickerVariant } from '../picker';
-export type { PickerVariant };
 import { METHODS } from '../generator';
 import type { Method } from '../generator';
 import { clamp } from '../stats';
@@ -56,7 +54,6 @@ export interface PersistedState {
 	colorblindType: ColorblindType;
 	tweakActive: boolean;
 	colorFormat: PickerColorFormat;
-	pickerVariant: PickerVariant;
 	tweakDraft: TweakDraft;
 }
 
@@ -141,7 +138,6 @@ export function normaliseV2State(value: unknown): PersistedState | null {
 		colorblindType: isColorblindType(value.colorblindType) ? value.colorblindType : 'protanopia',
 		tweakActive: typeof value.tweakActive === 'boolean' ? value.tweakActive : false,
 		colorFormat: oneOf(COLOR_FORMATS, value.colorFormat) ? value.colorFormat : 'hex',
-		pickerVariant: oneOf(PICKER_VARIANTS, value.pickerVariant) ? value.pickerVariant : 'sliders',
 		tweakDraft: sanitizeTweakDraft(value.tweakDraft)
 	};
 }
@@ -174,7 +170,6 @@ export function migrateV1ToV2(legacy: LegacyStateV1): PersistedState {
 		colorblindType: 'protanopia',
 		tweakActive: false,
 		colorFormat: 'hex',
-		pickerVariant: 'sliders',
 		tweakDraft: { ...DEFAULT_TWEAK_DRAFT }
 	};
 }
@@ -206,7 +201,6 @@ export function createDefaultState(theme: ThemePreference = 'system'): Persisted
 		colorblindType: 'protanopia',
 		tweakActive: false,
 		colorFormat: 'hex',
-		pickerVariant: 'sliders',
 		tweakDraft: { ...DEFAULT_TWEAK_DRAFT }
 	};
 }

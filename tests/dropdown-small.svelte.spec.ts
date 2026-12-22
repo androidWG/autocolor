@@ -83,7 +83,8 @@ describe('DropdownSmall', () => {
 					});
 					const trigger = page.getByRole('button', { name: 'Format CMYK' });
 					const ink = tone === 'light' ? 'rgb(245, 245, 245)' : 'rgb(25, 25, 25)';
-					expect(getComputedStyle(trigger.element()).color).toBe(ink);
+					expect(getComputedStyle(trigger.element()).color).toBe('rgb(245, 245, 245)');
+					expect(trigger.element().hasAttribute('data-overlay-tone')).toBe(false);
 					await trigger.click();
 					const menu = page.getByRole('menu');
 					await expect.element(menu).toBeVisible();

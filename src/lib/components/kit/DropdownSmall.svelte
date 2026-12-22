@@ -3,7 +3,6 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { chooseDropdownSide, dropdownSmallListHeight, type DropdownSide } from '#lib/dropdown';
 	import type { OverlayTone } from '#lib/overlay';
-	import { getSurfaceContext } from '#lib/surface';
 	import { cn } from '#lib/ui';
 	import OptionList from './OptionList.svelte';
 	import OptionRow from './OptionRow.svelte';
@@ -34,7 +33,6 @@
 		class: className
 	}: Props = $props();
 
-	const surface = getSurfaceContext();
 	let open = $state(false);
 	let triggerEl = $state<HTMLButtonElement | null>(null);
 	let side = $state<DropdownSide>('bottom');
@@ -62,7 +60,6 @@
 			'material-dropdown-small-trigger flex min-w-[52px] shrink-0 items-center font-display text-[11px] leading-3 font-bold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
 			className
 		)}
-		data-overlay-tone={tone ?? surface.overlayTone}
 		aria-label={`${triggerLabel} ${selectedLabel}`.trim()}
 		{disabled}
 	>

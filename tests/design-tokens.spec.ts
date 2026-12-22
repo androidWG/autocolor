@@ -158,9 +158,9 @@ describe('material tokens and kit guardrails', () => {
 		expect(materials).not.toMatch(/\[--material-/);
 	});
 
-	it('uses overlay ink and the compact glass recipes for the picker controls', () => {
+	it('uses fixed light ink on the compact trigger and glass recipes for picker controls', () => {
 		const trigger = materials.match(/\.material-dropdown-small-trigger \{([^}]+)\}/)?.[1];
-		expect(trigger).toContain('--material-ink: var(--scheme-ink);');
+		expect(trigger).toContain('--material-ink: var(--ink-light);');
 		expect(trigger).toContain('--material-fill: var(--glass-bg-light);');
 		expect(trigger).toContain('--material-shine: var(--shine-light);');
 		expect(trigger).toContain('--material-stroke-width: 0.5px;');
@@ -189,37 +189,34 @@ describe('material tokens and kit guardrails', () => {
 		expect(materials).toMatch(/\.material-option-list-fade \{[^}]*pointer-events: none;/);
 	});
 
-	it('uses the live hue only for picker saturation and brightness tracks', () => {
-		for (const [track, start] of [
-			['saturation', '#ffffff'],
-			['brightness', '#000000']
-		]) {
-			const base = `.material-slider-track[data-track='${track}']`;
-			const picker = `.material-slider-track[data-variant='picker'][data-track='${track}']`;
-			expect(materials.split(base)[1]?.split('}')[0]).toContain(`var(--track-${track})`);
-			expect(materials.split(picker)[1]?.split('}')[0]).toContain(
-				`linear-gradient(90deg, ${start}, var(--slider-hue))`
-			);
-		}
+	it('uses channel-specific gradient stops for picker tracks', () => {
+		const picker = `.material-slider-track[data-variant='picker']`;
+		expect(materials.split(picker)[1]?.split('}')[0]).toContain(
+			'linear-gradient(90deg, var(--slider-stops))'
+		);
+		expect(materials).not.toContain('--slider-hue');
 	});
 
-	it('defines picker card paints and recipes inside the components layer', () => {
+	it('defines picker card paints, scrollbar and recipes inside the components layer', () => {
 		expect(css).toContain('--picker-card-fill: #000000;');
 		expect(css).toContain('--picker-card-overlay: #ffffff1a;');
 		expect(css).toContain('--radius-picker: 12px;');
+		expect(css).toContain('--picker-scrollbar-thumb: #ffffff59;');
 		const components = materials.slice(materials.indexOf('@layer components {'));
 		for (const recipe of [
 			'.material-picker-card',
 			'.material-picker-pad',
-			'.material-picker-handle'
+			'.material-picker-handle',
+			'.material-picker-sliders'
 		]) {
 			expect(components).toContain(recipe);
 		}
-		expect(components).toContain(".material-picker-card[data-variant='hex']");
-		expect(components).toContain('height: 174px;');
-		expect(components).toContain(".material-picker-card[data-variant='sliders']");
-		expect(components).toContain('height: 280px;');
-		expect(components).toContain(".material-swatch-controls[data-controls-layout='picker']");
+		expect(components).toContain('scrollbar-color: var(--picker-scrollbar-thumb) transparent;');
+		expect(components).not.toContain(".material-picker-card[data-variant='hex']");
+		expect(components).not.toContain(".material-picker-card[data-variant='sliders']");
+		expect(components).not.toContain('height: 174px;');
+		expect(components).not.toContain('height: 280px;');
+		expect(components).not.toContain('data-controls-layout');
 	});
 
 	it('keeps dialog close-free', () => {

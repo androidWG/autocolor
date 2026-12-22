@@ -12,7 +12,6 @@ import {
 
 const V2_STATE: PersistedState = {
 	colorFormat: 'rgb',
-	pickerVariant: 'hex',
 	version: 2,
 	colours: ['1d2b2a', '2f6f6a'],
 	locked: [true, false],
@@ -81,11 +80,11 @@ describe('state v2 validation', () => {
 	});
 });
 
-it('defaults absent or unsupported picker preferences in existing v2 data', () => {
+it('defaults absent or unsupported picker format in existing v2 data', () => {
 	for (const bad of [undefined, 'unknown', 12]) {
-		expect(
-			parseV2State(JSON.stringify({ ...V2_STATE, colorFormat: bad, pickerVariant: bad }))
-		).toMatchObject({ colorFormat: 'hex', pickerVariant: 'sliders' });
+		expect(parseV2State(JSON.stringify({ ...V2_STATE, colorFormat: bad }))).toMatchObject({
+			colorFormat: 'hex'
+		});
 	}
 });
 

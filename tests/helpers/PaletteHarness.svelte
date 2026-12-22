@@ -12,15 +12,13 @@
 		locked?: boolean[];
 		theme?: 'light' | 'dark';
 		colorFormat?: PickerColorFormat;
-		pickerVariant?: 'hex' | 'sliders';
 	};
 
 	let {
 		colours: initialColours = ['1d2b2a', '8fd0c0'],
 		locked: initialLocked = [false, false],
 		theme = 'light',
-		colorFormat: initialFormat = 'hex',
-		pickerVariant: initialVariant = 'sliders'
+		colorFormat: initialFormat = 'hex'
 	}: Props = $props();
 
 	let colours = $state<string[]>(untrack(() => [...initialColours]));
@@ -29,7 +27,6 @@
 	let error = $state(false);
 	let version = $state(0);
 	let colorFormat = $state<PickerColorFormat>(untrack(() => initialFormat));
-	let pickerVariant = $state<'hex' | 'sliders'>(untrack(() => initialVariant));
 
 	function apply(result: { colours: string[]; locked: boolean[]; changed: boolean }): boolean {
 		if (!result.changed) return false;
@@ -100,9 +97,7 @@
 						onHexChange={(value: string) => setHex(index, value)}
 						onContrast={() => {}}
 						{colorFormat}
-						{pickerVariant}
 						onFormatChange={(next: PickerColorFormat) => (colorFormat = next)}
-						onPickerVariantChange={(next: 'hex' | 'sliders') => (pickerVariant = next)}
 						onCopyText={(text: string) => {
 							status = m.status_copied({ hex: text });
 						}}

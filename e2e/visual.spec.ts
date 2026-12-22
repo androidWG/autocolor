@@ -116,10 +116,7 @@ for (const theme of ['light', 'dark'] as const) {
 			await card.hover({ position: { x: 20, y: 220 } });
 			await card.locator('button[aria-label="Edit"]').click();
 			await expect(card.locator('[data-picker-frame]')).toBeVisible();
-			await expect(card.locator('.material-swatch-controls')).toHaveAttribute(
-				'data-controls-layout',
-				'picker'
-			);
+			await expect(card.locator('.material-swatch-controls')).toHaveCount(0);
 			await page.waitForTimeout(700);
 			await expect(page).toHaveScreenshot(`swatch-picker-open-${tone}-${theme}.png`, {
 				fullPage: true

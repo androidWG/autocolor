@@ -9,7 +9,7 @@ const label = { hex: 'Hex', hsb: 'HSB', hsl: 'HSL', rgb: 'RGB', cmyk: 'CMYK', la
 
 describe('ColorPicker', () => {
 	it('renders fixed card dimensions, always-dark card ink and the hex layout without sliders', async () => {
-		const screen = await render(ColorPickerHarness, { value: '2274a5', variant: 'hex' });
+		const screen = await render(ColorPickerHarness, { value: '2274a5', format: 'hex' });
 		const card = screen.container.querySelector<HTMLElement>('.material-picker-card')!;
 		expect(card.getBoundingClientRect()).toMatchObject({ width: 200, height: 174 });
 		expect(card.dataset.overlayTone).toBe('light');
@@ -127,15 +127,15 @@ describe('ColorPicker', () => {
 		}
 	});
 
-	it('follows the supplied overlay tone for the dropdown in both app themes', async () => {
+	it('keeps the dropdown trigger light-ink while the list follows the supplied overlay tone', async () => {
 		for (const theme of ['light', 'dark'] as const) {
 			for (const tone of ['dark', 'light'] as const) {
 				const screen = await render(ColorPickerHarness, { theme, tone });
 				const trigger = screen.container.querySelector<HTMLElement>(
 					'.material-dropdown-small-trigger'
 				)!;
-				const expected = tone === 'dark' ? 'rgb(25, 25, 25)' : 'rgb(245, 245, 245)';
-				expect(getComputedStyle(trigger).color).toBe(expected);
+				expect(getComputedStyle(trigger).color).toBe('rgb(245, 245, 245)');
+				expect(trigger.dataset.overlayTone).toBeUndefined();
 				await screen.getByRole('button', { name: /Colour format/ }).click();
 				const menu = page.getByRole('menu').element();
 				expect(menu.dataset.overlayTone).toBe(tone);
@@ -146,11 +146,11 @@ describe('ColorPicker', () => {
 		}
 	});
 
-	it('renders the 280px sliders layout and keeps hue while editing saturation and brightness', async () => {
+	it('derives sliders from the selected format with accurate channel gradients', async () => {
 		const onchange = vi.fn();
 		const screen = await render(ColorPickerHarness, {
 			value: '2274a5',
-			variant: 'sliders',
+			format: 'hsb',
 			onchange
 		});
 		const card = screen.container.querySelector<HTMLElement>('.material-picker-card')!;
@@ -163,17 +163,60 @@ describe('ColorPicker', () => {
 		expect(brightness).toHaveValue('65');
 		await hue.click();
 		await userEvent.keyboard('120{Enter}');
-		expect(onchange).toHaveBeenLastCalledWith('22a522');
+		expect(onchange).toHaveBeenLastCalledWith('23a623');
 		await saturation.click();
 		await userEvent.keyboard('0{Enter}');
-		expect(onchange).toHaveBeenLastCalledWith('a5a5a5');
+		expect(onchange).toHaveBeenLastCalledWith('a6a6a6');
 		await brightness.click();
 		await userEvent.keyboard('100{Enter}');
 		expect(onchange).toHaveBeenLastCalledWith('ffffff');
 		const tracks = card.querySelectorAll<HTMLElement>('.material-slider-track');
 		expect(tracks).toHaveLength(3);
-		expect(tracks[0].dataset.variant).toBeUndefined();
-		expect(tracks[1].dataset.variant).toBe('picker');
-		expect(tracks[1].style.getPropertyValue('--slider-hue')).toBe('#00ff00');
+		for (const track of tracks) {
+			expect(track.dataset.variant).toBe('picker');
+			expect(track.style.getPropertyValue('--slider-stops')).toContain('#');
+		}
+		expect(tracks[0].style.getPropertyValue('--slider-stops').split(',').length).toBe(13);
+		expect(tracks[1].style.getPropertyValue('--slider-stops').trim()).toBe('#ffffff, #ff0000');
+		expect(tracks[2].style.getPropertyValue('--slider-stops').trim()).toBe('#000000, #ffffff');
+	});
+
+	it('shows format-specific channels for HSL, RGB, CMYK and LAB', async () => {
+		const expectations = [
+			['hsl', ['Edit Hue', 'Edit Saturation', 'Edit Lightness']],
+			['rgb', ['Edit Red', 'Edit Green', 'Edit Blue']],
+			['cmyk', ['Edit Cyan', 'Edit Magenta', 'Edit Yellow', 'Edit Black']],
+			['lab', ['Edit L', 'Edit a', 'Edit b']]
+		] as const;
+		for (const [format, names] of expectations) {
+			const screen = await render(ColorPickerHarness, { value: '2274a5', format });
+			const card = screen.container.querySelector<HTMLElement>('.material-picker-card')!;
+			expect(card.querySelectorAll('.material-slider-track')).toHaveLength(names.length);
+			for (const name of names) {
+				await expect.element(screen.getByRole('textbox', { name })).toBeVisible();
+			}
+			if (format === 'cmyk') {
+				expect(card.getBoundingClientRect().height).toBe(314);
+			} else {
+				expect(card.getBoundingClientRect().height).toBe(280);
+			}
+			await screen.unmount();
+		}
+	});
+
+	it('scrolls only the sliders section when height-constrained', async () => {
+		const screen = await render(ColorPickerHarness, {
+			value: '2274a5',
+			format: 'cmyk',
+			height: '220px'
+		});
+		const card = screen.container.querySelector<HTMLElement>('.material-picker-card')!;
+		const pad = card.querySelector<HTMLElement>('.material-picker-pad')!;
+		const sliders = card.querySelector<HTMLElement>('.material-picker-sliders')!;
+		expect(pad.getBoundingClientRect().height).toBe(130);
+		expect(sliders.scrollHeight).toBeGreaterThan(sliders.clientHeight);
+		expect(getComputedStyle(sliders).overflowY).toBe('auto');
+		expect(getComputedStyle(sliders).scrollbarColor).toContain('rgba(255, 255, 255, 0.35)');
+		expect(card.getBoundingClientRect().height).toBeLessThanOrEqual(220);
 	});
 });

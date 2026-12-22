@@ -12,7 +12,7 @@
 		track?: SliderTrack;
 		size?: 'md' | 'sm';
 		editable?: boolean;
-		hueHex?: string;
+		stops?: string[];
 		fluid?: boolean;
 		min?: number;
 		max?: number;
@@ -29,7 +29,7 @@
 		track = 'hue',
 		size = 'md',
 		editable = true,
-		hueHex,
+		stops,
 		fluid = false,
 		min,
 		max,
@@ -163,8 +163,8 @@
 	>
 		<div
 			data-track={track}
-			data-variant={hueHex ? 'picker' : undefined}
-			style:--slider-hue={hueHex}
+			data-variant={stops ? 'picker' : undefined}
+			style:--slider-stops={stops?.join(', ')}
 			class="material-slider-track pointer-events-none absolute inset-x-0 top-[5px] h-2.5 rounded-[16px] shadow-track group-data-[size=sm]/slider:top-1"
 			aria-hidden="true"
 		></div>

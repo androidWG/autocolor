@@ -303,61 +303,55 @@ describe('SwatchCard', () => {
 		}
 	});
 
-	it('opens the in-swatch picker frame at y52 with the four-button picker Controls layout', async () => {
+	it('opens the picker as an in-flow flex frame above Information with a 46px close button and hides hover Controls', async () => {
 		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
 		await page.elementLocator(card).hover();
 		const edit = screen.getByRole('button', { name: 'Edit' });
 		expect(edit.element().getAttribute('aria-expanded')).toBe('false');
+		const frameId = edit.element().getAttribute('aria-controls');
 		await edit.click();
-		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('true');
 		const dialog = page.getByRole('dialog', { name: 'Colour picker' });
 		await expect.element(dialog).toBeVisible();
 		const frame = card.querySelector<HTMLElement>('[data-picker-frame]')!;
-		expect(edit.element().getAttribute('aria-controls')).toBe(frame.id);
-		const cardBox = card.getBoundingClientRect();
+		expect(frameId).toBe(frame.id);
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		expect(getComputedStyle(frame).position).toBe('static');
 		const frameBox = frame.getBoundingClientRect();
-		expect(frameBox.width).toBe(250);
-		expect(frameBox.height).toBe(292);
-		expect(Math.round(frameBox.top - cardBox.top)).toBe(52);
-		expect(
-			Math.round(frameBox.left + frameBox.width / 2 - (cardBox.left + cardBox.width / 2))
-		).toBe(0);
-		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
-		expect(controls.dataset.controlsLayout).toBe('picker');
-		expect(controls.dataset.controlsState).toBe('open');
-		expect(Math.round(controls.getBoundingClientRect().height)).toBe(212);
-		for (const name of ['Close colour picker', 'Shades', 'Switch picker layout', 'Edit']) {
-			expect(screen.getByRole('button', { name }).element()).toBeInstanceOf(HTMLButtonElement);
-		}
-		expect(screen.container.querySelector('[aria-label="Lock"]')).toBeNull();
 		const picker = frame.querySelector<HTMLElement>('.material-picker-card')!;
-		expect(picker.dataset.variant).toBe('sliders');
-		expect(picker.getBoundingClientRect()).toMatchObject({ width: 200, height: 280 });
 		const close = screen.getByRole('button', { name: 'Close colour picker' });
+		const closeBox = close.element().getBoundingClientRect();
+		const chip = card.querySelector<HTMLElement>('button[aria-label="Copy #2274a5"]')!;
+		const chipBox = chip.getBoundingClientRect();
+		expect(picker.getBoundingClientRect()).toMatchObject({ width: 200, height: 174 });
+		expect(Math.round(closeBox.width)).toBe(46);
+		expect(Math.round(closeBox.height)).toBe(46);
+		expect(Math.round(closeBox.top - picker.getBoundingClientRect().bottom)).toBe(10);
+		expect(Math.round(closeBox.left + closeBox.width / 2)).toBe(
+			Math.round(frameBox.left + frameBox.width / 2)
+		);
+		expect(Math.round(chipBox.top - closeBox.bottom)).toBe(64);
+		expect(Math.round(card.getBoundingClientRect().bottom - chipBox.bottom)).toBeGreaterThan(40);
 		await close.click();
-		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('false');
-		expect(card.querySelector('[data-picker-frame]')).toBeNull();
-		expect(document.activeElement).toBe(edit.element());
-		await edit.click();
-		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('true');
+		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
+		expect(card.querySelector('.material-swatch-controls')).not.toBeNull();
+		await page.elementLocator(card).hover();
+		const reopened = screen.getByRole('button', { name: 'Edit' });
+		expect(reopened.element().getAttribute('aria-expanded')).toBe('false');
+		expect(document.activeElement).toBe(reopened.element());
+		await reopened.click();
+		await expect.element(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
 		await userEvent.keyboard('{Escape}');
-		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('false');
-		await edit.click();
-		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('true');
-		await edit.click();
-		await expect.poll(() => edit.element().getAttribute('aria-expanded')).toBe('false');
+		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
 	});
 
-	it('edits hex, pad and slider values and toggles format and variant through callbacks', async () => {
+	it('edits hex, pad and slider values and switches format-driven sliders through callbacks', async () => {
 		const onHexChange = vi.fn();
 		const onFormatChange = vi.fn();
-		const onPickerVariantChange = vi.fn();
 		const screen = await render(SwatchCardHarness, {
 			hex: '2274a5',
 			onHexChange,
-			onFormatChange,
-			onPickerVariantChange
+			onFormatChange
 		});
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
 		await page.elementLocator(card).hover();
@@ -369,23 +363,17 @@ describe('SwatchCard', () => {
 		expect(onHexChange).toHaveBeenLastCalledWith('aabbcc');
 		await userEvent.keyboard('{Escape}');
 		await expect.element(page.getByRole('dialog')).toBeVisible();
+		const picker = card.querySelector<HTMLElement>('.material-picker-card')!;
+		expect(picker.querySelectorAll('.material-slider-track')).toHaveLength(0);
 		await screen.getByRole('button', { name: 'Colour format Hex' }).click();
 		await page.getByRole('menuitemradio', { name: 'HSB' }).click();
 		expect(onFormatChange).toHaveBeenCalledWith('hsb');
-		const picker = card.querySelector<HTMLElement>('.material-picker-card')!;
-		const slider = screen.getByRole('textbox', { name: 'Edit Hue' });
-		await expect.element(slider).toBeVisible();
-		const swap = screen.getByRole('button', { name: 'Switch picker layout' });
-		expect(swap.element().getAttribute('aria-pressed')).toBe('true');
-		await swap.click();
-		expect(onPickerVariantChange).toHaveBeenCalledWith('hex');
-		await expect.poll(() => swap.element().getAttribute('aria-pressed')).toBe('false');
-		expect(picker.dataset.variant).toBe('hex');
-		await expect.poll(() => picker.querySelector('[data-track="hue"]')).toBeNull();
-		await swap.click();
-		expect(onPickerVariantChange).toHaveBeenLastCalledWith('sliders');
-		expect(picker.dataset.variant).toBe('sliders');
 		await expect.element(screen.getByRole('textbox', { name: 'Edit Hue' })).toBeVisible();
+		await screen.getByRole('button', { name: 'Colour format HSB' }).click();
+		await page.getByRole('menuitemradio', { name: 'RGB' }).click();
+		expect(onFormatChange).toHaveBeenLastCalledWith('rgb');
+		await expect.element(screen.getByRole('textbox', { name: 'Edit Red' })).toBeVisible();
+		await expect.element(screen.getByRole('textbox', { name: 'Edit Hue' })).not.toBeInTheDocument();
 	});
 
 	it('closes the picker on outside pointerdown and drag start, and opens it on locked swatches', async () => {

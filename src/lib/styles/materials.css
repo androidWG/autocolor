@@ -173,14 +173,14 @@
 		padding: 2px 4px 2px 8px;
 		gap: 4px;
 		border-radius: var(--radius-control);
-		--material-ink: var(--scheme-ink);
+		--material-ink: var(--ink-light);
 		--material-fill: var(--glass-bg-light);
 		--material-shine: var(--shine-light);
 		--material-stroke-width: 0.5px;
 		--material-stroke-base: var(--glass-stroke-subtle);
 		--material-blur: var(--material-blur-trigger);
-		--material-fill-hover: var(--scheme-trigger-hover-fill);
-		--material-stroke-base-hover: var(--scheme-trigger-hover-base);
+		--material-fill-hover: var(--glass-bg-dark);
+		--material-stroke-base-hover: var(--glass-stroke-light);
 		--material-disabled-opacity: 0.4;
 	}
 
@@ -565,18 +565,13 @@
 		background-image: var(--track-temperature);
 	}
 
-	.material-slider-track[data-variant='picker'][data-track='saturation'] {
-		background-image: linear-gradient(90deg, #ffffff, var(--slider-hue));
-	}
-
-	.material-slider-track[data-variant='picker'][data-track='brightness'] {
-		background-image: linear-gradient(90deg, #000000, var(--slider-hue));
+	.material-slider-track[data-variant='picker'] {
+		background-image: linear-gradient(90deg, var(--slider-stops));
 	}
 
 	.material-picker-card {
 		@apply material;
 		width: 200px;
-		padding: 0 0 12px;
 		overflow: hidden;
 		border-radius: var(--radius-picker);
 		background-image: linear-gradient(var(--picker-card-overlay), var(--picker-card-overlay));
@@ -589,12 +584,22 @@
 		--material-blur: 0px;
 	}
 
-	.material-picker-card[data-variant='hex'] {
-		height: 174px;
+	.material-picker-sliders {
+		scrollbar-width: thin;
+		scrollbar-color: var(--picker-scrollbar-thumb) transparent;
 	}
 
-	.material-picker-card[data-variant='sliders'] {
-		height: 280px;
+	.material-picker-sliders::-webkit-scrollbar {
+		width: 4px;
+	}
+
+	.material-picker-sliders::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	.material-picker-sliders::-webkit-scrollbar-thumb {
+		border-radius: 9999px;
+		background-color: var(--picker-scrollbar-thumb);
 	}
 
 	.material-picker-pad {
@@ -607,14 +612,6 @@
 		box-shadow:
 			0 0 0 1px var(--glass-dark-bg-dark),
 			var(--elevation-light);
-	}
-
-	.material-swatch-controls[data-controls-layout='picker'] {
-		top: calc(50% - 27px);
-	}
-
-	.material-swatch-controls[data-controls-layout='picker'] .material-swatch-controls-group {
-		height: 94px;
 	}
 
 	.material-navigation {

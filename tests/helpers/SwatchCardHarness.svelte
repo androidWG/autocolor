@@ -3,13 +3,13 @@
 	import { Tooltip } from 'bits-ui';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
 	import type { PickerColorFormat } from '#lib/color';
-	import type { PickerVariant } from '#lib/state/schema';
 
 	type Props = {
 		hex?: string;
 		locked?: boolean;
 		theme?: 'light' | 'dark';
 		pair?: boolean;
+		height?: string;
 		onCopyHex?: (hex: string) => void;
 		onToggleLock?: (locked: boolean) => void;
 		onRemove?: () => void;
@@ -18,9 +18,7 @@
 		onHexChange?: (hex: string) => void;
 		onContrast?: () => void;
 		colorFormat?: PickerColorFormat;
-		pickerVariant?: PickerVariant;
 		onFormatChange?: (format: PickerColorFormat) => void;
-		onPickerVariantChange?: (variant: PickerVariant) => void;
 		onCopyText?: (text: string) => void;
 	};
 
@@ -29,6 +27,7 @@
 		locked = false,
 		theme = 'light',
 		pair = false,
+		height = '600px',
 		onCopyHex = () => {},
 		onToggleLock = () => {},
 		onRemove = () => {},
@@ -37,22 +36,18 @@
 		onHexChange = () => {},
 		onContrast = () => {},
 		colorFormat: initialFormat = 'hex',
-		pickerVariant: initialVariant = 'sliders',
 		onFormatChange = () => {},
-		onPickerVariantChange = () => {},
 		onCopyText = () => {}
 	}: Props = $props();
 
 	let format = $state<PickerColorFormat>(untrack(() => initialFormat));
-	let variant = $state<PickerVariant>(untrack(() => initialVariant));
-
 	let toggled = $state<boolean | null>(null);
 	let currentHex = $state(untrack(() => hex));
 	let isLocked = $derived(toggled ?? locked);
 </script>
 
 <Tooltip.Provider delayDuration={0}>
-	<div class="flex h-[600px] gap-2 bg-app-bg p-4" data-theme={theme}>
+	<div class="flex gap-2 bg-app-bg p-4" style="height: {height}" data-theme={theme}>
 		<SwatchCard
 			hex={currentHex}
 			index={0}
@@ -72,14 +67,9 @@
 			}}
 			{onContrast}
 			colorFormat={format}
-			pickerVariant={variant}
 			onFormatChange={(next: PickerColorFormat) => {
 				format = next;
 				onFormatChange(next);
-			}}
-			onPickerVariantChange={(next: PickerVariant) => {
-				variant = next;
-				onPickerVariantChange(next);
 			}}
 			{onCopyText}
 		/>
