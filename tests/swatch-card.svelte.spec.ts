@@ -345,6 +345,66 @@ describe('SwatchCard', () => {
 		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
 	});
 
+	it('decouples the locked picker notch from pointer focus while retaining keyboard access', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', locked: true });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		const path = () => card.querySelector('svg path')!.getAttribute('d') ?? '';
+		const actions = card.querySelector<HTMLElement>('[aria-label="Drag"]')!.parentElement!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Edit' }).click();
+		const input = screen.getByLabelText('Hex value');
+		await input.click();
+		expect(document.activeElement).toBe(input.element());
+		await page.elementLocator(card.parentElement!).hover({ position: { x: 2, y: 2 } });
+		await expect.poll(() => path()).not.toContain('V 25');
+		await expect.poll(() => getComputedStyle(actions).opacity).toBe('0');
+		expect(document.activeElement).toBe(input.element());
+		await expect.element(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.poll(() => path()).toContain('V 25');
+		await expect.poll(() => getComputedStyle(actions).opacity).toBe('1');
+		await page.elementLocator(card).hover();
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		await screen.getByRole('button', { name: 'Close colour picker' }).click();
+		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
+		await expect
+			.poll(() =>
+				card.querySelector('.material-swatch-controls')?.getAttribute('data-controls-state')
+			)
+			.toBe('open');
+		await screen.getByRole('button', { name: 'Edit' }).click();
+		await expect.element(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
+	});
+
+	it('suppresses notch and top actions in Shades during hover, keyboard focus and drag', async () => {
+		const onContrast = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onContrast });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		const path = () => card.querySelector('svg path')!.getAttribute('d') ?? '';
+		const grip = card.querySelector<HTMLElement>('[aria-label="Drag"]')!;
+		const actions = grip.parentElement!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		await expect.poll(() => path()).not.toContain('V 25');
+		expect(actions.inert).toBe(true);
+		await expect.poll(() => getComputedStyle(actions).opacity).toBe('0');
+		grip.focus();
+		expect(document.activeElement).not.toBe(grip);
+		await userEvent.keyboard('{Tab}');
+		expect(actions.contains(document.activeElement)).toBe(false);
+		expect(onContrast).not.toHaveBeenCalled();
+		grip.dispatchEvent(
+			new DragEvent('dragstart', { bubbles: true, dataTransfer: new DataTransfer() })
+		);
+		await expect.poll(() => grip.dataset.dragging).toBe('true');
+		expect(path()).not.toContain('V 25');
+		expect(actions.inert).toBe(true);
+		grip.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		await expect.poll(() => path()).toContain('V 25');
+		expect(actions.inert).toBe(false);
+	});
+
 	it('edits hex, pad and slider values and switches format-driven sliders through callbacks', async () => {
 		const onHexChange = vi.fn();
 		const onFormatChange = vi.fn();

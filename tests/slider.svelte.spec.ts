@@ -117,34 +117,132 @@ describe('Slider', () => {
 		}
 	});
 
-	it('sizes the picker track and rejects negative unsigned values', async () => {
+	it('applies live picker integers, retaining incomplete and out-of-range drafts until commit', async () => {
+		const onValueChange = vi.fn();
+		const screen = await render(Slider, {
+			label: 'Channel',
+			value: 12,
+			min: -100,
+			max: 100,
+			inputPolicy: 'live',
+			onValueChange
+		});
+		const field = page.getByRole('textbox', { name: 'Edit Channel' });
+		const input = field.element() as HTMLInputElement;
+		await field.fill('45');
+		expect(onValueChange).toHaveBeenLastCalledWith(45);
+		await screen.rerender({ value: 45 });
+		input.setSelectionRange(1, 1);
+		await screen.rerender({ value: 45 });
+		expect(input.selectionStart).toBe(1);
+		await field.fill('-');
+		await expect.element(field).toHaveValue('-');
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		await field.fill('150');
+		await expect.element(field).toHaveValue('150');
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		await userEvent.keyboard('{Enter}');
+		expect(onValueChange).toHaveBeenLastCalledWith(100);
+		await screen.rerender({ value: 100 });
+		input.blur();
+		expect(onValueChange).toHaveBeenCalledTimes(2);
+		await screen.rerender({ value: 33 });
+		await expect.element(field).toHaveValue('+33');
+	});
+
+	it('discards only the pending live text on Escape and resets stale drafts for external changes', async () => {
+		const onValueChange = vi.fn();
+		const screen = await render(Slider, {
+			label: 'Channel',
+			value: 12,
+			min: -100,
+			max: 100,
+			inputPolicy: 'live',
+			draftResetKey: 0,
+			onValueChange
+		});
+		const field = page.getByRole('textbox', { name: 'Edit Channel' });
+		await field.fill('45');
+		await screen.rerender({ value: 45 });
+		await field.fill('-');
+		await userEvent.keyboard('{Escape}');
+		await expect.element(field).toHaveValue('+45');
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith(45);
+		await field.fill('-');
+		await screen.rerender({ value: -30, draftResetKey: 1 });
+		await expect.element(field).toHaveValue('-30');
+		(field.element() as HTMLInputElement).blur();
+		await expect.element(field).toHaveValue('-30');
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps live input safeguards and clamps an out-of-range draft on blur', async () => {
+		const onValueChange = vi.fn();
+		const screen = await render(Slider, {
+			label: 'Channel',
+			value: 12,
+			min: 0,
+			max: 100,
+			inputPolicy: 'live',
+			onValueChange
+		});
+		const field = page.getByRole('textbox', { name: 'Edit Channel' });
+		await field.click();
+		await userEvent.keyboard('3.7');
+		await expect.element(field).toHaveValue('');
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith(3);
+		await screen.rerender({ value: 3 });
+		(field.element() as HTMLInputElement).blur();
+		await expect.element(field).toHaveValue('3');
+		await field.fill('150');
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		(field.element() as HTMLInputElement).blur();
+		expect(onValueChange).toHaveBeenLastCalledWith(100);
+		expect(onValueChange).toHaveBeenCalledTimes(2);
+	});
+
+	it('sizes the picker track with its dedicated geometry and typography', async () => {
 		const onValueChange = vi.fn();
 		const screen = await render(Slider, {
 			label: 'Brightness',
 			value: 65,
 			track: 'brightness',
-			size: 'sm',
+			size: 'picker',
 			min: 0,
 			max: 100,
 			stops: ['#000000', '#FF0000'],
 			onValueChange
 		});
-		const wrapper = screen.container.firstElementChild!;
-		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 176, height: 30 });
+		const wrapper = screen.container.firstElementChild as HTMLElement;
+		expect(wrapper.dataset.size).toBe('picker');
+		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 176, height: 34 });
+		const labelRow = wrapper.firstElementChild!;
+		expect(labelRow.getBoundingClientRect().height).toBe(16);
+		const label = labelRow.querySelector('span')!;
+		const labelStyle = getComputedStyle(label);
+		expect(labelStyle.fontFamily.toLowerCase()).toContain('space grotesk');
+		expect(labelStyle.fontSize).toBe('11px');
+		expect(labelStyle.lineHeight).toBe('12px');
 		const track = wrapper.querySelector<HTMLElement>('[data-track="brightness"]')!;
 		expect(track.dataset.variant).toBe('picker');
 		expect(track.style.getPropertyValue('--slider-stops')).toBe('#000000, #FF0000');
 		expect(track.getBoundingClientRect()).toMatchObject({ width: 176, height: 10 });
-		const rail = track.parentElement!.getBoundingClientRect();
-		expect(rail.height).toBe(18);
-		expect(track.getBoundingClientRect().top - rail.top).toBe(4);
+		const rail = track.parentElement!;
+		expect(rail.getBoundingClientRect().height).toBe(18);
+		expect(track.getBoundingClientRect().top - rail.getBoundingClientRect().top).toBe(4);
 		const thumb = page
 			.getByRole('slider', { name: 'Brightness' })
 			.element()
 			.getBoundingClientRect();
 		expect(thumb).toMatchObject({ width: 16, height: 16 });
-		expect(thumb.top - rail.top).toBe(1);
+		expect(thumb.top - rail.getBoundingClientRect().top).toBe(1);
+		const dot = rail.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
+		expect(getComputedStyle(dot).display).toBe('none');
 		const field = page.getByRole('textbox', { name: 'Edit Brightness' });
+		const valueStyle = getComputedStyle(field.element());
+		expect(valueStyle.fontFamily.toLowerCase()).toContain('space mono');
+		expect(valueStyle.fontSize).toBe('12px');
+		expect(valueStyle.lineHeight).toBe('16px');
 		await expect.element(field).toHaveValue('65');
 		await field.fill('-25');
 		expect((field.element() as HTMLInputElement).value).toBe('');
@@ -154,6 +252,33 @@ describe('Slider', () => {
 		expect(onValueChange).not.toHaveBeenCalled();
 		await userEvent.keyboard('150{Enter}');
 		expect(onValueChange).toHaveBeenCalledWith(100);
+	});
+
+	it('keeps the Tweak md slider geometry and typography unchanged', async () => {
+		const screen = await render(Slider, { label: 'Hue', value: 45, track: 'hue' });
+		const wrapper = screen.container.firstElementChild as HTMLElement;
+		expect(wrapper.dataset.size).toBe('md');
+		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 130, height: 38 });
+		const labelRow = wrapper.firstElementChild!;
+		expect(labelRow.getBoundingClientRect().height).toBe(18);
+		const label = labelRow.querySelector('span')!;
+		const labelStyle = getComputedStyle(label);
+		expect(labelStyle.fontFamily.toLowerCase()).toContain('dm sans');
+		expect(labelStyle.fontSize).toBe('13px');
+		expect(labelStyle.lineHeight).toBe('18px');
+		const track = wrapper.querySelector<HTMLElement>('[data-track="hue"]')!;
+		expect(track.getBoundingClientRect()).toMatchObject({ width: 130, height: 10 });
+		const rail = track.parentElement!;
+		expect(rail.getBoundingClientRect()).toMatchObject({ width: 130, height: 20 });
+		expect(track.getBoundingClientRect().top - rail.getBoundingClientRect().top).toBe(5);
+		const dot = rail.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
+		expect(getComputedStyle(dot).display).not.toBe('none');
+		expect(dot.getBoundingClientRect()).toMatchObject({ width: 3, height: 3 });
+		const field = page.getByRole('textbox', { name: 'Edit Hue' });
+		const valueStyle = getComputedStyle(field.element());
+		expect(valueStyle.fontFamily.toLowerCase()).toContain('space mono');
+		expect(valueStyle.fontSize).toBe('12px');
+		expect(valueStyle.lineHeight).toBe('16px');
 	});
 
 	it('preserves read-only labels when overridden', async () => {

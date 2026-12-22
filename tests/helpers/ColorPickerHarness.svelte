@@ -29,6 +29,14 @@
 
 	let value = $state(untrack(() => initialValue));
 	let format = $state(untrack(() => initialFormat));
+
+	$effect(() => {
+		const update = (event: Event) => {
+			value = String((event as CustomEvent<string>).detail);
+		};
+		window.addEventListener('autocolor:test-external', update);
+		return () => window.removeEventListener('autocolor:test-external', update);
+	});
 </script>
 
 <Tooltip.Provider delayDuration={0}>

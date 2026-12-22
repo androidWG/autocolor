@@ -14,12 +14,35 @@ const props = {
 };
 
 describe('DropdownSmall', () => {
+	it('renders the 57×23 trigger with DM Sans 13/18 label and 14px chevron', async () => {
+		await render(DropdownSmall, { ...props, value: 'hex' });
+		const trigger = page.getByRole('button', { name: 'Format HEX' });
+		const button = trigger.element();
+		expect(button.getBoundingClientRect()).toMatchObject({ width: 57, height: 23 });
+		expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+		const style = getComputedStyle(button);
+		expect(style.fontFamily.toLowerCase()).toContain('dm sans');
+		expect(style.fontSize).toBe('13px');
+		expect(style.lineHeight).toBe('18px');
+		expect(style.fontWeight).toBe('400');
+		expect(style.color).toBe('rgb(245, 245, 245)');
+		expect(style.borderRadius).toBe('24px');
+		expect(style.padding).toBe('2px 4px 2px 8px');
+		expect(style.rowGap).toBe('4px');
+		expect(style.backdropFilter).toBe('none');
+		expect(getComputedStyle(button, '::before').mixBlendMode).toBe('overlay');
+		const chevron = button.querySelector('svg')!;
+		expect(chevron.getBoundingClientRect()).toMatchObject({ width: 14, height: 14 });
+		expect(getComputedStyle(chevron).color).toBe('rgb(245, 245, 245)');
+	});
+
 	it('fits the selected CMYK label and check, keeps the menu motion and selects the last format', async () => {
 		const onValueChange = vi.fn();
 		await render(DropdownSmall, { ...props, onValueChange });
 		const trigger = page.getByRole('button', { name: 'Format CMYK' });
 		const button = trigger.element();
-		expect(button.clientHeight).toBe(19);
+		expect(button.clientHeight).toBe(23);
+		expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(57);
 		expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
 		const chevron = button.querySelector('svg')!;
 		await trigger.click();
@@ -39,6 +62,10 @@ describe('DropdownSmall', () => {
 		expect(getComputedStyle(selected.querySelector('svg')!).width).toBe('14px');
 		await Promise.all(selected.getAnimations().map((animation) => animation.finished));
 		const label = selected.querySelector('span')!;
+		const labelStyle = getComputedStyle(label);
+		expect(labelStyle.fontFamily.toLowerCase()).toContain('space grotesk');
+		expect(labelStyle.fontSize).toBe('11px');
+		expect(labelStyle.lineHeight).toBe('12px');
 		expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(
 			menu.element().getBoundingClientRect().right - 4
 		);

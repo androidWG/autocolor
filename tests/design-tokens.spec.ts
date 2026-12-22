@@ -160,10 +160,16 @@ describe('material tokens and kit guardrails', () => {
 
 	it('uses fixed light ink on the compact trigger and glass recipes for picker controls', () => {
 		const trigger = materials.match(/\.material-dropdown-small-trigger \{([^}]+)\}/)?.[1];
+		expect(trigger).toContain('height: 23px;');
+		expect(trigger).toContain('padding: 2px 4px 2px 8px;');
+		expect(trigger).toContain('gap: 4px;');
+		expect(trigger).toContain('border-radius: var(--radius-control);');
 		expect(trigger).toContain('--material-ink: var(--ink-light);');
 		expect(trigger).toContain('--material-fill: var(--glass-bg-light);');
 		expect(trigger).toContain('--material-shine: var(--shine-light);');
 		expect(trigger).toContain('--material-stroke-width: 0.5px;');
+		expect(trigger).toContain('--material-blur: 0px;');
+		expect(trigger).toContain('--material-backdrop: none;');
 		expect(trigger).toContain('--material-disabled-opacity: 0.4;');
 		expect(css).toContain('--radius-dropdown-small: 16px;');
 		expect(materials).toMatch(
@@ -197,9 +203,25 @@ describe('material tokens and kit guardrails', () => {
 		expect(materials).not.toContain('--slider-hue');
 	});
 
-	it('defines picker card paints, scrollbar and recipes inside the components layer', () => {
+	it('uses the dedicated picker slider geometry and typography without the old sm variant', () => {
+		const slider = kitComponents.find((entry) => entry.name === 'Slider.svelte')?.source ?? '';
+		expect(slider).toContain("size?: 'md' | 'picker';");
+		expect(slider).toContain('data-[size=picker]:h-[34px]');
+		expect(slider).toContain('data-[size=picker]:w-[176px]');
+		expect(slider).toContain('group-data-[size=picker]/slider:h-4');
+		expect(slider).toContain('group-data-[size=picker]/slider:font-display');
+		expect(slider).toContain('group-data-[size=picker]/slider:text-[11px]');
+		expect(slider).toContain('group-data-[size=picker]/slider:leading-3');
+		expect(slider).toContain('group-data-[size=picker]/slider:top-1');
+		expect(slider).not.toContain('size=sm');
+		expect(slider).not.toContain('data-[size=sm]');
+	});
+
+	it('defines pure black picker card paints, overlay-blend rim and recipes inside the components layer', () => {
 		expect(css).toContain('--picker-card-fill: #000000;');
-		expect(css).toContain('--picker-card-overlay: #ffffff1a;');
+		expect(css).toContain('--picker-card-stroke: #ffffff1a;');
+		expect(css).not.toContain('--picker-card-overlay');
+		expect(css).toContain('--color-ink-disabled-light: var(--ink-disabled-light);');
 		expect(css).toContain('--radius-picker: 12px;');
 		expect(css).toContain('--picker-scrollbar-thumb: #ffffff59;');
 		const components = materials.slice(materials.indexOf('@layer components {'));
@@ -211,11 +233,27 @@ describe('material tokens and kit guardrails', () => {
 		]) {
 			expect(components).toContain(recipe);
 		}
+		const card = components.match(/\.material-picker-card \{([^}]+)\}/)?.[1] ?? '';
+		expect(card).toContain('width: 200px;');
+		expect(card).toContain('border-radius: var(--radius-picker);');
+		expect(card).toContain('--material-fill: var(--picker-card-fill);');
+		expect(card).toContain('--material-shine: var(--shine-light);');
+		expect(card).not.toContain('overflow');
+		expect(card).not.toContain('background-image');
+		expect(components).toMatch(
+			/\.material-picker-card::before,\s*\.material-picker-card::after \{[^}]*z-index: 2;[^}]*mix-blend-mode: overlay;/
+		);
+		const pad = components.match(/\.material-picker-pad \{([^}]+)\}/)?.[1] ?? '';
+		expect(pad).toContain('overflow: hidden;');
+		expect(pad).toContain('border-radius: var(--radius-picker) var(--radius-picker) 0 0;');
+		const handle = components.match(/\.material-picker-handle \{([^}]+)\}/)?.[1] ?? '';
+		expect(handle).toContain('z-index: 10;');
 		expect(components).toContain('scrollbar-color: var(--picker-scrollbar-thumb) transparent;');
 		expect(components).not.toContain(".material-picker-card[data-variant='hex']");
 		expect(components).not.toContain(".material-picker-card[data-variant='sliders']");
-		expect(components).not.toContain('height: 174px;');
-		expect(components).not.toContain('height: 280px;');
+		for (const height of ['174px', '280px', '292px', '314px', '330px']) {
+			expect(components, height).not.toContain(`height: ${height};`);
+		}
 		expect(components).not.toContain('data-controls-layout');
 	});
 
