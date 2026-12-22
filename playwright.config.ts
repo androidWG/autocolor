@@ -9,7 +9,7 @@ const baseURL = `http://127.0.0.1:${port}${basePath}`;
 export default defineConfig({
 	testDir: './e2e',
 	fullyParallel: false,
-	workers: 1,
+	workers: 4,
 	reporter: 'list',
 	expect: {
 		toHaveScreenshot: {
