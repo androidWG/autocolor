@@ -201,7 +201,7 @@
 				}}
 			/>
 			<Slider
-				size="sm"
+				size="picker"
 				label={m.kit_slider_hue()}
 				value={pickerHue}
 				min={0}
@@ -278,7 +278,7 @@
 		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
 			{m.kit_section_picker()}
 		</h3>
-		<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+		<div class="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-6">
 			{#each PICKER_TONES as tone (tone)}
 				{#each COLOR_FORMATS as format (format)}
 					{@const state = pickerState(theme, tone, format)}

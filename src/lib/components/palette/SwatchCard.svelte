@@ -72,6 +72,7 @@
 	let dropSide = $state<'before' | 'after' | null>(null);
 	let hovered = $state(false);
 	let focused = $state(false);
+	let keyboardModality = true;
 	let wasLocked = untrack(() => locked);
 
 	const pickerContentId = $props.id();
@@ -81,6 +82,7 @@
 	let active = $derived(
 		!disabled && (hovered || focused || isDragging || pickerOpen || shadesOpen)
 	);
+	let notchActive = $derived(!disabled && !shadesOpen && (hovered || focused || isDragging));
 	let controls = $derived(controlsState({ active, locked, collapseOnToggle }));
 	let controlsCollapsed = $derived(controls === 'collapsed' || controls === 'locked-rest');
 	let overlayTone = $derived(overlayToneFor(hex));
@@ -135,11 +137,18 @@
 	}
 
 	function pickerKeydown(event: KeyboardEvent) {
+		keyboardModality = true;
+		const target = document.activeElement;
+		if (target instanceof Element && rootEl?.contains(target) && target.matches(':focus-visible')) {
+			focused = true;
+		}
 		if (!pickerOpen || event.key !== 'Escape') return;
 		closePicker(true);
 	}
 
 	function outsidePointerdown(event: PointerEvent) {
+		keyboardModality = false;
+		focused = false;
 		if (!pickerOpen) return;
 		const target = event.target as Node | null;
 		if (
@@ -220,7 +229,8 @@
 	data-picker-open={pickerOpen ? 'true' : undefined}
 	bind:this={rootEl}
 	onfocusin={(event) => {
-		focused = event.target instanceof Element && event.target.matches(':focus-visible');
+		focused =
+			keyboardModality && event.target instanceof Element && event.target.matches(':focus-visible');
 	}}
 	onfocusout={() => {
 		focused = false;
@@ -233,7 +243,7 @@
 	<SwatchOverlay {hex} class="relative size-full">
 		<SwatchSurface
 			{hex}
-			notchOpen={active}
+			notchOpen={notchActive}
 			notchWidth={87}
 			notchDepth={43}
 			topRadius={24}
@@ -385,8 +395,9 @@
 	<div
 		class={cn(
 			'absolute top-0 left-1/2 z-30 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink transition-opacity duration-200',
-			active ? 'opacity-100' : 'opacity-0'
+			notchActive ? 'opacity-100' : 'opacity-0'
 		)}
+		inert={shadesOpen}
 	>
 		<GlassTooltip label={m.tool_drag()} tether={actionsTether}>
 			{#snippet trigger(triggerProps)}

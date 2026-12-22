@@ -166,7 +166,6 @@
 
 	/* Picker card paints. */
 	--picker-card-fill: #000000;
-	--picker-card-overlay: #ffffff1a;
 	--picker-card-stroke: #ffffff1a;
 	--picker-scrollbar-thumb: #ffffff59;
 
@@ -352,6 +351,7 @@
 	--color-glass-danger-light: var(--glass-danger-light);
 	--color-ink-light: var(--ink-light);
 	--color-ink-dark: var(--ink-dark);
+	--color-ink-disabled-light: var(--ink-disabled-light);
 
 	/* Active scheme context (app theme normally, overlay tone over swatches). */
 	--color-scheme-ink: var(--scheme-ink);

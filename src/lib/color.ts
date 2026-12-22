@@ -101,6 +101,9 @@ export interface Cmyk {
 /** CIELAB as [L, a, b], D65 white point (Culori lab65). */
 export type Lab = [number, number, number];
 
+/** CIELAB D50 [L, a, b], used by the picker and its copy strings. */
+export type PickerLab = [number, number, number];
+
 /** Oklab as [L, a, b]. L is 0..1, a and b are roughly -0.4..0.4. */
 export type Oklab = [number, number, number];
 
@@ -249,6 +252,23 @@ export function labToHex([l, a, b]: Lab): string {
 	const mapped = labIntoRgbGamut({ mode: 'lab65', l, a, b });
 	const formatted = serializeHex(mapped);
 	if (!formatted) throw new Error('bad lab');
+	return formatted.slice(1);
+}
+
+/** CIELAB D50 [L, a, b] used by the picker and its copy strings. */
+export function hexToPickerLab(value: string): PickerLab {
+	const lab = toCielab(requireColor(value)) as { l: number; a: number; b: number };
+	return [lab.l, lab.a, lab.b];
+}
+
+/**
+ * Picker-only CIELAB D50 to sRGB hex, gamut-mapped into sRGB. Keeps the
+ * general D65 `hexToLab`/`labToHex` contracts above unchanged.
+ */
+export function pickerLabToHex([l, a, b]: PickerLab): string {
+	const mapped = labIntoRgbGamut({ mode: 'lab', l, a, b });
+	const formatted = serializeHex(mapped);
+	if (!formatted) throw new Error('bad picker lab');
 	return formatted.slice(1);
 }
 

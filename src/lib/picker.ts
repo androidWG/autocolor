@@ -1,14 +1,14 @@
 import {
 	cmykToHex,
-	hexToCmyk,
 	hexToHsl,
 	hexToHsv,
-	hexToLab,
+	hexToPickerLab,
 	hexToRgb,
 	hslToHex,
 	hsvToHex,
-	labToHex,
+	pickerLabToHex,
 	rgbToHex,
+	type Cmyk,
 	type Hsv,
 	type PickerColorFormat
 } from './color';
@@ -97,39 +97,81 @@ function clean(value: number): number {
 	return value === 0 ? 0 : value;
 }
 
+/**
+ * Clamp a picker channel value to its slider range without rounding. Working
+ * values keep full precision; rounding happens only at display/input bounds.
+ */
+export function clampPickerChannel(spec: PickerChannel, value: number): number {
+	const finite = Number.isFinite(value) ? value : 0;
+	return clean(clamp(finite, spec.min, spec.max));
+}
+
+/**
+ * Approximate, uncalibrated device-CMYK separation (W3C CSS Color 5 §6.1).
+ * This is not colour-managed CMYK: values have no ICC profile or print
+ * accuracy and are used only for deterministic picker editing and copy.
+ * Full precision is retained so editing one channel does not shift others.
+ */
+export function hexToPickerCmyk(hex: string): Cmyk {
+	const { r, g, b } = hexToRgb(hex);
+	const rn = clamp(r, 0, 255) / 255;
+	const gn = clamp(g, 0, 255) / 255;
+	const bn = clamp(b, 0, 255) / 255;
+	const max = Math.max(rn, gn, bn);
+	const k = 1 - max;
+	if (k >= 1) return { c: 0, m: 0, y: 0, k: 100 };
+	const pct = (channelValue: number) => clean(((1 - channelValue - k) / (1 - k)) * 100);
+	return { c: pct(rn), m: pct(gn), y: pct(bn), k: clean(k * 100) };
+}
+
+/** Seed picker working channels from an emitted colour without rounding. */
 export function hexToPickerChannels(hex: string, format: PickerColorFormat): PickerChannelValues {
 	switch (format) {
 		case 'hex':
 			return {};
 		case 'hsb': {
 			const { h, s, v } = hexToHsv(hex);
-			return { h: clean(Math.round(h)), s: clean(Math.round(s)), v: clean(Math.round(v)) };
+			return { h: clean(h), s: clean(s), v: clean(v) };
 		}
 		case 'hsl': {
 			const { h, s, l } = hexToHsl(hex);
-			return { h: clean(Math.round(h)), s: clean(Math.round(s)), l: clean(Math.round(l)) };
+			return { h: clean(h), s: clean(s), l: clean(l) };
 		}
 		case 'rgb': {
 			const { r, g, b } = hexToRgb(hex);
-			return { r: Math.round(r), g: Math.round(g), b: Math.round(b) };
+			return { r: clean(r), g: clean(g), b: clean(b) };
 		}
 		case 'cmyk': {
-			const { c, m, y, k } = hexToCmyk(hex);
+			const { c, m, y, k } = hexToPickerCmyk(hex);
 			return { c, m, y, k };
 		}
 		case 'lab': {
-			const [l, a, b] = hexToLab(hex);
-			return { labL: clean(Math.round(l)), labA: clean(Math.round(a)), labB: clean(Math.round(b)) };
+			const [l, a, b] = hexToPickerLab(hex);
+			return { labL: clean(l), labA: clean(a), labB: clean(b) };
 		}
 	}
 }
 
-function clampChannel(spec: PickerChannel, values: PickerChannelValues): number {
-	const raw = values[spec.id];
-	const value = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
-	return clean(clamp(Math.round(value), spec.min, spec.max));
+/** Round working channels to the integer values shown in picker fields. */
+export function displayPickerChannels(
+	format: PickerColorFormat,
+	values: PickerChannelValues
+): PickerChannelValues {
+	const display: PickerChannelValues = {};
+	for (const spec of pickerChannels(format)) {
+		const raw = values[spec.id];
+		const value = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+		display[spec.id] = clean(Math.round(clamp(value, spec.min, spec.max)));
+	}
+	return display;
 }
 
+function channelValue(spec: PickerChannel, values: PickerChannelValues): number {
+	const raw = values[spec.id];
+	return clampPickerChannel(spec, typeof raw === 'number' ? raw : 0);
+}
+
+/** Emit sRGB hex from full-precision working channels (gamut-mapped). */
 export function pickerChannelsToHex(
 	format: PickerColorFormat,
 	values: PickerChannelValues
@@ -138,7 +180,7 @@ export function pickerChannelsToHex(
 	const read = (id: PickerChannelId): number => {
 		const spec = channels.find((item) => item.id === id);
 		if (!spec) return 0;
-		return clampChannel(spec, values);
+		return channelValue(spec, values);
 	};
 	switch (format) {
 		case 'hex':
@@ -152,36 +194,52 @@ export function pickerChannelsToHex(
 		case 'cmyk':
 			return cmykToHex({ c: read('c'), m: read('m'), y: read('y'), k: read('k') });
 		case 'lab':
-			return labToHex([read('labL'), read('labA'), read('labB')]);
+			return pickerLabToHex([read('labL'), read('labA'), read('labB')]);
 	}
 }
 
 const HUE_STOPS = 13;
+const CHANNEL_STOPS = 11;
 
 /**
- * Colour stops for a picker channel slider: vary only the edited channel
- * across its range while holding the other channels at the current colour.
- * Hue samples the full wheel at the current saturation/brightness.
+ * Colour stops for a picker channel slider. Hue always shows the full fixed
+ * rainbow independent of current saturation/brightness/lightness. Other
+ * channels vary only the edited working channel across its range while
+ * holding the other working values fixed.
  */
+export function channelTrackStopsFromChannels(
+	format: PickerColorFormat,
+	values: PickerChannelValues,
+	channelId: PickerChannelId
+): string[] {
+	const spec = pickerChannels(format).find((item) => item.id === channelId);
+	if (!spec) return [];
+	const base = { ...values };
+	if (spec.id === 'h') {
+		const sample = (h: number): string => {
+			if (format === 'hsb') {
+				return `#${pickerChannelsToHex(format, { ...base, h, s: 100, v: 100 })}`;
+			}
+			if (format === 'hsl') {
+				return `#${pickerChannelsToHex(format, { ...base, h, s: 100, l: 50 })}`;
+			}
+			return `#${pickerChannelsToHex(format, { ...base, h })}`;
+		};
+		return Array.from({ length: HUE_STOPS }, (_, index) => sample((360 * index) / (HUE_STOPS - 1)));
+	}
+	return Array.from({ length: CHANNEL_STOPS }, (_, index) => {
+		const value = spec.min + ((spec.max - spec.min) * index) / (CHANNEL_STOPS - 1);
+		return `#${pickerChannelsToHex(format, { ...base, [spec.id]: value })}`;
+	});
+}
+
+/** Compatibility helper seeded from a hex before delegating to working stops. */
 export function channelTrackStops(
 	hex: string,
 	format: PickerColorFormat,
 	channelId: PickerChannelId
 ): string[] {
-	const channels = pickerChannels(format);
-	const spec = channels.find((item) => item.id === channelId);
-	if (!spec) return [];
-	const base = hexToPickerChannels(hex, format);
-	if (spec.id === 'h') {
-		return Array.from(
-			{ length: HUE_STOPS },
-			(_, index) =>
-				`#${pickerChannelsToHex(format, { ...base, h: (360 * index) / (HUE_STOPS - 1) })}`
-		);
-	}
-	return [spec.min, spec.max].map(
-		(value) => `#${pickerChannelsToHex(format, { ...base, [spec.id]: value })}`
-	);
+	return channelTrackStopsFromChannels(format, hexToPickerChannels(hex, format), channelId);
 }
 
 function bounded(s: number, v: number): Sv {

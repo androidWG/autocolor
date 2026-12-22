@@ -169,7 +169,7 @@
 
 	.material-dropdown-small-trigger {
 		@apply material;
-		height: 19px;
+		height: 23px;
 		padding: 2px 4px 2px 8px;
 		gap: 4px;
 		border-radius: var(--radius-control);
@@ -178,7 +178,8 @@
 		--material-shine: var(--shine-light);
 		--material-stroke-width: 0.5px;
 		--material-stroke-base: var(--glass-stroke-subtle);
-		--material-blur: var(--material-blur-trigger);
+		--material-blur: 0px;
+		--material-backdrop: none;
 		--material-fill-hover: var(--glass-bg-dark);
 		--material-stroke-base-hover: var(--glass-stroke-light);
 		--material-disabled-opacity: 0.4;
@@ -572,9 +573,7 @@
 	.material-picker-card {
 		@apply material;
 		width: 200px;
-		overflow: hidden;
 		border-radius: var(--radius-picker);
-		background-image: linear-gradient(var(--picker-card-overlay), var(--picker-card-overlay));
 		--material-fill: var(--picker-card-fill);
 		--material-shine: var(--shine-light);
 		--material-stroke-base: var(--picker-card-stroke);
@@ -582,6 +581,12 @@
 		--material-shadow: var(--elevation-medium);
 		--material-ink: var(--ink-light);
 		--material-blur: 0px;
+	}
+
+	.material-picker-card::before,
+	.material-picker-card::after {
+		z-index: 2;
+		mix-blend-mode: overlay;
 	}
 
 	.material-picker-sliders {
@@ -603,11 +608,14 @@
 	}
 
 	.material-picker-pad {
+		overflow: hidden;
+		border-radius: var(--radius-picker) var(--radius-picker) 0 0;
 		background-image:
 			linear-gradient(to top, #000000, transparent), linear-gradient(to right, #ffffff, transparent);
 	}
 
 	.material-picker-handle {
+		z-index: 10;
 		border: 2px solid var(--glass-bg-darker);
 		box-shadow:
 			0 0 0 1px var(--glass-dark-bg-dark),
