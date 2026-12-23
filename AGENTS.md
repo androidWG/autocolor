@@ -34,6 +34,7 @@ Users can lock swatches, add a Lab-midpoint colour, remove/reorder swatches, edi
 - Use Tailwind utilities for layout, spacing, sizing, typography, grid, and simple state variants.
 - Material recipes (fills, strokes/shine, blur, shadows, ink, hover/disabled/transition wiring) live in CSS keyed by a semantic class and `data-*` (e.g. `.material-trigger[data-variant='glass']`). Never use `[--material-*:...]` arbitrary-property strings in TypeScript.
 - Design tokens live in `src/lib/styles/tokens.css`; material recipes in `materials.css`; motion keyframes and `motion-*` utilities in `motion.css`; `src/routes/layout.css` imports them and keeps base/global rules only. Use tokens instead of raw hex; never invent per-component glass values.
+- Keep backdrop blur on the surface. Buttons nested on glass or opaque surfaces do not add their own backdrop filter.
 - Stateful variants (open/closed, hover, disabled, size, tone, variant) are driven by `data-*` attributes styled in CSS. Do not map boolean state to class strings in TypeScript; pass `data-state`/`data-open` and let CSS choose.
 - `src/lib/ui.ts` holds only `cn()` and a small number of layout-only constants. No material recipes, legacy aliases, or dead exports.
 - Component `<style>` blocks are allowed for genuinely bespoke visuals (e.g. the colour pad, swatch silhouette). Keep them scoped, small, and side-effect free.
@@ -46,7 +47,7 @@ Users can lock swatches, add a Lab-midpoint colour, remove/reorder swatches, edi
 
 - Use `@lucide/svelte`; import icons directly from `@lucide/svelte/icons/<name>`. Do not wrap Lucide or hand-roll SVG icon sets.
 - If a Figma glyph has no Lucide equivalent, use the closest match or inline that SVG in the one component that needs it.
-- Use custom `GlassTooltip` for icon-only hints; never native `title` tooltips.
+- Use custom `GlassTooltip` for icon-only hints. It uses one dark material with 8px blur in both themes. Never use native `title` tooltips.
 
 ### Text and translations
 
@@ -141,6 +142,7 @@ Keep this table current: when adding, moving, or deleting a module, component, r
 - Adding inserts the Lab midpoint (`mixHex(left, right, 0.5)`) capped at 16; removing is blocked at 2.
 - Reordering moves colour and lock together.
 - Locked swatch states, tooltips, Controls copy→Shades swap, Color Picker hex/slider editing, and copy details are specified in `REDESIGN_ROADMAP.md` (Design notes, Review decisions, steps).
+- Locked Controls keep the full stack while active, then collapse to the 44×44 resting circle with `300ms` and `--motion-ease-swift`. The add-swatch button returns when the Color Picker closes.
 - Copy uses the Clipboard API with a legacy `execCommand` fallback; hex is copied uppercase; leading `#` is included unless settings disable it (`copyHexHash`, default on).
 - The pure `paletteExportText`/`downloadPalette` helpers remain, but there is no UI export control or status line.
 - Respect `prefers-reduced-motion` (transitions disabled globally). Settings add `reduceMotion`, `reduceTransparency` (opaque fallbacks, honours `prefers-reduced-transparency`), `language` (en/pt/fr), and theme (`system`/`light`/`dark`); all persist in `autocolor.state.v2`.
