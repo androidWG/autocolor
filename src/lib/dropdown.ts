@@ -15,8 +15,8 @@ export function dropdownListHeight(
 	return Math.max(0, count) * rowHeight + chrome;
 }
 
-export const DROPDOWN_SMALL_ROW_HEIGHT = 26;
-export const DROPDOWN_SMALL_LIST_PADDING = 4;
+export const DROPDOWN_SMALL_ROW_HEIGHT = 34;
+export const DROPDOWN_SMALL_LIST_PADDING = 8;
 export const DROPDOWN_SMALL_LIST_BORDER = 1;
 
 export function dropdownSmallListHeight(count: number) {
@@ -25,6 +25,21 @@ export function dropdownSmallListHeight(count: number) {
 		DROPDOWN_SMALL_ROW_HEIGHT,
 		2 * (DROPDOWN_SMALL_LIST_PADDING + DROPDOWN_SMALL_LIST_BORDER)
 	);
+}
+
+/**
+ * Options shown in a dropdown menu. With `showSelected` off the selected option
+ * is omitted entirely; if that would leave no options, fall back to showing the
+ * full list (including the selected row).
+ */
+export function visibleDropdownOptions<T extends { value: string }>(
+	options: readonly T[],
+	selectedValue: string,
+	showSelected = true
+): readonly T[] {
+	if (showSelected) return options;
+	const filtered = options.filter((option) => option.value !== selectedValue);
+	return filtered.length > 0 ? filtered : options;
 }
 
 export function overflowFade(

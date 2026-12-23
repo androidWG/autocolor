@@ -55,11 +55,15 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	);
 	await first.locator('button[aria-label="Shades"]').click();
 
-	// Lock while active collapses the pill to lock-only height.
+	// Lock while active keeps the full stack open with the closed-lock glyph.
 	await first.locator('button[aria-label="Lock"]').click();
 	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(true);
-	await expect(controls).toHaveAttribute('data-controls-state', 'collapsed');
-	await expect.poll(async () => (await controls.boundingBox())?.height ?? 0).toBeCloseTo(62, 0);
+	await expect(controls).toHaveAttribute('data-controls-state', 'open');
+	await expect.poll(async () => (await controls.boundingBox())?.height ?? 0).toBeCloseTo(212, 0);
+	await expect(first.locator('button[aria-label="Unlock"]')).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
 
 	// Leaving shows the resting 44x44 circle; re-hover shows the full stack.
 	await page.locator('body').click({ position: { x: 2, y: 2 } });
@@ -73,17 +77,20 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 		'true'
 	);
 
-	// Unlock while active expands back to the 212px stack.
+	// Unlock while active keeps the 212px stack open.
 	await first.locator('button[aria-label="Unlock"]').click();
 	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(false);
 	await expect(controls).toHaveAttribute('data-controls-state', 'open');
 	await expect.poll(async () => (await controls.boundingBox())?.height ?? 0).toBeCloseTo(212, 0);
 
-	// Picker opens from Edit; hover Controls hide while it is open and Escape closes it.
+	// Picker opens from Edit; hover Controls and the add bubble hide while it is open.
 	await first.locator('button[aria-label="Edit"]').click();
 	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
 	await expect(first.locator('[data-picker-frame]')).toBeVisible();
 	await expect(first.locator('.material-swatch-controls')).toHaveCount(0);
+	await expect(
+		first.locator('button[aria-label="Add colour between these two colours"]')
+	).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toHaveCount(0);
 	await first.hover();
@@ -91,6 +98,9 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 		'aria-expanded',
 		'false'
 	);
+	await expect(
+		first.locator('button[aria-label="Add colour between these two colours"]')
+	).toHaveCount(1);
 
 	// Copy hex chip copies uppercase with #.
 	await first.locator('button[aria-label^="Copy #"]').click();

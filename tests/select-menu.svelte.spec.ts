@@ -76,6 +76,41 @@ describe('SelectMenu', () => {
 		expect(chevron.getAttribute('data-open')).toBe('false');
 	});
 
+	it('omits the selected option and checks when showSelected is false', async () => {
+		const onValueChange = vi.fn();
+		await render(SelectMenu, {
+			value: 'a',
+			options: OPTIONS,
+			onValueChange,
+			triggerLabel: 'Method',
+			showSelected: false
+		});
+		await page.getByRole('button', { name: /Method Alpha/ }).click();
+		const menu = page.getByRole('menu');
+		await expect.element(menu).toBeVisible();
+		const rows = menu.element().querySelectorAll('[role="menuitemradio"]');
+		expect(Array.from(rows, (row) => row.textContent?.trim())).toEqual(['Bravo', 'Charlie']);
+		expect(menu.element().querySelector('[aria-checked="true"]')).toBeNull();
+		expect(menu.element().querySelector('svg')).toBeNull();
+		await userEvent.click(page.getByRole('menuitemradio', { name: 'Bravo' }));
+		expect(onValueChange).toHaveBeenCalledWith('b');
+	});
+
+	it('falls back to the checked selected row when it is the only option', async () => {
+		await render(SelectMenu, {
+			value: 'a',
+			options: [OPTIONS[0]],
+			onValueChange: vi.fn(),
+			triggerLabel: 'Method',
+			showSelected: false
+		});
+		await page.getByRole('button', { name: /Method Alpha/ }).click();
+		const row = page.getByRole('menuitemradio', { name: 'Alpha' });
+		await expect.element(row).toBeVisible();
+		expect(row.element().getAttribute('aria-checked')).toBe('true');
+		expect(row.element().querySelector('svg')).not.toBeNull();
+	});
+
 	it('opens upward when there is not enough room below', async () => {
 		await page.viewport(800, 700);
 		document.body.style.paddingTop = '600px';

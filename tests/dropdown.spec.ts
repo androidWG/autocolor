@@ -3,18 +3,49 @@ import {
 	chooseDropdownSide,
 	dropdownListHeight,
 	dropdownSmallListHeight,
-	overflowFade
+	overflowFade,
+	visibleDropdownOptions
 } from '#lib/dropdown';
 
 it('sizes small menus and fades only edges with hidden rows', () => {
-	expect(dropdownSmallListHeight(5)).toBe(140);
-	expect(dropdownSmallListHeight(6)).toBe(166);
-	const fade = (scrollTop: number, scrollHeight = 156) =>
-		overflowFade({ scrollTop, scrollHeight, clientHeight: 130 });
-	expect(fade(0, 130)).toEqual({ top: false, bottom: false });
+	expect(dropdownSmallListHeight(5)).toBe(188);
+	expect(dropdownSmallListHeight(6)).toBe(222);
+	const fade = (scrollTop: number) =>
+		overflowFade({ scrollTop, scrollHeight: 204, clientHeight: 170 });
+	expect(overflowFade({ scrollTop: 0, scrollHeight: 170, clientHeight: 170 })).toEqual({
+		top: false,
+		bottom: false
+	});
+	expect(fade(0)).toEqual({ top: false, bottom: true });
 	expect(fade(1)).toEqual({ top: false, bottom: true });
-	expect(fade(12)).toEqual({ top: true, bottom: true });
-	expect(fade(25)).toEqual({ top: true, bottom: false });
+	expect(fade(2)).toEqual({ top: true, bottom: true });
+	expect(fade(33)).toEqual({ top: true, bottom: false });
+});
+
+describe('visible dropdown options', () => {
+	const options = [
+		{ value: 'hex', label: 'HEX' },
+		{ value: 'hsb', label: 'HSB' },
+		{ value: 'rgb', label: 'RGB' }
+	];
+
+	it('returns every option unchanged when the selected row is shown', () => {
+		expect(visibleDropdownOptions(options, 'hsb')).toBe(options);
+		expect(visibleDropdownOptions(options, 'hsb', true)).toBe(options);
+	});
+
+	it('omits the selected option when the selected row is hidden', () => {
+		expect(visibleDropdownOptions(options, 'hsb', false)).toEqual([
+			{ value: 'hex', label: 'HEX' },
+			{ value: 'rgb', label: 'RGB' }
+		]);
+	});
+
+	it('falls back to the full list when omitting the selection would leave no options', () => {
+		const single = [{ value: 'hex', label: 'HEX' }];
+		expect(visibleDropdownOptions(single, 'hex', false)).toBe(single);
+		expect(visibleDropdownOptions(options, 'missing', false)).toEqual(options);
+	});
 });
 
 describe('dropdown side selection', () => {

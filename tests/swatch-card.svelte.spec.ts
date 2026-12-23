@@ -236,10 +236,10 @@ describe('SwatchCard', () => {
 		await expect
 			.poll(() => getComputedStyle(lock.element()).backgroundColor)
 			.not.toBe('rgba(0, 0, 0, 0)');
-		expect(card.querySelector('svg path')!.getAttribute('d')).toContain('V 25');
+		await expect.poll(() => card.querySelector('svg path')!.getAttribute('d')).toContain('V 25');
 	});
 
-	it('collapses to a 62px lock-only pill when locking while active and expands on unlock', async () => {
+	it('keeps the full open stack with a closed lock while active and rests at 44×44 after leaving', async () => {
 		const onToggleLock = vi.fn();
 		const screen = await render(SwatchCardHarness, { hex: '2274a5', onToggleLock });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
@@ -248,39 +248,42 @@ describe('SwatchCard', () => {
 		expect(controls.dataset.controlsState).toBe('open');
 		await screen.getByRole('button', { name: 'Lock' }).click();
 		expect(onToggleLock).toHaveBeenLastCalledWith(true);
-		await expect.poll(() => controls.dataset.controlsState).toBe('collapsed');
-		await expect.poll(() => Math.round(controls.getBoundingClientRect().height)).toBe(62);
+		await expect.poll(() => controls.dataset.controlsState).toBe('open');
+		expect(Math.round(controls.getBoundingClientRect().width)).toBe(58);
+		expect(Math.round(controls.getBoundingClientRect().height)).toBe(212);
 		for (const group of card.querySelectorAll<HTMLElement>('.material-swatch-controls-group')) {
-			expect(group.inert).toBe(true);
+			expect(group.inert).toBe(false);
 		}
 		const lockedButton = screen.getByRole('button', { name: 'Unlock' });
 		expect(lockedButton.element().getAttribute('aria-pressed')).toBe('true');
-		expect(controls.querySelector('[data-glyph="closed"]')).not.toBeNull();
-		await lockedButton.click();
+		const closedGlyph = controls.querySelector<HTMLElement>('[data-glyph="closed"]')!;
+		expect(closedGlyph).not.toBeNull();
+		await expect.poll(() => getComputedStyle(closedGlyph).opacity).toBe('1');
+
+		(document.activeElement as HTMLElement | null)?.blur();
+		const stage = card.parentElement!;
+		await page.elementLocator(stage).hover({ position: { x: 2, y: 2 } });
+		await expect.poll(() => controls.dataset.controlsState).toBe('locked-rest');
+		await expect.poll(() => Math.round(controls.getBoundingClientRect().width)).toBe(44);
+		await expect.poll(() => Math.round(controls.getBoundingClientRect().height)).toBe(44);
+		for (const group of card.querySelectorAll<HTMLElement>('.material-swatch-controls-group')) {
+			expect(group.inert).toBe(true);
+		}
+
+		await page.elementLocator(card).hover();
+		await expect.poll(() => controls.dataset.controlsState).toBe('open');
+		await expect.poll(() => Math.round(controls.getBoundingClientRect().width)).toBe(58);
+		await expect.poll(() => Math.round(controls.getBoundingClientRect().height)).toBe(212);
+		await screen.getByRole('button', { name: 'Unlock' }).click();
 		expect(onToggleLock).toHaveBeenLastCalledWith(false);
 		await expect.poll(() => controls.dataset.controlsState).toBe('open');
-		await expect.poll(() => Math.round(controls.getBoundingClientRect().height)).toBe(212);
+		expect(Math.round(controls.getBoundingClientRect().height)).toBe(212);
 		for (const group of card.querySelectorAll<HTMLElement>('.material-swatch-controls-group')) {
 			expect(group.inert).toBe(false);
 		}
 	});
 
-	it('resets the collapse after leaving and re-hovering a locked card', async () => {
-		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
-		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
-		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
-		await page.elementLocator(card).hover();
-		await screen.getByRole('button', { name: 'Lock' }).click();
-		await expect.poll(() => controls.dataset.controlsState).toBe('collapsed');
-		(document.activeElement as HTMLElement | null)?.blur();
-		const stage = card.parentElement!;
-		await page.elementLocator(stage).hover({ position: { x: 2, y: 2 } });
-		await expect.poll(() => controls.dataset.controlsState).toBe('locked-rest');
-		await page.elementLocator(card).hover();
-		await expect.poll(() => controls.dataset.controlsState).toBe('open');
-	});
-
-	it('snaps the Controls collapse when reduced motion is preferred', async () => {
+	it('snaps from open to locked-rest when reduced motion is preferred', async () => {
 		const session = cdp();
 		await session.send('Emulation.setEmulatedMedia', {
 			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
@@ -296,11 +299,46 @@ describe('SwatchCard', () => {
 					.every((part) => part.trim() === '0s')
 			).toBe(true);
 			await screen.getByRole('button', { name: 'Lock' }).click();
-			expect(controls.dataset.controlsState).toBe('collapsed');
-			expect(Math.round(controls.getBoundingClientRect().height)).toBe(62);
+			expect(controls.dataset.controlsState).toBe('open');
+			expect(Math.round(controls.getBoundingClientRect().height)).toBe(212);
+			(document.activeElement as HTMLElement | null)?.blur();
+			const stage = card.parentElement!;
+			await page.elementLocator(stage).hover({ position: { x: 2, y: 2 } });
+			await expect.poll(() => controls.dataset.controlsState).toBe('locked-rest');
+			expect(Math.round(controls.getBoundingClientRect().width)).toBe(44);
+			expect(Math.round(controls.getBoundingClientRect().height)).toBe(44);
 		} finally {
 			await session.send('Emulation.setEmulatedMedia', { features: [] });
 		}
+	});
+
+	it('keeps swatch controls on overlay glass while nested buttons do not blur themselves', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		expect(getComputedStyle(controls).backdropFilter).toContain('blur(16px)');
+		const remove = screen.getByRole('button', { name: 'Remove' });
+		await remove.hover();
+		expect(getComputedStyle(remove.element()).backdropFilter).toBe('none');
+		for (const button of card.querySelectorAll<HTMLElement>('.material-swatch-button')) {
+			expect(getComputedStyle(button).backdropFilter).toBe('none');
+		}
+	});
+
+	it('hides the add-swatch bubble while the picker is open and restores it on close', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		const addButton = () =>
+			card.querySelector<HTMLElement>('button[aria-label="Add colour between these two colours"]');
+		expect(addButton()).not.toBeNull();
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Edit' }).click();
+		await expect.element(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
+		expect(addButton()).toBeNull();
+		await screen.getByRole('button', { name: 'Close colour picker' }).click();
+		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
+		expect(addButton()).not.toBeNull();
 	});
 
 	it('opens the picker as an in-flow flex frame above Information with a 46px close button and hides hover Controls', async () => {

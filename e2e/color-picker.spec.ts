@@ -71,6 +71,9 @@ test('picker opens, edits hex, copies the selected format and persists format-dr
 	await expect(hex).toHaveValue('AABBCC');
 
 	await page.getByRole('button', { name: 'Colour format Hex' }).click();
+	await expect(page.getByRole('menuitemradio')).toHaveCount(5);
+	await expect(page.getByRole('menuitemradio', { name: 'Hex' })).toHaveCount(0);
+	await expect(page.getByRole('menuitemradio', { checked: true })).toHaveCount(0);
 	await page.getByRole('menuitemradio', { name: 'HSB' }).click();
 	await expect(page.getByRole('button', { name: 'Copy HSB' })).toBeVisible();
 	await expect(hex).toHaveValue('AABBCC');

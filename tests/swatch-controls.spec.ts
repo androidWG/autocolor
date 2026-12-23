@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	SWATCH_CONTROLS_COLLAPSED_HEIGHT,
 	SWATCH_CONTROLS_HEIGHT,
 	SWATCH_CONTROLS_LOCK_REST_SIZE,
 	controlsState,
@@ -11,32 +10,20 @@ import {
 describe('swatch controls state machine', () => {
 	it('exposes the geometry constants used by the CSS recipe', () => {
 		expect(SWATCH_CONTROLS_HEIGHT).toBe(212);
-		expect(SWATCH_CONTROLS_COLLAPSED_HEIGHT).toBe(62);
 		expect(SWATCH_CONTROLS_LOCK_REST_SIZE).toBe(44);
 	});
 
 	it('hides controls when inactive and unlocked', () => {
-		expect(controlsState({ active: false, locked: false, collapseOnToggle: false })).toBe('hidden');
+		expect(controlsState({ active: false, locked: false })).toBe('hidden');
 	});
 
 	it('shows the resting lock circle when inactive and locked', () => {
-		expect(controlsState({ active: false, locked: true, collapseOnToggle: false })).toBe(
-			'locked-rest'
-		);
-		expect(controlsState({ active: false, locked: true, collapseOnToggle: true })).toBe(
-			'locked-rest'
-		);
+		expect(controlsState({ active: false, locked: true })).toBe('locked-rest');
 	});
 
 	it('opens the full stack while active regardless of lock', () => {
-		expect(controlsState({ active: true, locked: false, collapseOnToggle: false })).toBe('open');
-		expect(controlsState({ active: true, locked: true, collapseOnToggle: false })).toBe('open');
-	});
-
-	it('collapses to lock-only after locking while active', () => {
-		expect(controlsState({ active: true, locked: true, collapseOnToggle: true })).toBe('collapsed');
-		// Unlocking while active ignores a stale flag.
-		expect(controlsState({ active: true, locked: false, collapseOnToggle: true })).toBe('open');
+		expect(controlsState({ active: true, locked: false })).toBe('open');
+		expect(controlsState({ active: true, locked: true })).toBe('open');
 	});
 });
 

@@ -34,6 +34,7 @@ describe('material tokens and kit guardrails', () => {
 		expect(css).toContain('--material-blur-menu: 50px;');
 		expect(css).toContain('--material-blur-trigger: 4px;');
 		expect(css).toContain('--material-blur-thumb: 8px;');
+		expect(css).toContain('--material-blur-tooltip: 8px;');
 		expect(css).toContain('--motion-duration-fast: 150ms;');
 		expect(css).toContain('--motion-ease-out: cubic-bezier(0, 0, 0.58, 1);');
 	});
@@ -147,21 +148,39 @@ describe('material tokens and kit guardrails', () => {
 	});
 
 	it('defines the swatch controls state recipe inside the components layer', () => {
-		expect(css).toContain('--motion-duration-controls: 500ms;');
+		expect(css).toContain('--motion-duration-controls: 300ms;');
+		expect(css).toContain('--motion-ease-swift: cubic-bezier(0.514, -0.002, 0.251, 1);');
 		const components = materials.slice(materials.indexOf('@layer components {'));
-		for (const state of ['hidden', 'collapsed', 'locked-rest']) {
+		for (const state of ['hidden', 'open', 'locked-rest']) {
 			expect(components).toContain(`.material-swatch-controls[data-controls-state='${state}']`);
 		}
+		expect(components).not.toContain('collapsed');
 		expect(components).toContain('.material-swatch-controls-group');
 		expect(components).toContain('.material-swatch-lock-icon');
 		expect(components).toContain("aria-pressed='true'");
 		expect(materials).not.toMatch(/\[--material-/);
+		const controls = components.match(/\.material-swatch-controls \{([^}]+)\}/)?.[1] ?? '';
+		expect(controls).toContain('width var(--motion-duration-controls) var(--motion-ease-swift)');
+		expect(controls).toContain('height var(--motion-duration-controls) var(--motion-ease-swift)');
+		expect(controls).toContain(
+			'border-radius var(--motion-duration-controls) var(--motion-ease-swift)'
+		);
+		const group = components.match(/\.material-swatch-controls-group \{([^}]+)\}/)?.[1] ?? '';
+		expect(group).toContain('overflow: visible;');
+		const lockedGroup =
+			components.match(
+				/\.material-swatch-controls\[data-controls-state='locked-rest'\] \.material-swatch-controls-group \{([^}]+)\}/
+			)?.[1] ?? '';
+		expect(lockedGroup).toContain('overflow: hidden;');
+		const lockIcon = components.match(/\.material-swatch-lock-icon > \* \{([^}]+)\}/)?.[1] ?? '';
+		expect(lockIcon).toContain('opacity var(--motion-duration-controls) var(--motion-ease-swift)');
+		expect(lockIcon).toContain('scale var(--motion-duration-controls) var(--motion-ease-swift)');
 	});
 
 	it('uses fixed light ink on the compact trigger and glass recipes for picker controls', () => {
 		const trigger = materials.match(/\.material-dropdown-small-trigger \{([^}]+)\}/)?.[1];
 		expect(trigger).toContain('height: 23px;');
-		expect(trigger).toContain('padding: 2px 4px 2px 8px;');
+		expect(trigger).toContain('padding: 2px 8px 2px 12px;');
 		expect(trigger).toContain('gap: 4px;');
 		expect(trigger).toContain('border-radius: var(--radius-control);');
 		expect(trigger).toContain('--material-ink: var(--ink-light);');
@@ -178,6 +197,34 @@ describe('material tokens and kit guardrails', () => {
 		expect(materials).toMatch(
 			/\.material-icon-button\[data-size='xs'\] \{[^}]*width: 24px;[^}]*height: 24px;/
 		);
+		const iconButton =
+			kitComponents.find((entry) => entry.name === 'IconButton.svelte')?.source ?? '';
+		expect(iconButton).toContain('{ md: 24, sm: 18, xs: 12 }');
+	});
+
+	it('uses 8px tooltip blur and never blurs nested controls on materials', () => {
+		const tooltip = materials.match(/\.material-tooltip \{([^}]+)\}/)?.[1] ?? '';
+		expect(tooltip).toContain('--material-blur: var(--material-blur-tooltip);');
+		for (const selector of [
+			/\.material-dropdown-small-trigger \{([^}]+)\}/,
+			/\.material-option-row \{([^}]+)\}/,
+			/\.material-swatch-button \{([^}]+)\}/
+		]) {
+			const block = materials.match(selector)?.[1] ?? '';
+			expect(block).toContain('--material-blur: 0px;');
+			expect(block).toContain('--material-backdrop: none;');
+			const hoverBlur = block.match(/--material-blur-hover:\s*([^;]+);/)?.[1];
+			expect(hoverBlur ?? '0px').toBe('0px');
+		}
+		const transparentIcon =
+			materials.match(/\.material-icon-button\[data-variant='transparent'\] \{([^}]+)\}/)?.[1] ??
+			'';
+		expect(transparentIcon).not.toContain('--material-blur');
+		expect(transparentIcon).toContain('--material-backdrop: none;');
+		expect(materials.match(/\.material-button \{([^}]+)\}/)?.[1]).toContain(
+			'--material-backdrop: none;'
+		);
+		expect(materials).not.toContain('--material-blur-hover: var(--material-blur-strong)');
 	});
 
 	it('fades each overflow edge independently with the menu paint', () => {
@@ -257,10 +304,12 @@ describe('material tokens and kit guardrails', () => {
 		expect(components).not.toContain('data-controls-layout');
 	});
 
-	it('keeps dialog close-free', () => {
+	it('keeps dialog close-free with a centered title and no divider line', () => {
 		const dialog = kitComponents.find((entry) => entry.name === 'Dialog.svelte')?.source ?? '';
 		expect(dialog).not.toContain('XIcon');
 		expect(dialog).not.toContain('Dialog.Close');
 		expect(dialog).toContain('confirmTone');
+		expect(dialog).toMatch(/BitsDialog\.Title[\s\S]*?text-center/);
+		expect(dialog).not.toMatch(/border-b|divide-y|Divider/);
 	});
 });

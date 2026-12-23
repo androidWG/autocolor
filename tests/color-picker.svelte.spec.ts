@@ -66,7 +66,7 @@ describe('ColorPicker', () => {
 		expect(triggerStyle.fontSize).toBe('13px');
 		expect(triggerStyle.lineHeight).toBe('18px');
 		expect(formatBox.height).toBe(23);
-		expect(formatBox.width).toBe(57);
+		expect(formatBox.width).toBe(67);
 		input.focus();
 		await userEvent.keyboard('{Tab}');
 		expect(document.activeElement).toBe(copyEl);
@@ -244,7 +244,11 @@ describe('ColorPicker', () => {
 		const menu = page.getByRole('menu');
 		await expect.element(menu).toBeVisible();
 		const rows = menu.element().querySelectorAll('[role="menuitemradio"]');
-		expect(rows).toHaveLength(COLOR_FORMATS.length);
+		expect(rows).toHaveLength(COLOR_FORMATS.length - 1);
+		expect(menu.element().querySelector('[aria-checked="true"]')).toBeNull();
+		await expect
+			.element(page.getByRole('menuitemradio', { name: label.hex }))
+			.not.toBeInTheDocument();
 		expect(menu.element().querySelector('.material-option-list-fade')).not.toBeNull();
 		await page.getByRole('menuitemradio', { name: label.hsb }).click();
 		expect(onformatchange).toHaveBeenCalledWith('hsb');

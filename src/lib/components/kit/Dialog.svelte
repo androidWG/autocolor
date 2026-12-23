@@ -59,14 +59,11 @@
 			)}
 		>
 			<div class="flex w-full flex-col gap-3">
-				<BitsDialog.Title class="font-display text-[28px] leading-[30px] font-bold text-scheme-ink">
+				<BitsDialog.Title
+					class="text-center font-display text-[28px] leading-[30px] font-bold text-scheme-ink"
+				>
 					{title}
 				</BitsDialog.Title>
-				<div class="relative h-0 w-full" aria-hidden="true">
-					<div
-						class="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-scheme-ink opacity-25"
-					></div>
-				</div>
 				{#if description}
 					<BitsDialog.Description
 						data-state={state}

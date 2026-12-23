@@ -4,29 +4,23 @@
  */
 
 export const SWATCH_CONTROLS_HEIGHT = 212;
-export const SWATCH_CONTROLS_COLLAPSED_HEIGHT = 62;
 export const SWATCH_CONTROLS_LOCK_REST_SIZE = 44;
 
-export type ControlsState = 'hidden' | 'open' | 'collapsed' | 'locked-rest';
+export type ControlsState = 'hidden' | 'open' | 'locked-rest';
 
 export interface ControlsStateInput {
 	active: boolean;
 	locked: boolean;
-	collapseOnToggle: boolean;
 }
 
 /**
- * Resolve the controls surface state. A locked swatch re-hovered shows the full
- * stack; collapsing to the lock-only pill happens only after locking while the
- * card is active, until the card deactivates or unlocks.
+ * Resolve the controls surface state. While the swatch is active the full
+ * stack stays open (including right after locking while hovered/focused).
+ * Once inactive, a locked swatch rests as the 44px lock circle; unlocking
+ * returns to the open stack when active or hides it otherwise.
  */
-export function controlsState({
-	active,
-	locked,
-	collapseOnToggle
-}: ControlsStateInput): ControlsState {
+export function controlsState({ active, locked }: ControlsStateInput): ControlsState {
 	if (!active) return locked ? 'locked-rest' : 'hidden';
-	if (locked && collapseOnToggle) return 'collapsed';
 	return 'open';
 }
 

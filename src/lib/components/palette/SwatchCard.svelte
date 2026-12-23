@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { tick } from 'svelte';
 	import { Tooltip } from 'bits-ui';
 	import ContrastIcon from '@lucide/svelte/icons/contrast';
 	import GripIcon from '@lucide/svelte/icons/grip';
@@ -67,13 +67,11 @@
 	let pickerFrame = $state<HTMLDivElement | null>(null);
 	let pickerWasOpen = false;
 	let shadesOpen = $state(false);
-	let collapseOnToggle = $state(false);
 	let isDragging = $state(false);
 	let dropSide = $state<'before' | 'after' | null>(null);
 	let hovered = $state(false);
 	let focused = $state(false);
 	let keyboardModality = true;
-	let wasLocked = untrack(() => locked);
 
 	const pickerContentId = $props.id();
 
@@ -83,8 +81,8 @@
 		!disabled && (hovered || focused || isDragging || pickerOpen || shadesOpen)
 	);
 	let notchActive = $derived(!disabled && !shadesOpen && (hovered || focused || isDragging));
-	let controls = $derived(controlsState({ active, locked, collapseOnToggle }));
-	let controlsCollapsed = $derived(controls === 'collapsed' || controls === 'locked-rest');
+	let controls = $derived(controlsState({ active, locked }));
+	let controlsCollapsed = $derived(controls === 'locked-rest');
 	let overlayTone = $derived(overlayToneFor(hex));
 
 	const controlsTether = Tooltip.createTether<GlassTooltipPayload>();
@@ -106,14 +104,6 @@
 		} else if (!pickerOpen) {
 			pickerWasOpen = false;
 		}
-	});
-
-	$effect(() => {
-		const isLocked = locked;
-		const isActive = active;
-		if (isLocked && !wasLocked && isActive) collapseOnToggle = true;
-		else if (!isLocked || !isActive) collapseOnToggle = false;
-		wasLocked = isLocked;
 	});
 
 	$effect(() => {
@@ -339,7 +329,7 @@
 				{/if}
 
 				<div
-					class="pointer-events-none flex size-full min-h-0 flex-col items-center justify-end gap-16 pb-[76px]"
+					class="pointer-events-none flex size-full min-h-0 flex-col items-center justify-end gap-16 py-[76px]"
 				>
 					{#if pickerOpen}
 						<div
@@ -437,7 +427,7 @@
 	<GlassTooltipGroup tether={controlsTether} />
 	<GlassTooltipGroup tether={actionsTether} />
 
-	{#if index < total - 1}
+	{#if !pickerOpen && index < total - 1}
 		<button
 			type="button"
 			class={cn(

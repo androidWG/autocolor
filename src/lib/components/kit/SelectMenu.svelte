@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import { chooseDropdownSide, dropdownListHeight, type DropdownSide } from '#lib/dropdown';
+	import {
+		chooseDropdownSide,
+		dropdownListHeight,
+		visibleDropdownOptions,
+		type DropdownSide
+	} from '#lib/dropdown';
 	import { cn } from '#lib/ui';
 	import OptionList from './OptionList.svelte';
 	import OptionRow from './OptionRow.svelte';
@@ -21,6 +26,7 @@
 		variant?: 'glass' | 'transparent';
 		align?: 'start' | 'center' | 'end';
 		disabled?: boolean;
+		showSelected?: boolean;
 		class?: string;
 	};
 
@@ -34,6 +40,7 @@
 		variant = 'glass',
 		align = 'start',
 		disabled = false,
+		showSelected = true,
 		class: className = ''
 	}: Props = $props();
 
@@ -41,6 +48,7 @@
 	let triggerEl = $state<HTMLButtonElement | null>(null);
 	let side = $state<DropdownSide>('bottom');
 	let selectedLabel = $derived(options.find((option) => option.value === value)?.label ?? '');
+	let visibleOptions = $derived(visibleDropdownOptions(options, value, showSelected));
 
 	function handleOpenChange(next: boolean): void {
 		if (next && triggerEl) {
@@ -48,7 +56,7 @@
 			side = chooseDropdownSide({
 				triggerTop: rect.top,
 				triggerBottom: rect.bottom,
-				naturalHeight: dropdownListHeight(options.length),
+				naturalHeight: dropdownListHeight(visibleOptions.length),
 				viewportHeight: window.innerHeight,
 				sideOffset: 6
 			});
@@ -79,12 +87,12 @@
 	</DropdownMenu.Trigger>
 	<OptionList {side} {align} {variant} widthClass={listWidthClass} {open}>
 		<DropdownMenu.RadioGroup {value} onValueChange={(next) => onValueChange(String(next))}>
-			{#each options as option, index (option.value)}
+			{#each visibleOptions as option, index (option.value)}
 				<OptionRow
 					value={option.value}
 					label={option.label}
 					{index}
-					count={options.length}
+					count={visibleOptions.length}
 					{open}
 				/>
 			{/each}

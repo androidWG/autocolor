@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import DropdownSmall from '#lib/components/kit/DropdownSmall.svelte';
 import SelectMenu from '#lib/components/kit/SelectMenu.svelte';
+import OptionListHarness from './helpers/OptionListHarness.svelte';
 import '../src/routes/layout.css';
 
 const props = {
@@ -13,13 +14,56 @@ const props = {
 };
 
 describe('OptionList', () => {
-	it('caps the border box at five compact rows and fades only the edges with more content', async () => {
+	for (const { size, rowHeight, padding, radius, maxHeight, naturalHeight } of [
+		{ size: 'sm', rowHeight: 26, padding: 4, radius: 16, maxHeight: 140, naturalHeight: 88 },
+		{ size: 'md', rowHeight: 34, padding: 8, radius: 26, maxHeight: 188, naturalHeight: 120 }
+	] as const) {
+		it(`${size}: caps at five rows and updates the edge fades on scroll and keyboard focus`, async () => {
+			await render(OptionListHarness, { size, maxHeight });
+			await page.getByRole('button', { name: 'Choose' }).click();
+			const menu = page.getByRole('menu');
+			await expect.element(menu).toBeVisible();
+			const list = menu.element() as HTMLElement;
+			await expect.poll(() => list.offsetHeight).toBe(maxHeight);
+			expect(getComputedStyle(list).padding).toBe(`${padding}px`);
+			expect(getComputedStyle(list).borderRadius).toBe(`${radius}px`);
+			const firstRow = page.getByRole('menuitemradio', { name: 'A' }).element();
+			expect(firstRow.clientHeight).toBe(rowHeight);
+			await expect.element(menu).toHaveAttribute('data-fade-top', 'false');
+			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'true');
+
+			const scroller = list.querySelector<HTMLElement>('.overflow-y-auto')!;
+			scroller.scrollTop = rowHeight / 2;
+			await expect.element(menu).toHaveAttribute('data-fade-top', 'true');
+			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'true');
+
+			await userEvent.keyboard('{End}');
+			await expect.element(page.getByRole('menuitemradio', { name: 'F' })).toHaveFocus();
+			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'false');
+			await userEvent.keyboard('{Home}');
+			await expect.element(page.getByRole('menuitemradio', { name: 'A' })).toHaveFocus();
+			await expect.element(menu).toHaveAttribute('data-fade-top', 'false');
+			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'true');
+		});
+
+		it(`${size}: uses natural height and hides both fades when three rows fit`, async () => {
+			await render(OptionListHarness, { size, maxHeight, count: 3 });
+			await page.getByRole('button', { name: 'Choose' }).click();
+			const menu = page.getByRole('menu');
+			await expect.element(menu).toBeVisible();
+			await expect.poll(() => (menu.element() as HTMLElement).offsetHeight).toBe(naturalHeight);
+			await expect.element(menu).toHaveAttribute('data-fade-top', 'false');
+			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'false');
+		});
+	}
+
+	it('caps the border box at five 34px rows (188px) and fades only the edges with more content', async () => {
 		await render(DropdownSmall, props);
 		await page.getByRole('button').click();
 		const menu = page.getByRole('menu');
 		await expect.element(menu).toBeVisible();
 		const list = menu.element() as HTMLElement;
-		await vi.waitFor(() => expect(list.offsetHeight).toBe(140));
+		await vi.waitFor(() => expect(list.offsetHeight).toBe(188));
 		expect(list.dataset.overflow).toBe('true');
 		const top = list.querySelector('[data-fade="top"]')!;
 		const bottom = list.querySelector('[data-fade="bottom"]')!;
@@ -52,7 +96,7 @@ describe('OptionList', () => {
 		await userEvent.keyboard('{Enter}');
 		const menu = page.getByRole('menu');
 		await expect.element(menu).toBeVisible();
-		await vi.waitFor(() => expect(menu.element().getBoundingClientRect().height).toBe(140));
+		await vi.waitFor(() => expect(menu.element().getBoundingClientRect().height).toBe(188));
 		await userEvent.keyboard('{End}');
 		await expect.element(page.getByRole('menuitemradio', { name: 'F' })).toHaveFocus();
 		await expect.element(menu).toHaveAttribute('data-fade-bottom', 'false');
@@ -67,7 +111,7 @@ describe('OptionList', () => {
 		const menu = page.getByRole('menu');
 		await expect.element(menu).toBeVisible();
 		await vi.waitFor(() => {
-			expect(menu.element().getBoundingClientRect().height).toBe(88);
+			expect(menu.element().getBoundingClientRect().height).toBe(120);
 			expect(menu.element().getAttribute('data-fade-bottom')).toBe('false');
 		});
 	});

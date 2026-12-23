@@ -38,10 +38,9 @@
 		ondragend
 	}: Props = $props();
 
-	// The design's 26/20px icon boxes include internal glyph padding (the drawn glyph
-	// is ~22/17px). Lucide glyphs fill more of their 24px viewBox, so render them at
-	// 24/18px to keep the same visual inset inside the 46/36px button.
-	let iconSize = $derived({ md: 24, sm: 18, xs: 16 }[size]);
+	// The design's icon boxes include internal glyph padding; Lucide glyphs fill
+	// more of their 24px viewBox, so render them slightly smaller than the box.
+	let iconSize = $derived({ md: 24, sm: 18, xs: 12 }[size]);
 </script>
 
 <GlassTooltip {label} side={tooltipSide} {disabled} tether={tooltipTether}>

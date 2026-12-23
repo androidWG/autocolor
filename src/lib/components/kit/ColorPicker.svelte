@@ -243,14 +243,14 @@
 				aria-hidden="true"
 			></span>
 		</div>
-		<div class="flex h-6 w-full shrink-0 items-center justify-between gap-1 px-3">
+		<div class="flex h-6 w-full shrink-0 items-center justify-between px-3">
 			<div class="flex min-w-0 flex-1 items-center">
 				<span class="font-mono text-[18px] leading-6 text-ink-disabled-light" aria-hidden="true">
 					#
 				</span>
 				<input
 					type="text"
-					class="min-w-0 flex-1 border-0 bg-transparent font-mono text-[18px] leading-6 tracking-[0.02em] text-ink-light uppercase outline-none focus-visible:underline focus-visible:decoration-ink-light focus-visible:underline-offset-2"
+					class="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[18px] leading-6 tracking-[-0.01em] text-ink-light uppercase outline-none focus-visible:underline focus-visible:decoration-ink-light focus-visible:underline-offset-2"
 					inputmode="text"
 					maxlength="9"
 					autocomplete="off"
@@ -280,6 +280,7 @@
 					options={formatOptions}
 					tone={effectiveTone}
 					triggerLabel={m.picker_format_label()}
+					showSelected={false}
 					onValueChange={(next: string) => changeFormat(next as PickerColorFormat)}
 				/>
 			</div>
