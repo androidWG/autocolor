@@ -74,7 +74,7 @@ Users can lock swatches, add a Lab-midpoint colour, remove/reorder swatches, edi
 - **Do not re-test library colour science.** Culori is trusted; tests cover our rules (hex normalisation, format strings, clamping/revert, locks, invariants, UI).
 - **TDD for pure logic** (colour math, stats, palette operations, state schema/migration, shortcuts, contrast, colorblind simulation, tweaks, shades, colour names): write the failing test first.
 - **Component behaviour tests** use the Vitest browser project (`tests/**/*.svelte.spec.ts`, Chromium via Playwright): interactions, keyboard, focus/Escape, accessible names.
-- **End-to-end tests** use Playwright Test against the static build: load, generate, lock, add/remove/reorder, edit, copy/export, persistence/migration, theme/overlay, language, reduced motion, base path, no-cassette smoke.
+- **End-to-end tests** use Playwright Test against the static build: load, generate, lock, add/remove/reorder, edit, copy, persistence/migration, theme/overlay, language, reduced motion, base path, no-cassette smoke.
 - **Visual snapshots** cover swatches, kit, and key views in light/dark (deterministic; no random generation). Update only for intentional visual changes.
 - Test files use `.spec.ts` and import project modules through `#lib/...`. Assert behaviour and CSS token/recipe contracts, not brittle implementation details.
 

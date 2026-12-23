@@ -54,7 +54,7 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. Written fo
 - **Key refs:** frames `Generator/Default` (`74:3177`), `Generator/Preview/Light` (`261:6602`), `Generator/Preview/Dark` (`261:5652`), `Generator/Contrast Drag` (`259:5297`), `Generator/Contrast Check` (`32:1579`), `Generator/Colorblind` (`176:1026`), `Generator/Twweak Palette` (`246:1623`, Figma's spelling). Component sets: `Tooltip` (`261:6463`), `Color Picker` (`285:9196`), `Dropdown/Small` (`285:8986`), `Color Shade` (`87:3912`), `Color` (`8:126`; `View=Locked` `289:3596`/`289:3614` resting, `289:3739`/`289:3757` hover). Demos/animations (timing/easing reference only): Option List Overflow (`285:9151`), Color Picker Open (`286:9495`), Animation page (`138:3791`, never a visual/layout reference).
 - **Color Picker may change:** the Color Picker design is expected to evolve; do not panic if the Figma `Color Picker` component diverges from the current implementation. Re-audit before starting picker work and treat the documented Step 1.3b/1.3c decisions and Design notes as the current baseline until a newer Figma version is intentionally adopted.
 - **Two color contexts (important):** do not trust Figma variant labels (`Background=Dark/Light`, `Color Scheme=Dark/Light`, `Type=Glass/Transparent`) as APIs.
-  1. **App-theme controls** on page background/non-swatch surfaces (navigation, menus, dialogs, page buttons/status) follow the app light/dark theme.
+  1. **App-theme controls** on page background/non-swatch surfaces (navigation, menus, dialogs, page buttons) follow the app light/dark theme.
   2. **Swatch-overlay controls** over a swatch (hex pill, colour name, hover controls/actions, contrast previews/tags/stats, overlay glass) derive light/dark ink/glass from the swatch colour beneath via WCAG contrast, identically in both app themes.
      Use semantic props/helpers (surface context + auto overlay tone); test both themes × light/dark swatches.
 - **Visual system:** full-height rounded swatch cards, 8px gaps, 62px navigation bar, light/dark app themes, glass/blur surfaces with conic shine strokes and layered shadows. Use Figma Styles as the material source of truth via `src/lib/styles/tokens.css` and `materials.css`; keep 2–3 background shades per app theme plus documented exceptions. Hovered swatch top corners are **24px** (same as bottom; `Swatch Roundedness Hover: 18` retired). Fonts: Space Grotesk 400/700 (headings/badges), DM Sans 400/500 (interface/body), Space Mono 400/700 + 700 italic (data/hex/stats + wordmark); scoped Google Fonts. Single **dark** custom tooltip in both themes; never native `title`.
@@ -230,18 +230,18 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
   - **Context:** Step 1.1a only folded the parts its target tree named (`state/`, `palette/`, `styles/`, `components/{kit,shell,palette}`); the 2026-12-19 analysis deliberately left the rest flat. Extraction from `+page.svelte` and `color-names.ts` then grew the root to 19 `.ts` modules, and Phases 2–6 add `colorblind.ts`, `tweak.ts`, `shades.ts`, `rolling-number.ts` at the root unless we group now. This step completes the deferred structural cleanup before new feature modules land.
   - **Target tree** (`src/lib`; every module in its concern folder, no `.ts` at the root):
 
-    | Concern                                 | Folder        | Current                                                                                               | Planned                                                                                                 |
-    | --------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-    | Colour engine + colour math             | `color/`      | `color.ts`, `contrast.ts`, `color-names.ts`                                                           | `colorblind.ts` (3.1), `tweak.ts` (4.1), `shades.ts` (5.1)                                              |
-    | Palette structure + ops                 | `palette/`    | `index.ts`, `operations.ts`                                                                           | —                                                                                                       |
-    | Generation + statistics                 | `generate/`   | `stats.ts`, `generator.ts`, `auto/`                                                                   | —                                                                                                       |
-    | Translated option labels/hints          | `labels/`     | `methods.ts` (method + colorblind/view labels)                                                        | any future option label maps                                                                            |
-    | Persisted state + app context           | `state/`      | `schema.ts`, `storage.ts`, `theme.ts`, `overlay.ts`, `surface.ts`                                     | —                                                                                                       |
-    | UI mechanics (geometry/motion/controls) | `ui/`         | `cn.ts` (from `ui.ts`), `notch.ts`, `motion.ts`, `slider.ts`, `dropdown.ts`, `navigation.ts`          | `rolling-number.ts` (6.2a)                                                                              |
-    | Browser APIs                            | `browser/`    | `clipboard.ts`, `download.ts`, `shortcuts.ts`                                                         | —                                                                                                       |
-    | Data assets (training + prior)          | `data/`       | `cassette.ts`, `cassette.json`, `prior.json`                                                          | —                                                                                                       |
-    | CSS tokens/recipes/motion               | `styles/`     | `tokens.css`, `materials.css`, `motion.css`                                                           | —                                                                                                       |
-    | Components by role                      | `components/` | `kit/`, `shell/`, `palette/`; move `SwatchSurface.svelte` from `components/` to `components/palette/` | legacy `Bottombar`/`ColorEditor`/`Swatch`/`ToolButton`/`Topbar` stay at `components/` until 1.3–1.4/8.1 |
+    | Concern                                 | Folder        | Current                                                                                               | Planned                                                    |
+    | --------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+    | Colour engine + colour math             | `color/`      | `color.ts`, `contrast.ts`, `color-names.ts`                                                           | `colorblind.ts` (3.1), `tweak.ts` (4.1), `shades.ts` (5.1) |
+    | Palette structure + ops                 | `palette/`    | `index.ts`, `operations.ts`                                                                           | —                                                          |
+    | Generation + statistics                 | `generate/`   | `stats.ts`, `generator.ts`, `auto/`                                                                   | —                                                          |
+    | Translated option labels/hints          | `labels/`     | `methods.ts` (method + colorblind/view labels)                                                        | any future option label maps                               |
+    | Persisted state + app context           | `state/`      | `schema.ts`, `storage.ts`, `theme.ts`, `overlay.ts`, `surface.ts`                                     | —                                                          |
+    | UI mechanics (geometry/motion/controls) | `ui/`         | `cn.ts` (from `ui.ts`), `notch.ts`, `motion.ts`, `slider.ts`, `dropdown.ts`, `navigation.ts`          | `rolling-number.ts` (6.2a)                                 |
+    | Browser APIs                            | `browser/`    | `clipboard.ts`, `download.ts`, `shortcuts.ts`                                                         | —                                                          |
+    | Data assets (training + prior)          | `data/`       | `cassette.ts`, `cassette.json`, `prior.json`                                                          | —                                                          |
+    | CSS tokens/recipes/motion               | `styles/`     | `tokens.css`, `materials.css`, `motion.css`                                                           | —                                                          |
+    | Components by role                      | `components/` | `kit/`, `shell/`, `palette/`; move `SwatchSurface.svelte` from `components/` to `components/palette/` | — (legacy components already deleted in Steps 1.2–1.4)     |
 
   - **Placement rules for new modules:** pure colour work → `color/`; palette-level metrics/ops → `palette/`; sampling/statistics/prior → `generate/`; translated labels → `labels/`; state/theme/overlay/surface context → `state/`; geometry/motion/control mechanics and class-name joining → `ui/`; Clipboard/download/keyboard → `browser/`; JSON corpora/priors → `data/`; CSS → `styles/`; Svelte components → `components/{kit,shell,palette}`.
   - **Mechanics:** pure file moves + import rewrites through `#lib/...`; rename `ui.ts` → `ui/cn.ts` and update every `cn` import; update `generate/auto/prior.ts` (`../../data/prior.json`), `data/cassette.ts`, and the training scripts (`scripts/build-prior.ts`, `scripts/evaluate-prior.ts`, `scripts/curate.ts`, `scripts/analyze-curation.ts`) for the new cassette/prior paths; no exported symbol renames beyond the path change; no behaviour or visual change. `#lib/*` already maps to `src/lib/*`, so `package.json`/`tsconfig.json` need no change.
@@ -293,8 +293,8 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 - [ ] **3.3 Split original/simulated swatch view**
   - **Plan: pending** (L) — `docs/plans/3.3-colorblind-split.md`
   - Implement `View=Split` cards: original color top, simulated color bottom, divider notch/arrows, labels/hex; animate divider/card states per Figma.
-  - Keep colors display-only: no generation, lock, copy, or export behavior changes; copy still copies true hex unless Figma explicitly specifies otherwise.
-  - **Tests:** unit test for display-only invariance (simulation never touches palette/locks/export); component test for filter change + split view; E2E colorblind flow; visual snapshots of split cards per filter.
+  - Keep colors display-only: no generation, lock, or copy behavior changes; copy still copies true hex unless Figma explicitly specifies otherwise.
+  - **Tests:** unit test for display-only invariance (simulation never touches palette/locks); component test for filter change + split view; E2E colorblind flow; visual snapshots of split cards per filter.
   - Acceptance: split view updates with filter + palette; visual match; tests for display-only invariance; snapshots pass.
 
 - [ ] **3.4 Colorblind motion and polish**
@@ -318,7 +318,7 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
   - Acceptance: dragging sliders previews smoothly; confirm commits only unlocked colors; cancel restores exact prior palette; locks never change.
 
 - [ ] **4.3 Tweak motion and history integration**
-  - Animate preview row appearance/updates, slider thumb states, apply/cancel feedback; integrate with existing undo/status patterns.
+  - Animate preview row appearance/updates, slider thumb states, apply/cancel feedback; integrate with existing undo patterns.
   - Acceptance: interruption-safe, reduced motion respected; undo restores previous committed palette.
 
 ### Phase 5 — Additional swatch views and components
@@ -376,7 +376,7 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 ### Phase 7 — Accessibility, i18n, QA
 
 - [ ] **7.1 Keyboard and screen-reader audit**
-  - Verify Space/1–9/L/U/Escape, focus order, focus trap/return in dialogs/menus/popovers, `aria-label`/`aria-pressed`/`aria-expanded`, custom tooltip `aria-describedby`/focus visibility/Escape dismissal, live announcements for pass/fail and status.
+  - Verify Space/1–9/L/U/Escape, focus order, focus trap/return in dialogs/menus/popovers, `aria-label`/`aria-pressed`/`aria-expanded`, custom tooltip `aria-describedby`/focus visibility/Escape dismissal, live announcements for pass/fail.
   - Ensure shortcuts don't fire inside form controls, menus, dialogs, or contenteditable; verify numeric inputs (`inputmode="numeric"`), editable slider values (digit/sign keyboard path), and hex editable field with screen reader labels.
   - **Tests:** automated **axe accessibility pass** (Playwright + `@axe-core/playwright`) over major views × light/dark themes; keyboard-only E2E walkthrough covering every feature; assert zero native `title` attributes and zero critical/serious axe violations.
   - Acceptance: keyboard-only walkthrough covers all features; axe accessibility check clean for major views; no native browser tooltips appear anywhere; mobile numeric keyboard attributes present (desktop layout still deferred).
@@ -400,7 +400,7 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 ### Phase 8 — Cleanup and release readiness
 
 - [ ] **8.1 Remove prototype scaffolding**
-  - Remove `/notch` and temporary `/kit` routes plus their prototype message keys; keep production notch module + tests. (Old `Icon.svelte`/`icons.ts` are already removed in Step 1.1a; old Topbar/Bottombar/Swatch/ToolButton are removed as Steps 1.2–1.4 replace them.)
+  - Remove `/notch` and temporary `/kit` routes plus their prototype message keys; keep production notch module + tests. Legacy `Icon`/`Topbar`/`Bottombar`/`Swatch`/`ToolButton`/`ColorEditor` are already removed.
   - Delete obsolete old components/classes/tokens no longer referenced; check no dead imports and no leftover native `title` tooltips.
   - Confirm all temporary prototype-only message keys are removed or promoted across `en`/`fr`/`pt`.
   - Update README/AGENTS architecture table and styling rules to match final app.

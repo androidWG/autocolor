@@ -1,6 +1,6 @@
 # autocolor
 
-A small, client-only palette generator. It builds palettes of two to sixteen colours either from a learned statistical prior that imitates a curated cassette, or from classic colour harmonies, and lets you lock, reorder, edit, copy, and export the result.
+A small, client-only palette generator. It builds palettes of two to sixteen colours either from a learned statistical prior that imitates a curated cassette, or from classic colour harmonies, and lets you lock, reorder, edit, and copy the result.
 
 ## How Auto works
 
