@@ -27,6 +27,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await seed(page, theme);
 		await page.goto('/');
 		await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);
+		await expect(page.locator('[title]')).toHaveCount(0);
 		await page.evaluate(() => document.fonts.ready);
 		await expect(page).toHaveScreenshot(`palette-${theme}.png`, {
 			fullPage: true
@@ -159,9 +160,34 @@ for (const theme of ['light', 'dark'] as const) {
 		await seed(page, theme);
 		await page.goto(`${process.env.BASE_PATH ?? ''}/kit`);
 		await expect(page.getByRole('heading', { name: /Component kit preview/ })).toBeVisible();
+		await expect(page.locator('[title]')).toHaveCount(0);
 		await page.evaluate(() => document.fonts.ready);
 		await expect(page).toHaveScreenshot(`kit-${theme}.png`, {
 			fullPage: true
 		});
+	});
+
+	test(`hovered swatch control shadow (${theme})`, async ({ page }) => {
+		await seed(page, theme);
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await card.hover();
+		const remove = card.getByRole('button', { name: 'Remove' });
+		await remove.hover();
+		await expect(remove).not.toHaveCSS('box-shadow', 'none');
+		await expect(page.getByRole('tooltip')).toHaveText('Remove');
+		await expect(card).toHaveScreenshot(`swatch-remove-hover-${theme}.png`);
+	});
+
+	test(`picker format menu (${theme})`, async ({ page }) => {
+		await seed(page, theme);
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await card.hover();
+		await card.getByRole('button', { name: 'Edit' }).click();
+		await card.getByRole('button', { name: 'Colour format Hex' }).click();
+		const menu = page.getByRole('menu');
+		await expect(menu.getByRole('menuitemradio')).toHaveCount(5);
+		await expect(menu).toHaveScreenshot(`picker-format-menu-${theme}.png`);
 	});
 }
