@@ -515,7 +515,7 @@ describe('SwatchCard', () => {
 		expect(cards()[1].dataset.locked).toBe('true');
 	});
 
-	it('blocks removal at two colours with a min-slots status', async () => {
+	it('blocks removal at two colours', async () => {
 		const screen = await render(PaletteHarness, {
 			colours: ['1d2b2a', '8fd0c0'],
 			locked: [false, false]
@@ -526,12 +526,9 @@ describe('SwatchCard', () => {
 			.elementLocator(cards()[0].querySelector<HTMLElement>('button[aria-label="Remove"]')!)
 			.click();
 		await expect.poll(() => cards().length).toBe(2);
-		expect(screen.container.querySelector('[aria-live="polite"]')!.textContent).toContain(
-			'at least 2'
-		);
 	});
 
-	it('caps adding at sixteen colours with a max-slots status', async () => {
+	it('caps adding at sixteen colours', async () => {
 		const full = Array.from({ length: 16 }, (_, i) => {
 			const channel = Math.round((i / 15) * 255)
 				.toString(16)
@@ -550,7 +547,6 @@ describe('SwatchCard', () => {
 		addButton.focus();
 		addButton.click();
 		await expect.poll(() => cards().length).toBe(16);
-		expect(screen.container.querySelector('[aria-live="polite"]')!.textContent).toContain('16');
 	});
 
 	it('suppresses global shortcuts while typing in the picker dialog', async () => {

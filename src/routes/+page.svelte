@@ -1,28 +1,22 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { m } from '#lib/paraglide/messages.js';
-	import { formatHex, randomHex } from '#lib/color';
+	import { randomHex } from '#lib/color';
 	import { generate } from '#lib/generator';
 	import type { Method } from '#lib/generator';
 	import type { PickerColorFormat } from '#lib/color';
-	import { methodLabel } from '#lib/methods';
 	import { navigationModeFor } from '#lib/navigation';
 	import { clipboardHex, copyToClipboard } from '#lib/clipboard';
-	import { downloadPalette } from '#lib/download';
 	import {
 		addMidpoint,
 		lockAll as lockAllSlots,
 		moveSlot,
 		removeAt,
-		resizePalette,
 		toggleLock as toggleLockSlot,
 		unlockAll as unlockAllSlots,
 		updateColour as updateColourSlot
 	} from '#lib/palette/operations';
 	import { handleShortcutEvent } from '#lib/shortcuts';
 	import {
-		MAX_SLOTS,
-		MIN_SLOTS,
 		type ColorblindType,
 		type PersistedState,
 		type SwatchView,
@@ -31,7 +25,6 @@
 	import { createDefaultState, loadPersistedState, savePersistedState } from '#lib/state/storage';
 	import { setThemePreference, type ThemePreference } from '#lib/theme';
 	import Navigation from '#lib/components/shell/Navigation.svelte';
-	import Bottombar from '#lib/components/Bottombar.svelte';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
 
 	const initial = createDefaultState();
@@ -46,10 +39,7 @@
 	let tweakActive = $state(initial.tweakActive);
 	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
 	let version = $state(0);
-	let status = $state('');
-	let error = $state(false);
 	let ready = $state(false);
-	let statusTimer: ReturnType<typeof setTimeout> | null = null;
 	let navigationMode = $derived(navigationModeFor(activeView, tweakActive));
 
 	function toPersistedState(): PersistedState {
@@ -89,32 +79,15 @@
 		return true;
 	}
 
-	function showStatus(message: string, isError = false) {
-		status = message;
-		error = isError;
-		if (statusTimer) clearTimeout(statusTimer);
-		statusTimer = setTimeout(() => {
-			error = false;
-		}, 4000);
-	}
-
 	function regenerate() {
-		const started = performance.now();
 		const slots = colours.map((colour, index) => (locked[index] ? colour : null));
 		let next: (string | null)[];
 		try {
 			next = generate(slots, { method, random: Math.random });
-		} catch (cause) {
-			showStatus(m.status_auto_error({ error: String(cause) }), true);
+		} catch {
 			return;
 		}
 		colours = next.map((colour) => colour ?? randomHex());
-		const elapsed = Math.round(performance.now() - started);
-		showStatus(
-			method === 'AUTO'
-				? m.status_auto({ ms: elapsed })
-				: m.status_method({ method: methodLabel(method), ms: elapsed })
-		);
 	}
 
 	function applyResult(result: {
@@ -126,16 +99,6 @@
 		colours = result.colours;
 		locked = result.locked;
 		return true;
-	}
-
-	function setSize(value: number) {
-		const result = resizePalette(colours, locked, value, () =>
-			Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) =>
-				b.toString(16).padStart(2, '0')
-			).join('')
-		);
-		applyResult(result);
-		regenerate();
 	}
 
 	function setMethod(value: Method) {
@@ -179,26 +142,16 @@
 
 	function addColourAfter(index: number) {
 		const result = addMidpoint(colours, locked, index);
-		if (!result) {
-			if (colours.length >= MAX_SLOTS) showStatus(m.status_max_slots({ max: MAX_SLOTS }), true);
-			return;
-		}
+		if (!result) return;
 		applyResult(result);
 		version += 1;
-		const added = result.colours[index + 1] ?? '';
-		showStatus(m.status_added({ hex: formatHex(added) }));
 	}
 
 	function removeColour(index: number) {
 		const result = removeAt(colours, locked, index);
-		if (!result) {
-			if (colours.length <= MIN_SLOTS) showStatus(m.status_min_slots({ min: MIN_SLOTS }), true);
-			return;
-		}
-		const removed = colours[index] ?? '';
+		if (!result) return;
 		applyResult(result);
 		version += 1;
-		showStatus(m.status_removed({ hex: formatHex(removed) }));
 	}
 
 	function moveColour(from: number, to: number) {
@@ -206,15 +159,7 @@
 	}
 
 	async function copyText(text: string) {
-		const outcome = await copyToClipboard(text);
-		if (outcome === 'copied') showStatus(m.status_copied({ hex: text }));
-		else if (outcome === 'copy_failed') showStatus(m.status_copy_failed(), true);
-		else showStatus(m.status_copy_unavailable(), true);
-	}
-
-	function exportPalette() {
-		downloadPalette(colours);
-		showStatus(m.status_exported({ count: colours.length }));
+		await copyToClipboard(text);
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -230,11 +175,9 @@
 		const restored = restore();
 		ready = true;
 		if (!restored) regenerate();
-		showStatus(m.status_ready());
 		window.addEventListener('keydown', onKeydown);
 		return () => {
 			window.removeEventListener('keydown', onKeydown);
-			if (statusTimer) clearTimeout(statusTimer);
 		};
 	});
 </script>
@@ -285,15 +228,4 @@
 			{/each}
 		{/key}
 	</main>
-
-	<Bottombar
-		count={colours.length}
-		max={MAX_SLOTS}
-		{status}
-		{error}
-		onSize={setSize}
-		onLockAll={lockAll}
-		onUnlockAll={unlockAll}
-		onExport={exportPalette}
-	/>
 </div>

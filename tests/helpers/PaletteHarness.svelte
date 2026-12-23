@@ -1,10 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Tooltip } from 'bits-ui';
-	import { m } from '#lib/paraglide/messages.js';
-	import { formatHex, type PickerColorFormat } from '#lib/color';
+	import type { PickerColorFormat } from '#lib/color';
 	import { addMidpoint, moveSlot, removeAt } from '#lib/palette/operations';
-	import { MAX_SLOTS, MIN_SLOTS } from '#lib/state/schema';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
 
 	type Props = {
@@ -23,8 +21,6 @@
 
 	let colours = $state<string[]>(untrack(() => [...initialColours]));
 	let locked = $state<boolean[]>(untrack(() => [...initialLocked]));
-	let status = $state('');
-	let error = $state(false);
 	let version = $state(0);
 	let colorFormat = $state<PickerColorFormat>(untrack(() => initialFormat));
 
@@ -37,33 +33,16 @@
 
 	function addAfter(index: number) {
 		const result = addMidpoint(colours, locked, index);
-		if (!result) {
-			if (colours.length >= MAX_SLOTS) {
-				status = m.status_max_slots({ max: MAX_SLOTS });
-				error = true;
-			}
-			return;
-		}
+		if (!result) return;
 		apply(result);
 		version += 1;
-		status = m.status_added({ hex: formatHex(result.colours[index + 1] ?? '') });
-		error = false;
 	}
 
 	function remove(index: number) {
 		const result = removeAt(colours, locked, index);
-		if (!result) {
-			if (colours.length <= MIN_SLOTS) {
-				status = m.status_min_slots({ min: MIN_SLOTS });
-				error = true;
-			}
-			return;
-		}
-		const removed = colours[index] ?? '';
+		if (!result) return;
 		apply(result);
 		version += 1;
-		status = m.status_removed({ hex: formatHex(removed) });
-		error = false;
 	}
 
 	function move(from: number, to: number) {
@@ -98,13 +77,10 @@
 						onContrast={() => {}}
 						{colorFormat}
 						onFormatChange={(next: PickerColorFormat) => (colorFormat = next)}
-						onCopyText={(text: string) => {
-							status = m.status_copied({ hex: text });
-						}}
+						onCopyText={() => {}}
 					/>
 				{/each}
 			{/key}
 		</main>
-		<p class:text-danger={error} aria-live="polite">{status}</p>
 	</div>
 </Tooltip.Provider>

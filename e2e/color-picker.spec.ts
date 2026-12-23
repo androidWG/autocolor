@@ -76,7 +76,7 @@ test('picker opens, edits hex, copies the selected format and persists format-dr
 	await expect(hex).toHaveValue('AABBCC');
 	await page.getByRole('button', { name: 'Copy HSB' }).click();
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('HSB(');
-	await expect(page.locator('[aria-live="polite"]')).toContainText('HSB(');
+	await expect(page.locator('[aria-live="polite"]')).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'Colour format HSB' }).click();
 	await page.getByRole('menuitemradio', { name: 'RGB' }).click();

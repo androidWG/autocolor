@@ -35,7 +35,7 @@ test('loads the default palette without console errors', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('banner')).toBeVisible();
 	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);
-	await expect(page.getByRole('contentinfo')).toContainText('5 colours');
+	await expect(page.getByRole('contentinfo')).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
 
@@ -83,31 +83,45 @@ test('swatch cards sit side by side with 8px gaps and toggle locks on hover', as
 	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(false);
 });
 
-test('lock all and unlock all update every lock', async ({ page }) => {
+test('L and U shortcuts lock and unlock every swatch', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);
-	await page.getByRole('button', { name: 'Lock all', exact: true }).click();
+	await page.keyboard.press('l');
 	await expect
 		.poll(async () => (await readStored(page)).locked)
 		.toEqual([true, true, true, true, true]);
-	await page.getByRole('button', { name: 'Unlock all', exact: true }).click();
+	await page.keyboard.press('u');
 	await expect
 		.poll(async () => (await readStored(page)).locked)
 		.toEqual([false, false, false, false, false]);
 });
 
-test('palette size ranges from 2 to 16', async ({ page }) => {
+test('add and remove keep the palette between 2 and 16 colours', async ({ page }) => {
 	await page.goto('/');
 	const swatches = page.locator('#palette [role="listitem"]');
 	await expect(swatches).toHaveCount(5);
-	const slider = page.getByRole('slider').first();
-	await slider.focus();
-	for (let i = 0; i < 20; i += 1) await page.keyboard.press('ArrowRight');
+	for (let i = 0; i < 11; i += 1) {
+		await swatches.nth(0).hover();
+		await page
+			.getByRole('button', { name: 'Add colour between these two colours' })
+			.first()
+			.click();
+	}
 	await expect(swatches).toHaveCount(16);
-	await expect(page.getByRole('contentinfo')).toContainText('16 colours');
-	for (let i = 0; i < 20; i += 1) await page.keyboard.press('ArrowLeft');
+	await swatches.nth(0).hover();
+	await expect(
+		page.getByRole('button', { name: 'Add colour between these two colours' }).first()
+	).toBeVisible();
+	await page.getByRole('button', { name: 'Add colour between these two colours' }).first().click();
+	await expect(swatches).toHaveCount(16);
+	for (let i = 0; i < 14; i += 1) {
+		await swatches.nth(0).hover();
+		await page.getByRole('button', { name: 'Remove' }).first().click();
+	}
 	await expect(swatches).toHaveCount(2);
-	await expect(page.getByRole('contentinfo')).toContainText('2 colours');
+	await swatches.nth(0).hover();
+	await page.getByRole('button', { name: 'Remove' }).first().click();
+	await expect(swatches).toHaveCount(2);
 });
 
 test('add midpoint, remove and reorder preserve locks', async ({ page }) => {
@@ -117,7 +131,6 @@ test('add midpoint, remove and reorder preserve locks', async ({ page }) => {
 	await swatches.nth(1).hover();
 	await page.getByRole('button', { name: 'Add colour between these two colours' }).first().click();
 	await expect(swatches).toHaveCount(6);
-	await expect(page.locator('[aria-live="polite"]')).toContainText('Added');
 
 	await swatches.nth(1).hover();
 	await page.getByRole('button', { name: 'Remove' }).first().click();
@@ -140,7 +153,7 @@ test('add midpoint, remove and reorder preserve locks', async ({ page }) => {
 		.not.toEqual(before);
 });
 
-test('edit colour, copy hex and export palette.txt', async ({ page, context }) => {
+test('edit colour and copy hex', async ({ page, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/');
 	const swatches = page.locator('#palette [role="listitem"]');
@@ -155,31 +168,19 @@ test('edit colour, copy hex and export palette.txt', async ({ page, context }) =
 		.toBe('rgb(51, 102, 153)');
 
 	await swatches.nth(0).getByRole('button', { name: /Copy/ }).first().click();
-	await expect(page.locator('[aria-live="polite"]')).toContainText('#336699');
 	const clipboard = await page.evaluate(() => navigator.clipboard.readText());
 	expect(clipboard).toBe('#336699');
-
-	const downloadPromise = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Export', exact: true }).click();
-	const download = await downloadPromise;
-	expect(download.suggestedFilename()).toBe('palette.txt');
-	const stream = await download.createReadStream();
-	const chunks: Buffer[] = [];
-	for await (const chunk of stream) chunks.push(Buffer.from(chunk as Uint8Array));
-	const text = Buffer.concat(chunks).toString('utf8');
-	expect(text.split('\n')[0]).toBe('#336699');
-	expect(text.split('\n')).toHaveLength(5);
+	await expect(page.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0);
 });
 
 test('persists palette across reload', async ({ page }) => {
 	await page.goto('/');
 	const swatches = page.locator('#palette [role="listitem"]');
 	await expect(swatches).toHaveCount(5);
-	await page.getByRole('button', { name: 'Lock all', exact: true }).click();
-	await page
-		.getByRole('button', { name: 'Export', exact: true })
-		.click()
-		.catch(() => {});
+	await page.keyboard.press('l');
+	await expect
+		.poll(async () => (await readStored(page)).locked)
+		.toEqual([true, true, true, true, true]);
 	const state = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
 	expect(state).not.toBeNull();
 	await page.reload();
@@ -219,7 +220,7 @@ test('falls back to defaults on corrupt storage', async ({ page }) => {
 	await page.evaluate((key) => localStorage.setItem(key, '{not json'), STORAGE_KEY);
 	await page.reload();
 	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);
-	await expect(page.getByRole('contentinfo')).toContainText('5 colours');
+	await expect(page.getByRole('contentinfo')).toHaveCount(0);
 });
 
 test('switches light/dark theme and language', async ({ page }) => {
@@ -251,8 +252,9 @@ test('switches light/dark theme and language', async ({ page }) => {
 	await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'pt'));
 	await page.reload();
 	await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe('pt');
-	await expect(page.getByRole('button', { name: 'Bloquear tudo', exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Desbloquear tudo', exact: true })).toBeVisible();
+	await expect(page.getByRole('banner')).toBeVisible();
+	await expect(page.getByRole('contentinfo')).toHaveCount(0);
+	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);
 });
 
 test('reduced motion disables transitions and animations', async ({ page }) => {
