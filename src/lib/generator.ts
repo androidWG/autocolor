@@ -4,9 +4,9 @@
  * Two families of method:
  *
  *   AUTO        samples a curated-feel palette from a statistical prior that
- *               was mined offline from the training cassette. Colours are
+ *               was mined offline from the training corpus. Colours are
  *               instantiated in Oklch and repaired against the prior plus a
- *               perceptual separation term. No cassette is shipped at runtime.
+ *               perceptual separation term. No corpus is shipped at runtime.
  *
  *   everything  derives new colours from an anchor colour's hue, saturation
  *   else        and value.

@@ -1,5 +1,5 @@
 /*
- * Deterministic train/test split for the training cassette.
+ * Deterministic train/test split for the training corpus.
  *
  * The split is stable for a given seed so evaluations and tests reproduce the
  * same held-out rows. Pure: no Node APIs, no Math.random.

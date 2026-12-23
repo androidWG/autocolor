@@ -478,7 +478,8 @@ export function sampleRecipe(
  *
  * When `condition` is false the locks are ignored entirely, so the plan is an
  * ordinary palette for `size` slots. Callers then overlay the locked colours and
- * only repair the free slots, which keeps locks independent of the generated colours.
+ * only repair the free slots, which keeps locks independent of the generated
+ * colours.
  */
 export function sampleRecipeWithPrior(
 	p: Prior,

@@ -7,7 +7,7 @@
  * against the prior plus a CIEDE2000 separation term -> return bare lowercase
  * hex with the locked slots preserved exactly.
  *
- * The cassette is never touched here: everything comes from the committed
+ * The training corpus is never touched here: everything comes from the committed
  * statistical prior (`src/lib/prior.json`).
  */
 

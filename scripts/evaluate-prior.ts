@@ -1,8 +1,9 @@
 /*
  * Offline evaluation of the Auto generator.
  *
- * Trains the prior on an 80% split of the cassette, generates palettes from it,
- * and compares them to the held-out 20% (the real target distribution) on:
+ * Trains the prior on an 80% split of the local training corpus, generates
+ * palettes from it, and compares them to the held-out 20% (the real target
+ * distribution) on:
  *
  *   - a logistic-regression discriminator (can a model tell them apart?)
  *   - Jensen-Shannon divergence of key histograms
@@ -19,14 +20,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import cassetteJson from '../src/lib/cassette.json' with { type: 'json' };
 import { generateFromPrior } from '../src/lib/auto/index.ts';
 import { hueFamilies, neutralCount, paletteStats } from '../src/lib/palette/index.ts';
 import { mulberry32, hueDistance, quantile } from '../src/lib/stats.ts';
+import { loadCorpus } from './prior/corpus.ts';
 import { splitRows } from './prior/split.ts';
 import { trainPrior } from './prior/train.ts';
 
-const cassette: string[][] = cassetteJson;
+const corpus: string[][] = loadCorpus();
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -197,9 +198,9 @@ function swatchesRow(palette: string[], note = ''): string {
 /* ---------------- main ---------------- */
 
 function main(): void {
-	const { train, test } = splitRows(cassette, 0.2, 1);
+	const { train, test } = splitRows(corpus, 0.2, 1);
 	console.log(`train rows: ${train.length}, test rows: ${test.length}`);
-	console.log(`cassette sha256: ${sha256(JSON.stringify(cassette))}`);
+	console.log(`corpus sha256: ${sha256(JSON.stringify(corpus))}`);
 
 	const prior = trainPrior(train);
 
@@ -394,7 +395,7 @@ ${rows}
 </table>
 <h2>Generated (first 100)</h2>
 ${genRows}
-<h2>Held-out cassette (first 100)</h2>
+<h2>Held-out corpus (first 100)</h2>
 ${testRows}
 </body>
 </html>`;

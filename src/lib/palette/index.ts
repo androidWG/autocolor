@@ -59,7 +59,7 @@ export function circularMean(hues: readonly number[]): number {
 /**
  * Group the chromatic colours of a palette into hue families. Colours are
  * sorted by hue and split wherever the circular gap exceeds `gap` degrees,
- * exactly the rule the trainer uses when it fingerprints the cassette.
+ * exactly the rule the trainer uses when it fingerprints the training corpus.
  */
 export function hueFamilies(palette: readonly string[], gap = HUE_FAMILY_GAP): Family[] {
 	const chromatic = palette

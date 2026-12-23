@@ -1,10 +1,10 @@
 /*
  * Shared types for the offline prior and the runtime Auto generator.
  *
- * The prior is a compact statistical fingerprint of the training cassette,
+ * The prior is a compact statistical fingerprint of the training corpus,
  * produced by scripts/build-prior.ts and committed as src/lib/prior.json. The
  * generator samples a palette *recipe* from it and then repairs the colours,
- * so the cassette itself never ships to the browser.
+ * so the corpus itself never ships to the browser.
  */
 
 /**

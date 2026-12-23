@@ -1,6 +1,6 @@
 /*
  * Offline prior trainer: mines a list of five-colour rows from the training
- * cassette into the compact statistical fingerprint described by Prior
+ * corpus into the compact statistical fingerprint described by Prior
  * (src/lib/auto/types.ts).
  *
  * Pure and deterministic: no Node APIs, no Math.random. The CLI wrapper

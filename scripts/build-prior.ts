@@ -1,12 +1,14 @@
 /*
- * CLI: rebuild src/lib/prior.json from the training cassette.
+ * CLI: rebuild src/lib/prior.json from the private training corpus.
  *
  *   node scripts/build-prior.ts          # write the artifact
  *   node scripts/build-prior.ts --check  # fail if the committed file is stale
  *
- * Reads the cassette with an explicit JSON import attribute so it runs under
- * Node's type-stripping without any bundler. The trainer itself (./prior/train.ts)
- * stays pure; this file owns the Node-specific hashing and file I/O.
+ * The corpus is not committed: place it at data-local/cassette.json or set
+ * CASSETTE_PATH. `--check` skips when no corpus is available so contributors
+ * without the local data can still validate the rest of the project. The
+ * trainer itself (./prior/train.ts) stays pure; this file owns the
+ * Node-specific hashing and file I/O.
  */
 
 import { createHash } from 'node:crypto';
@@ -14,10 +16,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
-import cassetteJson from '../src/lib/cassette.json' with { type: 'json' };
+import { corpusPath, hasCorpus, loadCorpus } from './prior/corpus.ts';
 import { trainPrior } from './prior/train.ts';
-
-const cassette: string[][] = cassetteJson;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outputPath = resolve(here, '../src/lib/prior.json');
@@ -37,8 +37,16 @@ function serialize(prior: ReturnType<typeof trainPrior>): string {
 
 function main(): void {
 	const check = process.argv.includes('--check');
-	const prior = trainPrior(cassette);
-	prior.source.sha256 = sha256(canonicalRows(cassette));
+	if (check && !hasCorpus()) {
+		console.warn(
+			`prior check skipped: training corpus not found at ${corpusPath()} (set CASSETTE_PATH)`
+		);
+		return;
+	}
+
+	const corpus = loadCorpus();
+	const prior = trainPrior(corpus);
+	prior.source.sha256 = sha256(canonicalRows(corpus));
 	const serialized = serialize(prior);
 	const bytes = Buffer.byteLength(serialized, 'utf8');
 

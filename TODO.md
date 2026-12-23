@@ -3,7 +3,7 @@
 ## Planned Features
 
 - Color info view
-  - with Copic, Prismacolor, etc codes 
+  - with Copic, Prismacolor, etc codes
 - palette preview (using designs)
 
 ## Dev QOL stuff

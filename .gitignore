@@ -36,6 +36,9 @@ project.inlang/cache/
 /scripts/curate.ts
 /scripts/analyze-curation.ts
 
+# Private training corpus (not distributed)
+/data-local/
+
 # Local redesign roadmap (keep untracked)
 
 # Playwright
