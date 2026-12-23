@@ -9,13 +9,14 @@ autocolor is a client-only palette generator built with SvelteKit. A palette has
 - **Auto** — samples a recipe from the statistical prior (`src/lib/prior.json`, mined offline from `src/lib/cassette.json`) and repairs colours with simulated annealing plus a CIEDE2000 separation term.
 - **Harmony methods** — derive colours from a locked anchor or random start by varying hue, saturation, and value: Monochromatic, Analogous, Complementary, Split Complementary, Triadic, Tetradic, Square.
 
-Users can lock swatches, add a Lab-midpoint colour, remove/reorder swatches, edit in HSV/hex, copy hex, and export `palette.txt`. State lives in `localStorage` under `autocolor.state.v2` (legacy `autocolor.state.v1` migrates on load).
+Users can lock swatches, add a Lab-midpoint colour, remove/reorder swatches, edit in HSV/hex, and copy hex. State lives in `localStorage` under `autocolor.state.v2` (legacy `autocolor.state.v1` migrates on load).
 
 ## Redesign roadmap
 
 `REDESIGN_ROADMAP.md` is the source of truth for redesign work. Follow its **How to use this roadmap (agents)** workflow and precedence: the roadmap replaces older notes here where they conflict.
 
 - **Never use the Figma `Animation` page as a source of truth for design, layout, or look.** Use the `App` page (and its frames/components) for visuals. The `Animation` page is used **solely** as a reference for animation implementation (timings, easing, motion), never for geometry, styling, or component appearance.
+- **Read the whole plan and clarify the UX before coding.** Before starting a new step or phase, read the ENTIRE plan/spec for it, work out the exact user-facing flow and interactions you intend to build, and list anything unclear, confusing, contradictory, or missing about how the user would interact with the features. Stop and ask the user those questions clearly **before** implementing or editing code. Figma visuals alone don't convey the intended interaction model.
 
 ## Stack
 
@@ -128,9 +129,8 @@ Keep this table current: when adding, moving, or deleting a module, component, r
 | `src/lib/components/shell/`               | New app shell (Navigation, settings) placed in Phase 1                                                 |
 | `src/lib/components/palette/`             | New palette components placed in Phases 1–5 (`SwatchCard.svelte` landed in Step 1.2)                   |
 | `src/lib/components/SwatchSurface.svelte` | Parametric swatch silhouette surface (production notch geometry)                                       |
-| `src/lib/components/Bottombar.svelte`     | Legacy, removed in Step 1.4 as replaced                                                                |
 | `src/routes/layout.css`                   | Imports `#lib/styles/tokens.css`, `materials.css` and `motion.css`; base/global rules                  |
-| `src/routes/+page.svelte`                 | Wires palette state/operations to UI; persistence, copy/export, shortcuts                              |
+| `src/routes/+page.svelte`                 | Wires palette state/operations to UI; persistence, copy, shortcuts                                     |
 | `scripts/build-prior.ts`                  | CLI: rebuild `src/lib/prior.json` from the training cassette                                           |
 | `scripts/evaluate-prior.ts`               | CLI: held-out fidelity report in `evaluation/report.html`                                              |
 
@@ -141,10 +141,9 @@ Keep this table current: when adding, moving, or deleting a module, component, r
 - The cassette is training-only: it must not appear in the runtime import graph or `build/`.
 - Adding inserts the Lab midpoint (`mixHex(left, right, 0.5)`) capped at 16; removing is blocked at 2.
 - Reordering moves colour and lock together.
-- Locked swatch states, tooltips, Controls copy→Shades swap, Color Picker hex/slider editing, and copy/export details are specified in `REDESIGN_ROADMAP.md` (Design notes, Review decisions, steps).
+- Locked swatch states, tooltips, Controls copy→Shades swap, Color Picker hex/slider editing, and copy details are specified in `REDESIGN_ROADMAP.md` (Design notes, Review decisions, steps).
 - Copy uses the Clipboard API with a legacy `execCommand` fallback; hex is copied uppercase; leading `#` is included unless settings disable it (`copyHexHash`, default on).
-- Export downloads newline-separated uppercase hex as `palette.txt`.
-- Status messages clear error styling after four seconds but keep text visible.
+- The pure `paletteExportText`/`downloadPalette` helpers remain, but there is no UI export control or status line.
 - Respect `prefers-reduced-motion` (transitions disabled globally). Settings add `reduceMotion`, `reduceTransparency` (opaque fallbacks, honours `prefers-reduced-transparency`), `language` (en/pt/fr), and theme (`system`/`light`/`dark`); all persist in `autocolor.state.v2`.
 
 ## Commands
