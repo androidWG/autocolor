@@ -2,8 +2,13 @@
 	import { untrack } from 'svelte';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import { m } from '#lib/paraglide/messages.js';
-	import { COLOR_FORMATS, formatHex, normaliseHexInput, type PickerColorFormat } from '#lib/color';
-	import { overlayToneFor, type OverlayTone } from '#lib/overlay';
+	import {
+		COLOR_FORMATS,
+		formatHex,
+		normaliseHexInput,
+		type PickerColorFormat
+	} from '#lib/color/color';
+	import { overlayToneFor, type OverlayTone } from '#lib/state/overlay';
 	import {
 		channelTrackStopsFromChannels,
 		padHandlePosition,
@@ -12,13 +17,13 @@
 		pickerChannels,
 		pickerHueHex,
 		type PickerChannelId
-	} from '#lib/picker';
+	} from '#lib/color/picker';
 	import {
 		createPickerSession,
 		formatPickerSessionColor,
 		type PickerSession
-	} from '#lib/picker-session';
-	import { cn } from '#lib/ui';
+	} from '#lib/color/picker-session';
+	import { cn } from '#lib/ui/cn';
 	import DropdownSmall from './DropdownSmall.svelte';
 	import IconButton from './IconButton.svelte';
 	import Slider from './Slider.svelte';

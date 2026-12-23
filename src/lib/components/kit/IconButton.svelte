@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { LucideIcon } from '@lucide/svelte';
-	import { cn } from '#lib/ui';
-	import type { GlassTooltipTether, TooltipSide } from '#lib/tooltip';
+	import { cn } from '#lib/ui/cn';
+	import type { GlassTooltipTether, TooltipSide } from '#lib/ui/tooltip';
 	import GlassTooltip from './GlassTooltip.svelte';
 
 	type Props = {

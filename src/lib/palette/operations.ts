@@ -1,4 +1,4 @@
-import { mixHex, normaliseHex } from '../color';
+import { mixHex, normaliseHex } from '../color/color';
 import { MAX_SLOTS, MIN_SLOTS } from '../state/schema';
 
 export interface PaletteSlots {

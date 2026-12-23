@@ -1,4 +1,4 @@
-import { TWEAK_DRAFT_LIMITS } from './state/schema';
+import { TWEAK_DRAFT_LIMITS } from '../state/schema';
 
 export type SliderTrack = 'hue' | 'saturation' | 'brightness' | 'temperature';
 

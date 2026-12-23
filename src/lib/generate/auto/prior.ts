@@ -10,7 +10,7 @@
  * instead of producing a silently broken palette.
  */
 
-import raw from '../prior.json';
+import raw from '../../data/prior.json';
 import type { Prior } from './types';
 
 /**

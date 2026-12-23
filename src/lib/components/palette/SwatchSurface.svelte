@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { cn } from '#lib/ui';
+	import { cn } from '#lib/ui/cn';
 	import { untrack } from 'svelte';
 	import { Spring, prefersReducedMotion } from 'svelte/motion';
-	import { formatHex } from '#lib/color';
-	import { springOptions } from '#lib/motion';
+	import { formatHex } from '#lib/color/color';
+	import { springOptions } from '#lib/ui/motion';
 	import {
 		SWATCH_BOTTOM_RADIUS,
 		SWATCH_NOTCH_DEPTH,
@@ -11,7 +11,7 @@
 		SWATCH_NOTCH_WIDTH,
 		SWATCH_TOP_RADIUS,
 		swatchPath
-	} from '#lib/notch';
+	} from '#lib/ui/notch';
 	import type { Snippet } from 'svelte';
 
 	type Props = {

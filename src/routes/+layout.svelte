@@ -4,8 +4,8 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { loadPersistedState } from '#lib/state';
-	import { initAppTheme } from '#lib/theme';
-	import { TOOLTIP_DELAY_MS } from '#lib/tooltip';
+	import { initAppTheme } from '#lib/state/theme';
+	import { TOOLTIP_DELAY_MS } from '#lib/ui/tooltip';
 	import './layout.css';
 	import type { LayoutProps } from './$types';
 

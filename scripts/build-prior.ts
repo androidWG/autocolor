@@ -1,5 +1,5 @@
 /*
- * CLI: rebuild src/lib/prior.json from the private training corpus.
+ * CLI: rebuild src/lib/data/prior.json from the private training corpus.
  *
  *   node scripts/build-prior.ts          # write the artifact
  *   node scripts/build-prior.ts --check  # fail if the committed file is stale
@@ -20,7 +20,7 @@ import { corpusPath, hasCorpus, loadCorpus } from './prior/corpus.ts';
 import { trainPrior } from './prior/train.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outputPath = resolve(here, '../src/lib/prior.json');
+const outputPath = resolve(here, '../src/lib/data/prior.json');
 
 /** Canonical JSON of the raw rows, used as the stable hash input. */
 function canonicalRows(rows: string[][]): string {

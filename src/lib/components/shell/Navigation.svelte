@@ -6,16 +6,21 @@
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import Settings2Icon from '@lucide/svelte/icons/settings-2';
 	import Undo2Icon from '@lucide/svelte/icons/undo-2';
-	import { colorblindLabel, methods as METHODS, methodLabel, type Method } from '#lib/methods';
+	import {
+		colorblindLabel,
+		methods as METHODS,
+		methodLabel,
+		type Method
+	} from '#lib/labels/methods';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { ColorblindType, TweakDraft } from '#lib/state/schema';
-	import { cn } from '#lib/ui';
+	import { cn } from '#lib/ui/cn';
 	import IconButton from '../kit/IconButton.svelte';
 	import GlassTooltipGroup from '../kit/GlassTooltipGroup.svelte';
 	import PaletteAdjustment from '../kit/PaletteAdjustment.svelte';
-	import type { GlassTooltipPayload } from '#lib/tooltip';
+	import type { GlassTooltipPayload } from '#lib/ui/tooltip';
 	import SelectMenu from '../kit/SelectMenu.svelte';
-	import type { NavigationMode } from '#lib/navigation';
+	import type { NavigationMode } from '#lib/ui/navigation';
 	import { DEFAULT_TWEAK_DRAFT, COLORBLIND_TYPES } from '#lib/state/schema';
 
 	type Props = {

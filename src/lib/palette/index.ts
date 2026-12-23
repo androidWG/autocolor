@@ -7,9 +7,9 @@
  * it contains, its tonal range, and its pairwise separation.
  */
 
-import { deltaE2000, hexToLab, hexToOklch } from '../color';
-import type { Oklch } from '../color';
-import { hueDistance, meanSd, quantile } from '../stats';
+import { deltaE2000, hexToLab, hexToOklch } from '../color/color';
+import type { Oklch } from '../color/color';
+import { hueDistance, meanSd, quantile } from '../generate/stats';
 
 /** Oklch chroma below which a colour reads as bare grey. */
 export const NEUTRAL_CHROMA = 0.04;

@@ -10,7 +10,7 @@ Auto no longer looks up a palette at runtime. Instead:
    (`CASSETTE_PATH` or a gitignored `data-local/cassette.json`) for compact
    statistical motifs — hue-family count and spacing, tonal ladder, neutral
    placement, chroma-by-lightness, hue co-occurrence — and commits them as
-   `src/lib/prior.json`.
+   `src/lib/data/prior.json`.
 2. **Runtime generation** samples a _recipe_ from that prior (how many hue
    families, how many neutrals, which tones), instantiates colours in Oklch, and
    runs a short simulated-annealing repair pass against the prior plus a
@@ -20,7 +20,7 @@ The training corpus never ships to the browser; only the small prior does. A set
 novelty rate (8%) widens the recipe so the generator is not a strict
 interpolation of the training data.
 
-Set `AUTO_NOVELTY` in `src/lib/auto/tuning.ts` to change the novelty rate.
+Set `AUTO_NOVELTY` in `src/lib/generate/auto/tuning.ts` to change the novelty rate.
 
 ## Stack
 
@@ -51,7 +51,7 @@ pnpm check     # Svelte and TypeScript diagnostics
 pnpm lint      # Prettier and ESLint checks
 pnpm format    # format the repository
 pnpm test      # unit tests
-pnpm prior     # rebuild src/lib/prior.json from the local training corpus
+pnpm prior     # rebuild src/lib/data/prior.json from the local training corpus
 pnpm check:prior # verify the prior matches the local corpus (skipped if absent)
 pnpm eval:prior # held-out fidelity report in evaluation/report.html
 ```
@@ -69,12 +69,13 @@ Leave `BASE_PATH` unset for a user or custom-domain site served from `/`. The in
 ## Project layout
 
 ```text
-src/lib/color.ts        colour conversions, CIEDE2000, Oklab/Oklch, mixing
-src/lib/stats.ts        seeded RNG and statistical samplers
-src/lib/palette.ts      palette-level structural metrics
-src/lib/generator.ts    Auto and harmony palette generation
-src/lib/auto/           runtime Auto generator (recipe, energy, anneal)
-src/lib/prior.json      learned statistical prior (generated)
+src/lib/color/          colour conversions, CIEDE2000, picker, contrast, names
+src/lib/generate/       seeded RNG, statistics, Auto and harmony generation
+src/lib/palette/        palette-level structural metrics and operations
+src/lib/state/          persisted state, theme, overlay and surface context
+src/lib/ui/             geometry, motion, controls and dropdown mechanics
+src/lib/browser/        clipboard, download and keyboard shortcuts
+src/lib/data/prior.json learned statistical prior (generated)
 data-local/             private training corpus (gitignored, not distributed)
 src/lib/components/     UI components
 src/lib/paraglide/      generated message functions and runtime

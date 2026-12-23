@@ -20,9 +20,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { generateFromPrior } from '../src/lib/auto/index.ts';
+import { generateFromPrior } from '../src/lib/generate/auto/index.ts';
 import { hueFamilies, neutralCount, paletteStats } from '../src/lib/palette/index.ts';
-import { mulberry32, hueDistance, quantile } from '../src/lib/stats.ts';
+import { mulberry32, hueDistance, quantile } from '../src/lib/generate/stats.ts';
 import { loadCorpus } from './prior/corpus.ts';
 import { splitRows } from './prior/split.ts';
 import { trainPrior } from './prior/train.ts';

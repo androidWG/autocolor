@@ -16,7 +16,7 @@ import {
 	type PickerChannelId,
 	type PickerChannelValues
 } from './picker';
-import { clamp } from './stats';
+import { clamp } from '../generate/stats';
 
 export interface PickerSessionValues {
 	format: PickerColorFormat;

@@ -1,4 +1,4 @@
-import { formatHex } from './color';
+import { formatHex } from '../color/color';
 
 export const PALETTE_FILENAME = 'palette.txt';
 

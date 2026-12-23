@@ -1,7 +1,7 @@
 /*
  * Offline prior trainer: mines a list of five-colour rows from the training
  * corpus into the compact statistical fingerprint described by Prior
- * (src/lib/auto/types.ts).
+ * (src/lib/generate/auto/types.ts).
  *
  * Pure and deterministic: no Node APIs, no Math.random. The CLI wrapper
  * (scripts/build-prior.ts) fills source.sha256 and writes the artifact.
@@ -10,7 +10,7 @@
  * explicit .ts extension and we import type-only modules with `import type`.
  */
 
-import { hueDistance, wrapHue, meanSd, clamp } from '../../src/lib/stats.ts';
+import { hueDistance, wrapHue, meanSd, clamp } from '../../src/lib/generate/stats.ts';
 import {
 	HUE_BINS,
 	HUE_BIN_WIDTH,
@@ -20,7 +20,7 @@ import {
 	type HueLightness,
 	type Prior,
 	type Recipe
-} from '../../src/lib/auto/types.ts';
+} from '../../src/lib/generate/auto/types.ts';
 import { circularMean, hueFamilies, oklchOf } from '../../src/lib/palette/index.ts';
 
 /** Number of bins used by the 0..180-degree pairwise gap histograms. */

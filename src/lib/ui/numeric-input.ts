@@ -1,4 +1,4 @@
-import { clamp } from './stats';
+import { clamp } from '../generate/stats';
 
 export function parseNumericInput(
 	raw: string,

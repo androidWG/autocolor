@@ -6,8 +6,8 @@
 		dropdownListHeight,
 		visibleDropdownOptions,
 		type DropdownSide
-	} from '#lib/dropdown';
-	import { cn } from '#lib/ui';
+	} from '#lib/ui/dropdown';
+	import { cn } from '#lib/ui/cn';
 	import OptionList from './OptionList.svelte';
 	import OptionRow from './OptionRow.svelte';
 

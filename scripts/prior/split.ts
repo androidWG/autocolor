@@ -5,7 +5,7 @@
  * same held-out rows. Pure: no Node APIs, no Math.random.
  */
 
-import { mulberry32 } from '../../src/lib/stats.ts';
+import { mulberry32 } from '../../src/lib/generate/stats.ts';
 
 export interface Split {
 	train: string[][];

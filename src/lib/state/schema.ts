@@ -1,10 +1,10 @@
-import { DEFAULT_PALETTE } from '../auto/defaults';
-import { COLOR_FORMATS, isHex, normaliseHex, type PickerColorFormat } from '../color';
-import { METHODS } from '../generator';
-import type { Method } from '../generator';
-import { clamp } from '../stats';
-import { isThemePreference } from '../theme';
-import type { ThemePreference } from '../theme';
+import { DEFAULT_PALETTE } from '../generate/auto/defaults';
+import { COLOR_FORMATS, isHex, normaliseHex, type PickerColorFormat } from '../color/color';
+import { METHODS } from '../generate/generator';
+import type { Method } from '../generate/generator';
+import { clamp } from '../generate/stats';
+import { isThemePreference } from './theme';
+import type { ThemePreference } from './theme';
 
 export const MIN_SLOTS = 2;
 export const MAX_SLOTS = 16;

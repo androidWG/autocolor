@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { formatHex } from '#lib/color';
-	import { cn } from '#lib/ui';
+	import { formatHex } from '#lib/color/color';
+	import { cn } from '#lib/ui/cn';
 
 	type Props = {
 		hex: string;

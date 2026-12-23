@@ -1,0 +1,69 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const root = new URL('..', import.meta.url).pathname;
+const srcLib = join(root, 'src/lib');
+
+function filesIn(dir: string): string[] {
+	return readdirSync(dir).flatMap((name) => {
+		const path = join(dir, name);
+		return statSync(path).isDirectory() ? filesIn(path) : [path];
+	});
+}
+
+describe('module structure', () => {
+	it('keeps every module in a concern folder with no files at the src/lib root', () => {
+		const entries = readdirSync(srcLib);
+		for (const entry of entries) {
+			expect(statSync(join(srcLib, entry)).isDirectory(), entry).toBe(true);
+		}
+		for (const path of [
+			'color/color.ts',
+			'color/color-names.ts',
+			'color/contrast.ts',
+			'color/picker.ts',
+			'color/picker-session.ts',
+			'palette/index.ts',
+			'palette/operations.ts',
+			'generate/stats.ts',
+			'generate/generator.ts',
+			'generate/auto/index.ts',
+			'labels/methods.ts',
+			'state/schema.ts',
+			'state/storage.ts',
+			'state/theme.ts',
+			'state/overlay.ts',
+			'state/surface.ts',
+			'ui/cn.ts',
+			'ui/notch.ts',
+			'ui/motion.ts',
+			'ui/slider.ts',
+			'ui/dropdown.ts',
+			'ui/navigation.ts',
+			'ui/numeric-input.ts',
+			'ui/swatch-controls.ts',
+			'ui/tooltip.ts',
+			'browser/clipboard.ts',
+			'browser/download.ts',
+			'browser/shortcuts.ts',
+			'data/prior.json'
+		]) {
+			expect(existsSync(join(srcLib, path)), path).toBe(true);
+		}
+		expect(existsSync(join(root, 'src/lib/components/palette/SwatchSurface.svelte'))).toBe(true);
+	});
+
+	it('never imports the local training corpus into runtime modules', () => {
+		const runtimeFiles = [
+			...filesIn(srcLib).filter((file) => !file.includes('/paraglide/')),
+			...filesIn(join(root, 'src/routes'))
+		].filter((file) => /\.(ts|js|svelte)$/.test(file));
+		const forbidden = /data-local|cassette|CASSETTE_PATH|(?:from|import\()\s*['"][^'"]*scripts\//;
+		for (const file of runtimeFiles) {
+			expect(readFileSync(file, 'utf8'), relative(root, file)).not.toMatch(forbidden);
+		}
+		const prior = readFileSync(join(srcLib, 'generate/auto/prior.ts'), 'utf8');
+		expect(prior).toContain("from '../../data/prior.json'");
+	});
+});

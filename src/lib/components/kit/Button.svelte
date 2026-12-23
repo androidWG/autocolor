@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { cn } from '#lib/ui';
+	import { cn } from '#lib/ui/cn';
 
 	type Props = {
 		variant?: 'filled' | 'clear';

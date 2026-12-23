@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { setContext, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import type { OverlayTone } from '#lib/overlay';
-	import { SURFACE_CONTEXT_KEY, type SurfaceContextState } from '#lib/surface';
-	import type { AppTheme } from '#lib/theme';
+	import type { OverlayTone } from '#lib/state/overlay';
+	import { SURFACE_CONTEXT_KEY, type SurfaceContextState } from '#lib/state/surface';
+	import type { AppTheme } from '#lib/state/theme';
 
 	type Props = {
 		theme?: AppTheme;

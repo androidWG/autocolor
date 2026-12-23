@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui';
 	import type { Snippet } from 'svelte';
-	import { overflowFade } from '#lib/dropdown';
-	import type { OverlayTone } from '#lib/overlay';
-	import { getSurfaceContext } from '#lib/surface';
-	import { cn } from '#lib/ui';
+	import { overflowFade } from '#lib/ui/dropdown';
+	import type { OverlayTone } from '#lib/state/overlay';
+	import { getSurfaceContext } from '#lib/state/surface';
+	import { cn } from '#lib/ui/cn';
 
 	type Props = {
 		children: Snippet;

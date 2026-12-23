@@ -29,7 +29,7 @@ registerHooks({
 	},
 	load(url, context, nextLoad) {
 		// Load JSON without requiring `with { type: 'json' }`, so the runtime
-		// modules (e.g. src/lib/auto/prior.ts) run unmodified under Node.
+		// modules (e.g. src/lib/generate/auto/prior.ts) run unmodified under Node.
 		if (url.endsWith('.json')) {
 			const source = readFileSync(fileURLToPath(url), 'utf8');
 			return { format: 'json', source, shortCircuit: true };

@@ -16,9 +16,9 @@
  */
 
 import type { AutoTuning, Prior, RecipePlan } from './types';
-import type { Oklch, Random } from '../color';
-import { deltaE2000, hexToLab, oklchToHex } from '../color';
-import type { Lab } from '../color';
+import type { Oklch, Random } from '../../color/color';
+import { deltaE2000, hexToLab, oklchToHex } from '../../color/color';
+import type { Lab } from '../../color/color';
 import { clamp, gaussian, hueDelta, wrapHue } from '../stats';
 import { energyOf, slotPlans, targetChroma, type AutoState } from './energy';
 

@@ -15,8 +15,8 @@
  * the palette.
  */
 
-import { hexToHsv, hsvToHex, normaliseHex, randomHex } from './color';
-import type { Random } from './color';
+import { hexToHsv, hsvToHex, normaliseHex, randomHex } from '../color/color';
+import type { Random } from '../color/color';
 import { wrapHue } from './stats';
 import { generateFromPrior } from './auto/index';
 import type { AutoTuning } from './auto/types';

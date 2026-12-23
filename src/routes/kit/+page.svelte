@@ -7,23 +7,23 @@
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { m } from '#lib/paraglide/messages.js';
-	import { COLOR_FORMATS, type PickerColorFormat } from '#lib/color';
-	import { METHODS } from '#lib/generator';
-	import type { Method } from '#lib/generator';
-	import { methodLabel } from '#lib/methods';
-	import { SWATCH_NOTCH_WIDTH } from '#lib/notch';
-	import { overlayToneFor, type OverlayTone } from '#lib/overlay';
+	import { COLOR_FORMATS, type PickerColorFormat } from '#lib/color/color';
+	import { METHODS } from '#lib/generate/generator';
+	import type { Method } from '#lib/generate/generator';
+	import { methodLabel } from '#lib/labels/methods';
+	import { SWATCH_NOTCH_WIDTH } from '#lib/ui/notch';
+	import { overlayToneFor, type OverlayTone } from '#lib/state/overlay';
 	import { loadPersistedState, updatePersistedTheme, type TweakDraft } from '#lib/state';
 	import {
 		currentThemePreference,
 		setThemePreference,
 		type AppTheme,
 		type ThemePreference
-	} from '#lib/theme';
+	} from '#lib/state/theme';
 	import Navigation from '#lib/components/shell/Navigation.svelte';
-	import SwatchSurface from '#lib/components/SwatchSurface.svelte';
+	import SwatchSurface from '#lib/components/palette/SwatchSurface.svelte';
 	import Button from '#lib/components/kit/Button.svelte';
-	import { formatPickerColor } from '#lib/color';
+	import { formatPickerColor } from '#lib/color/color';
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';
 	import ColorName from '#lib/components/kit/ColorName.svelte';
 	import ColorPicker from '#lib/components/kit/ColorPicker.svelte';

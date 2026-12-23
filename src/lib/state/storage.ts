@@ -1,5 +1,5 @@
-import { isThemePreference } from '../theme';
-import type { ThemePreference } from '../theme';
+import { isThemePreference } from './theme';
+import type { ThemePreference } from './theme';
 import {
 	createDefaultState,
 	migrateV1ToV2,

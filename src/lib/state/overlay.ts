@@ -1,4 +1,4 @@
-import { chooseInk, DARK_INK, LIGHT_INK, relativeLuminance } from './contrast';
+import { chooseInk, DARK_INK, LIGHT_INK, relativeLuminance } from '../color/contrast';
 
 /**
  * Swatch-overlay tone is derived from the color underneath, independent of the

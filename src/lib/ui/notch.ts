@@ -1,4 +1,4 @@
-import { clamp } from './stats';
+import { clamp } from '../generate/stats';
 
 const KAPPA = 0.5522847498;
 

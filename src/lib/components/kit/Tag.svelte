@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { cn } from '#lib/ui';
+	import { cn } from '#lib/ui/cn';
 
 	type Props = {
 		tone?: 'pass' | 'fail' | 'neutral';

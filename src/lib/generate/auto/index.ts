@@ -8,13 +8,13 @@
  * hex with the locked slots preserved exactly.
  *
  * The training corpus is never touched here: everything comes from the committed
- * statistical prior (`src/lib/prior.json`).
+ * statistical prior (`src/lib/data/prior.json`).
  */
 
 import type { AutoOptions, AutoTuning, Prior, RecipePlan } from './types';
-import type { Oklch, Random } from '../color';
-import { hexToOklch, normaliseHex } from '../color';
-import { hueFamilies } from '../palette';
+import type { Oklch, Random } from '../../color/color';
+import { hexToOklch, normaliseHex } from '../../color/color';
+import { hueFamilies } from '../../palette';
 import { clamp, gaussian, mulberry32, normal, wrapHue } from '../stats';
 import { DEFAULT_AUTO_TUNING } from './tuning';
 import { validateAndLoad, validatePrior } from './prior';

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import type { TweakDraft } from '#lib/state/schema';
-	import { cn } from '#lib/ui';
+	import { cn } from '#lib/ui/cn';
 	import Slider from './Slider.svelte';
 
 	type Props = {

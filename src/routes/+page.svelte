@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { randomHex } from '#lib/color';
-	import { generate } from '#lib/generator';
-	import type { Method } from '#lib/generator';
-	import type { PickerColorFormat } from '#lib/color';
-	import { navigationModeFor } from '#lib/navigation';
-	import { clipboardHex, copyToClipboard } from '#lib/clipboard';
+	import { randomHex } from '#lib/color/color';
+	import { generate } from '#lib/generate/generator';
+	import type { Method } from '#lib/generate/generator';
+	import type { PickerColorFormat } from '#lib/color/color';
+	import { navigationModeFor } from '#lib/ui/navigation';
+	import { clipboardHex, copyToClipboard } from '#lib/browser/clipboard';
 	import {
 		addMidpoint,
 		lockAll as lockAllSlots,
@@ -15,7 +15,7 @@
 		unlockAll as unlockAllSlots,
 		updateColour as updateColourSlot
 	} from '#lib/palette/operations';
-	import { handleShortcutEvent } from '#lib/shortcuts';
+	import { handleShortcutEvent } from '#lib/browser/shortcuts';
 	import {
 		type ColorblindType,
 		type PersistedState,
@@ -23,7 +23,7 @@
 		type TweakDraft
 	} from '#lib/state/schema';
 	import { createDefaultState, loadPersistedState, savePersistedState } from '#lib/state/storage';
-	import { setThemePreference, type ThemePreference } from '#lib/theme';
+	import { setThemePreference, type ThemePreference } from '#lib/state/theme';
 	import Navigation from '#lib/components/shell/Navigation.svelte';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
 

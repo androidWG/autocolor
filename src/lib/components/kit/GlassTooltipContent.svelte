@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Tooltip } from 'bits-ui';
-	import type { TooltipSide } from '#lib/tooltip';
+	import type { TooltipSide } from '#lib/ui/tooltip';
 
 	type Props = {
 		label: string;

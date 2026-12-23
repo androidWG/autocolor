@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { LucideIcon } from '@lucide/svelte';
-	import { cn } from '#lib/ui';
+	import { cn } from '#lib/ui/cn';
 
 	type Props = {
 		label: string;

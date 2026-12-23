@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { Slider as BitsSlider } from 'bits-ui';
 	import { tick, untrack } from 'svelte';
-	import { formatNumericInput, parseNumericInput } from '#lib/numeric-input';
+	import { formatNumericInput, parseNumericInput } from '#lib/ui/numeric-input';
 	import { m } from '#lib/paraglide/messages.js';
-	import { formatSliderValue, sliderRange, type SliderTrack } from '#lib/slider';
-	import { cn } from '#lib/ui';
+	import { formatSliderValue, sliderRange, type SliderTrack } from '#lib/ui/slider';
+	import { cn } from '#lib/ui/cn';
 
 	type Props = {
 		label: string;

@@ -28,8 +28,8 @@
 
 import type { AutoTuning, Prior, RecipePlan } from './types';
 import { HUE_BINS, HUE_BIN_WIDTH } from './types';
-import type { Lab, Oklch } from '../color';
-import { deltaE2000, oklchToLab } from '../color';
+import type { Lab, Oklch } from '../../color/color';
+import { deltaE2000, oklchToLab } from '../../color/color';
 import { clamp, hueDelta } from '../stats';
 
 /** Index-aligned Oklch per slot; null marks a locked (immovable) slot. */

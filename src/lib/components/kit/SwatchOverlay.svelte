@@ -1,9 +1,13 @@
 <script lang="ts">
-	import { cn } from '#lib/ui';
+	import { cn } from '#lib/ui/cn';
 	import { setContext, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import { overlayToneFor } from '#lib/overlay';
-	import { SURFACE_CONTEXT_KEY, getSurfaceContext, type SurfaceContextState } from '#lib/surface';
+	import { overlayToneFor } from '#lib/state/overlay';
+	import {
+		SURFACE_CONTEXT_KEY,
+		getSurfaceContext,
+		type SurfaceContextState
+	} from '#lib/state/surface';
 
 	type Props = {
 		hex: string;

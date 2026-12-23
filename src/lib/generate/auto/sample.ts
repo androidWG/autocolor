@@ -14,7 +14,7 @@
 
 import type { AutoTuning, Prior, RecipePlan } from './types';
 import { HUE_BINS, HUE_BIN_WIDTH, PRIOR_NEUTRAL_CHROMA } from './types';
-import type { Oklch, Random } from '../color';
+import type { Oklch, Random } from '../../color/color';
 import {
 	clamp,
 	dirichlet,

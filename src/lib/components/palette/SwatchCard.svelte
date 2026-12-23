@@ -10,12 +10,12 @@
 	import SquarePenIcon from '@lucide/svelte/icons/square-pen';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
-	import { formatHex, type PickerColorFormat } from '#lib/color';
-	import { nearestColorName } from '#lib/color-names';
-	import { overlayToneFor } from '#lib/overlay';
-	import { cn } from '#lib/ui';
-	import { controlsState, dropTarget, moveTarget } from '#lib/swatch-controls';
-	import SwatchSurface from '#lib/components/SwatchSurface.svelte';
+	import { formatHex, type PickerColorFormat } from '#lib/color/color';
+	import { nearestColorName } from '#lib/color/color-names';
+	import { overlayToneFor } from '#lib/state/overlay';
+	import { cn } from '#lib/ui/cn';
+	import { controlsState, dropTarget, moveTarget } from '#lib/ui/swatch-controls';
+	import SwatchSurface from '#lib/components/palette/SwatchSurface.svelte';
 	import ColorPicker from '#lib/components/kit/ColorPicker.svelte';
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';
 	import ColorName from '#lib/components/kit/ColorName.svelte';
@@ -23,7 +23,7 @@
 	import GlassTooltipGroup from '#lib/components/kit/GlassTooltipGroup.svelte';
 	import IconButton from '#lib/components/kit/IconButton.svelte';
 	import SwatchOverlay from '#lib/components/kit/SwatchOverlay.svelte';
-	import type { GlassTooltipPayload } from '#lib/tooltip';
+	import type { GlassTooltipPayload } from '#lib/ui/tooltip';
 
 	type Props = {
 		hex: string;

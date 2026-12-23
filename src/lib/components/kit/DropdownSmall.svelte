@@ -6,9 +6,9 @@
 		dropdownSmallListHeight,
 		visibleDropdownOptions,
 		type DropdownSide
-	} from '#lib/dropdown';
-	import type { OverlayTone } from '#lib/overlay';
-	import { cn } from '#lib/ui';
+	} from '#lib/ui/dropdown';
+	import type { OverlayTone } from '#lib/state/overlay';
+	import { cn } from '#lib/ui/cn';
 	import OptionList from './OptionList.svelte';
 	import OptionRow from './OptionRow.svelte';
 

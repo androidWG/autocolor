@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import SwatchSurface from '#lib/components/SwatchSurface.svelte';
-	import { SWATCH_NOTCH_WIDTH } from '#lib/notch';
+	import SwatchSurface from '#lib/components/palette/SwatchSurface.svelte';
+	import { SWATCH_NOTCH_WIDTH } from '#lib/ui/notch';
 
 	const WIDTHS = [
 		{ value: SWATCH_NOTCH_WIDTH.narrow, label: m.notch_demo_narrow },

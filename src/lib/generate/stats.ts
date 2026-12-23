@@ -5,7 +5,7 @@
  * evaluation harness can reproduce a palette from a number.
  */
 
-import type { Random } from './color';
+import type { Random } from '../color/color';
 
 /**
  * mulberry32: a small, fast, well-distributed 32-bit PRNG. Returns a function

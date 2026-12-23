@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Dialog as BitsDialog } from 'bits-ui';
 	import type { Snippet } from 'svelte';
-	import { getSurfaceContext } from '#lib/surface';
-	import { cn } from '#lib/ui';
+	import { getSurfaceContext } from '#lib/state/surface';
+	import { cn } from '#lib/ui/cn';
 	import Button from './Button.svelte';
 
 	type Props = {

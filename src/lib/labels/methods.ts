@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
-import { HUE_OFFSETS } from './generator';
-import type { Method } from './generator';
-import type { ColorblindType } from './state/schema';
+import { HUE_OFFSETS } from '../generate/generator';
+import type { Method } from '../generate/generator';
+import type { ColorblindType } from '../state/schema';
 
 export const methods: readonly Method[] = [
 	'AUTO',
@@ -13,7 +13,7 @@ export const methods: readonly Method[] = [
 	'TETRADIC',
 	'SQUARE'
 ];
-export type { Method } from './generator';
+export type { Method } from '../generate/generator';
 
 const labels: Record<Method, () => string> = {
 	AUTO: m.method_auto,

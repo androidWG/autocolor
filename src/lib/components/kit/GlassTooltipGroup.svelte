@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Tooltip } from 'bits-ui';
-	import type { GlassTooltipPayload, GlassTooltipTether } from '#lib/tooltip';
+	import type { GlassTooltipPayload, GlassTooltipTether } from '#lib/ui/tooltip';
 	import GlassTooltipContent from './GlassTooltipContent.svelte';
 
 	type Props = {

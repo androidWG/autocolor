@@ -12,7 +12,7 @@ import {
 	type Hsv,
 	type PickerColorFormat
 } from './color';
-import { clamp } from './stats';
+import { clamp } from '../generate/stats';
 
 export const PAD_KEY_STEP = 1;
 export const PAD_SHIFT_STEP = 10;

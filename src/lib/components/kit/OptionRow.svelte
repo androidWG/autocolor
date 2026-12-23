@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui';
 	import CheckIcon from '@lucide/svelte/icons/check';
-	import { dropdownRowCloseDelay, dropdownRowDelay } from '#lib/motion';
-	import { cn } from '#lib/ui';
+	import { dropdownRowCloseDelay, dropdownRowDelay } from '#lib/ui/motion';
+	import { cn } from '#lib/ui/cn';
 
 	type Props = {
 		value: string;

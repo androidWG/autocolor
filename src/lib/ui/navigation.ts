@@ -1,4 +1,4 @@
-import type { SwatchView } from './state/schema';
+import type { SwatchView } from '../state/schema';
 
 /** Semantic navigation states from the shell component set. */
 export type NavigationMode = 'default' | 'contrast' | 'colorblind' | 'tweak';
