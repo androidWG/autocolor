@@ -2,8 +2,8 @@
 	import { untrack } from 'svelte';
 	import { Tooltip } from 'bits-ui';
 	import ColorPicker from '#lib/components/kit/ColorPicker.svelte';
-	import type { PickerColorFormat } from '#lib/color';
-	import type { OverlayTone } from '#lib/overlay';
+	import type { PickerColorFormat } from '#lib/color/color';
+	import type { OverlayTone } from '#lib/state/overlay';
 
 	type Props = {
 		value?: string;

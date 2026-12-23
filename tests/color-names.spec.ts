@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLOR_NAMES, nearestColorName } from '#lib/color-names';
+import { COLOR_NAMES, nearestColorName } from '#lib/color/color-names';
 
 const TINY_TABLE = [
 	{ name: 'Black', hex: '#000000' },

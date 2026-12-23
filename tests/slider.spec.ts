@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatSliderValue, sliderRange } from '#lib/slider';
+import { formatSliderValue, sliderRange } from '#lib/ui/slider';
 
 describe('slider ranges', () => {
 	it('uses signed -180–180 for hue', () => {

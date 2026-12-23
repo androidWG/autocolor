@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipboardHex, copyToClipboard } from '#lib/clipboard';
+import { clipboardHex, copyToClipboard } from '#lib/browser/clipboard';
 
 describe('clipboard helpers', () => {
 	it('formats copied hex values uppercase with a leading #', () => {

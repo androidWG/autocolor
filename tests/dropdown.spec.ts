@@ -5,7 +5,7 @@ import {
 	dropdownSmallListHeight,
 	overflowFade,
 	visibleDropdownOptions
-} from '#lib/dropdown';
+} from '#lib/ui/dropdown';
 
 it('sizes small menus and fades only edges with hidden rows', () => {
 	expect(dropdownSmallListHeight(5)).toBe(188);

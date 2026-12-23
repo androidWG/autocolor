@@ -8,7 +8,7 @@ import {
 	padSvFromPoint,
 	pickerChannelsToHex,
 	pickerHueHex
-} from '#lib/picker';
+} from '#lib/color/picker';
 
 it('maps pointer coordinates to bounded saturation and inverted brightness', () => {
 	const box = { left: 10, top: 20, width: 200, height: 100 };

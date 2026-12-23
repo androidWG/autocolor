@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { TOOLTIP_DELAY_MS } from '#lib/tooltip';
+import { TOOLTIP_DELAY_MS } from '#lib/ui/tooltip';
 import TooltipGroupHarness from './helpers/TooltipGroupHarness.svelte';
 import TooltipProvider from './helpers/TooltipProvider.svelte';
 import '../src/routes/layout.css';

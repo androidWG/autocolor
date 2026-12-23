@@ -5,7 +5,7 @@
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import GlassTooltipGroup from '#lib/components/kit/GlassTooltipGroup.svelte';
 	import IconButton from '#lib/components/kit/IconButton.svelte';
-	import type { GlassTooltipPayload } from '#lib/tooltip';
+	import type { GlassTooltipPayload } from '#lib/ui/tooltip';
 
 	let { delay = 0 } = $props();
 	const tether = Tooltip.createTether<GlassTooltipPayload>();

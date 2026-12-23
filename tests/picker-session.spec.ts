@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { hsvToHex, type PickerColorFormat } from '#lib/color';
-import { hexToPickerChannels } from '#lib/picker';
-import { createPickerSession, formatPickerSessionColor } from '#lib/picker-session';
+import { hsvToHex, type PickerColorFormat } from '#lib/color/color';
+import { hexToPickerChannels } from '#lib/color/picker';
+import { createPickerSession, formatPickerSessionColor } from '#lib/color/picker-session';
 
 const FORMATS: PickerColorFormat[] = ['hex', 'hsb', 'hsl', 'rgb', 'cmyk', 'lab'];
 const n = (value: number | undefined) => (typeof value === 'number' ? value : Number.NaN);

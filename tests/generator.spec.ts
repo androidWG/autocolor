@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isHex } from '#lib/color';
-import { generate, HUE_OFFSETS, METHODS, type Method } from '#lib/generator';
-import { mulberry32 } from '#lib/stats';
+import { isHex } from '#lib/color/color';
+import { generate, HUE_OFFSETS, METHODS, type Method } from '#lib/generate/generator';
+import { mulberry32 } from '#lib/generate/stats';
 
 const seeded = () => 0.5;
 const isPalette = (palette: (string | null)[]) =>

@@ -23,7 +23,7 @@ import {
 	normaliseHexInput,
 	oklchToHex,
 	rgbToHex
-} from '#lib/color';
+} from '#lib/color/color';
 
 describe('hex helpers', () => {
 	it('normalises short and long hex values', () => {

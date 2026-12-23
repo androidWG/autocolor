@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { COLOR_FORMATS } from '#lib/color';
+import { COLOR_FORMATS } from '#lib/color/color';
 import DropdownSmall from '#lib/components/kit/DropdownSmall.svelte';
-import { SURFACE_CONTEXT_KEY } from '#lib/surface';
+import { SURFACE_CONTEXT_KEY } from '#lib/state/surface';
 import '../src/routes/layout.css';
 
 const props = {

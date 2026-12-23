@@ -6,7 +6,7 @@ import {
 	DARK_INK,
 	LIGHT_INK,
 	relativeLuminance
-} from '#lib/contrast';
+} from '#lib/color/contrast';
 
 describe('WCAG contrast helpers', () => {
 	it('computes relative luminance with the sRGB linearisation', () => {

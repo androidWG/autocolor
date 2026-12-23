@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Slider from '#lib/components/kit/Slider.svelte';
-import { handleShortcutEvent } from '#lib/shortcuts';
+import { handleShortcutEvent } from '#lib/browser/shortcuts';
 import '../src/routes/layout.css';
 
 describe('Slider', () => {

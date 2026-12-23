@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveDuration, MOTION_EASE, springOptions, SPRING_PRESETS } from '#lib/motion';
-import { overlayContrastFor, overlayInkFor, overlayToneFor } from '#lib/overlay';
+import { effectiveDuration, MOTION_EASE, springOptions, SPRING_PRESETS } from '#lib/ui/motion';
+import { overlayContrastFor, overlayInkFor, overlayToneFor } from '#lib/state/overlay';
 import {
 	applyThemePreference,
 	isThemePreference,
 	resolveTheme,
 	setThemePreference,
 	THEME_PREFERENCES
-} from '#lib/theme';
+} from '#lib/state/theme';
 
 function fakeRoot() {
 	return {

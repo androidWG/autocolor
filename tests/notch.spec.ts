@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { swatchPath } from '#lib/notch';
+import { swatchPath } from '#lib/ui/notch';
 
 describe('swatchPath', () => {
 	it('matches the Figma contrast notch silhouette', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { formatPickerColor } from '#lib/color';
+import { formatPickerColor } from '#lib/color/color';
 import SwatchCardHarness from './helpers/SwatchCardHarness.svelte';
 import PaletteHarness from './helpers/PaletteHarness.svelte';
 import '../src/routes/layout.css';

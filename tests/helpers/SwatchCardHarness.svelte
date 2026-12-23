@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { Tooltip } from 'bits-ui';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
-	import type { PickerColorFormat } from '#lib/color';
+	import type { PickerColorFormat } from '#lib/color/color';
 
 	type Props = {
 		hex?: string;

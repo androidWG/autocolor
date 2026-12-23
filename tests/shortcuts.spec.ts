@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortcutFor } from '#lib/shortcuts';
+import { shortcutFor } from '#lib/browser/shortcuts';
 
 describe('palette keyboard shortcuts', () => {
 	it('maps space, digits, L and U', () => {

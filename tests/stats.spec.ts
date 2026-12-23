@@ -13,7 +13,7 @@ import {
 	symmetricDirichlet,
 	weightedIndex,
 	wrapHue
-} from '#lib/stats';
+} from '#lib/generate/stats';
 
 describe('mulberry32', () => {
 	it('is deterministic for a given seed', () => {

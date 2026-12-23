@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cn } from '#lib/ui';
+import { cn } from '#lib/ui/cn';
 
 describe('cn class-name joiner', () => {
 	it('joins truthy strings, arrays, and record maps', () => {

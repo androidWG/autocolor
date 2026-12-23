@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { formatNumericInput, parseNumericInput } from '#lib/numeric-input';
+import { formatNumericInput, parseNumericInput } from '#lib/ui/numeric-input';
 
 const signed = { min: -180, max: 180 };
 const unsigned = { min: 0, max: 100 };

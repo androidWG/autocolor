@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PALETTE_FILENAME, paletteExportText } from '#lib/download';
+import { PALETTE_FILENAME, paletteExportText } from '#lib/browser/download';
 
 describe('palette export', () => {
 	it('formats newline-separated uppercase hex values for palette.txt', () => {

@@ -5,7 +5,7 @@ import {
 	controlsState,
 	dropTarget,
 	moveTarget
-} from '#lib/swatch-controls';
+} from '#lib/ui/swatch-controls';
 
 describe('swatch controls state machine', () => {
 	it('exposes the geometry constants used by the CSS recipe', () => {

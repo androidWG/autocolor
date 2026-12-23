@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Tooltip } from 'bits-ui';
-	import type { PickerColorFormat } from '#lib/color';
+	import type { PickerColorFormat } from '#lib/color/color';
 	import { addMidpoint, moveSlot, removeAt } from '#lib/palette/operations';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
 

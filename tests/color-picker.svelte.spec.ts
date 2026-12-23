@@ -2,8 +2,8 @@ import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { COLOR_FORMATS, hexToHsv, hexToRgb, hsvToHex } from '#lib/color';
-import { hexToPickerChannels, pickerChannelsToHex } from '#lib/picker';
+import { COLOR_FORMATS, hexToHsv, hexToRgb, hsvToHex } from '#lib/color/color';
+import { hexToPickerChannels, pickerChannelsToHex } from '#lib/color/picker';
 import ColorPickerHarness from './helpers/ColorPickerHarness.svelte';
 import '../src/routes/layout.css';
 

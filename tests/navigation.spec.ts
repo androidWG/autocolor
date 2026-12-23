@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navigationModeFor } from '#lib/navigation';
+import { navigationModeFor } from '#lib/ui/navigation';
 
 describe('navigation mode mapping', () => {
 	it('maps default, contrast, colorblind, and tweak states', () => {

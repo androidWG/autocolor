@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { deltaE2000, hexToLab, hexToOklch, isHex } from '#lib/color';
-import { generateFromPrior } from '#lib/auto/index';
-import { prior } from '#lib/auto/prior';
+import { deltaE2000, hexToLab, hexToOklch, isHex } from '#lib/color/color';
+import { generateFromPrior } from '#lib/generate/auto/index';
+import { prior } from '#lib/generate/auto/prior';
 import { hueFamilies, paletteStats, NEUTRAL_CHROMA } from '#lib/palette';
-import { mulberry32 } from '#lib/stats';
+import { mulberry32 } from '#lib/generate/stats';
 
 const SIZES = [2, 3, 4, 5, 6, 8, 12, 16];
 

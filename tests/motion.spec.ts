@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DROPDOWN_ROW_DELAYS, dropdownRowCloseDelay, dropdownRowDelay } from '#lib/motion';
+import { DROPDOWN_ROW_DELAYS, dropdownRowCloseDelay, dropdownRowDelay } from '#lib/ui/motion';
 
 const css = readFileSync(new URL('../src/lib/styles/motion.css', import.meta.url), 'utf8');
 
