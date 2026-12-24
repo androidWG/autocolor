@@ -123,9 +123,9 @@
 		focusable="false"
 	>
 		{#if splitGeometry && splitFill !== null}
-			<path d={splitGeometry.top} {fill} />
+			<path class="motion-split-fill" d={splitGeometry.top} {fill} />
 			<g transform="translate(0 {splitGeometry.bottomY})">
-				<path d={splitGeometry.bottom} fill={splitFill} />
+				<path class="motion-split-fill" d={splitGeometry.bottom} fill={splitFill} />
 			</g>
 		{:else}
 			<path d={path} {fill} />

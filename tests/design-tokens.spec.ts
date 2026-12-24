@@ -198,6 +198,7 @@ describe('material tokens and kit guardrails', () => {
 		expect(controls).toContain(
 			'border-radius var(--motion-duration-controls) var(--motion-ease-swift)'
 		);
+		expect(controls).not.toContain('backdrop-filter');
 		const group = components.match(/\.material-swatch-controls-group \{([^}]+)\}/)?.[1] ?? '';
 		expect(group).toContain('overflow: visible;');
 		const lockedGroup =
@@ -232,12 +233,25 @@ describe('material tokens and kit guardrails', () => {
 		expect(splitLocked).toContain('top: calc(50% - 112px);');
 		expect(splitLocked).not.toContain('transition');
 
+		const splitReveal =
+			components.match(/\[data-view='split'\] \[data-split-part='original'\] \{([^}]+)\}/)?.[1] ??
+			'';
+		expect(splitReveal).toContain('opacity: 1;');
+		expect(splitReveal).toContain(
+			'transition: opacity var(--motion-duration-controls) var(--motion-ease-out);'
+		);
+		expect(splitReveal).not.toContain('visibility');
+		expect(splitReveal).not.toContain('backdrop-filter');
+
 		const splitHide =
 			components.match(
 				/\[data-view='split'\]\[data-split-controls-open='true'\] \[data-split-part='original'\],\s*\[data-view='split'\]\[data-picker-open='true'\] \[data-split-part='original'\] \{([^}]+)\}/
 			)?.[1] ?? '';
-		expect(splitHide.trim()).toBe('visibility: hidden;');
-		expect(splitHide).not.toContain('transition');
+		expect(splitHide).toContain('visibility: hidden;');
+		expect(splitHide).toContain('opacity: 0;');
+		expect(splitHide).toContain('transition: none;');
+		expect(splitHide).not.toMatch(/transition:\s*visibility/);
+		expect(splitHide).not.toContain('backdrop-filter');
 
 		const splitPickerFrame =
 			components.match(

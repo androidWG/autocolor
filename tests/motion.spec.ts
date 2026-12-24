@@ -90,4 +90,15 @@ describe('overlay and dropdown motion', () => {
 		expect(css).toContain('background-color: var(--scheme-fill);');
 		expect(css).toContain('box-shadow: var(--elevation-medium);');
 	});
+
+	it('defines snappy, token-based split fill and label motion without new keyframes', () => {
+		expect(css).toMatch(
+			/@utility motion-split-fill \{\s*transition: fill var\(--motion-duration-controls\) var\(--motion-ease-out\);\s*\}/
+		);
+		expect(css).toMatch(
+			/@utility motion-split-label \{\s*animation: motion-fade-in var\(--motion-duration-fast\) var\(--motion-ease-out\) backwards;\s*\}/
+		);
+		expect(css).not.toContain('@keyframes motion-split');
+		expect(css).not.toContain('motion-split-fill 4');
+	});
 });

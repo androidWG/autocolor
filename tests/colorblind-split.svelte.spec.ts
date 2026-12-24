@@ -42,6 +42,32 @@ function plainTransfer(source = 2): DataTransfer {
 	return transfer;
 }
 
+function seconds(value: string): number[] {
+	return value.split(',').map((part) => Number.parseFloat(part.trim()));
+}
+
+async function nextAnimationFrame(): Promise<void> {
+	await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+function splitAnimations(card: HTMLElement): Animation[] {
+	return Array.from(
+		card.querySelectorAll<HTMLElement | SVGElement>('.motion-split-fill, .motion-split-label')
+	).flatMap((element) => element.getAnimations());
+}
+
+function animationProperties(elements: Iterable<Element>): string[] {
+	const properties: string[] = [];
+	for (const element of elements) {
+		for (const animation of element.getAnimations()) {
+			const effect = animation.effect;
+			if (!(effect instanceof KeyframeEffect)) continue;
+			for (const frame of effect.getKeyframes()) properties.push(...Object.keys(frame));
+		}
+	}
+	return properties;
+}
+
 describe('SwatchCard colorblind split view', () => {
 	it('renders two split fills, transparent copy labels, screen-reader prefixes and a decorative arrow', async () => {
 		const screen = await render(ColorblindHarness, {
@@ -194,6 +220,193 @@ describe('SwatchCard colorblind split view', () => {
 			simulatedButton.click();
 			expect(onCopyHex).toHaveBeenLastCalledWith(copyHex);
 		}
+	});
+
+	it('animates both split fills on palette changes and simulated labels on filter changes, with clean interruption', async () => {
+		const screen = await render(ColorblindHarness, {
+			hex: '2274a5',
+			mode: 'protanopia'
+		});
+		const card = cardOf(screen.container);
+		const [topPath, bottomPath] = Array.from(
+			surfaceOf(card).querySelectorAll<SVGPathElement>('path')
+		);
+		const originalButton = card.querySelector<HTMLButtonElement>(
+			'[data-split-part="original"] button'
+		)!;
+		const simulatedButton = card.querySelector<HTMLButtonElement>(
+			'[data-split-part="simulated"] button'
+		)!;
+		const initialSimulatedCode = card.querySelector<HTMLElement>(
+			'[data-split-part="simulated"] .material-color-code'
+		)!;
+
+		for (const path of [topPath, bottomPath]) {
+			expect(path.classList.contains('motion-split-fill')).toBe(true);
+			const style = getComputedStyle(path);
+			expect(style.transitionProperty).toBe('fill');
+			expect(style.transitionProperty).not.toContain('backdrop-filter');
+			expect(style.transitionDuration).toBe('0.3s');
+			expect(seconds(style.transitionDuration).every((value) => value > 0 && value <= 0.4)).toBe(
+				true
+			);
+			expect(style.filter).toBe('none');
+		}
+		const initialLabelStyle = getComputedStyle(initialSimulatedCode);
+		expect(initialSimulatedCode.classList.contains('motion-split-label')).toBe(true);
+		expect(initialLabelStyle.animationName).toBe('motion-fade-in');
+		expect(initialLabelStyle.animationDuration).toBe('0.15s');
+		expect(seconds(initialLabelStyle.animationDuration).every((value) => value <= 0.4)).toBe(true);
+		expect(getComputedStyle(bottomPath).fill).toBe('rgb(93, 111, 168)');
+
+		// Filter change: simulated fill and label animate; buttons stay mounted.
+		await screen.rerender({ hex: '2274a5', mode: 'deuteranopia' });
+		await nextAnimationFrame();
+		const fillAnimations = bottomPath.getAnimations();
+		expect(fillAnimations.length).toBeGreaterThan(0);
+		for (const animation of fillAnimations) {
+			animation.pause();
+			animation.currentTime = 100;
+		}
+		const midFill = getComputedStyle(bottomPath).fill;
+		expect(midFill).not.toBe('rgb(93, 111, 168)');
+		expect(midFill).not.toBe('rgb(75, 95, 164)');
+		expect(getComputedStyle(topPath).fill).toBe('rgb(34, 116, 165)');
+
+		const nextSimulatedCode = card.querySelector<HTMLElement>(
+			'[data-split-part="simulated"] .material-color-code'
+		)!;
+		expect(nextSimulatedCode).not.toBe(initialSimulatedCode);
+		expect(nextSimulatedCode.textContent?.trim()).toBe('4B5FA4');
+		const labelAnimations = nextSimulatedCode.getAnimations();
+		expect(labelAnimations.length).toBeGreaterThan(0);
+		for (const animation of labelAnimations) {
+			animation.pause();
+			animation.currentTime = 75;
+		}
+		const midLabelOpacity = Number(getComputedStyle(nextSimulatedCode).opacity);
+		expect(midLabelOpacity).toBeGreaterThan(0);
+		expect(midLabelOpacity).toBeLessThan(1);
+		expect(card.querySelector('[data-split-part="original"] button')).toBe(originalButton);
+		expect(card.querySelector('[data-split-part="simulated"] button')).toBe(simulatedButton);
+
+		for (const animation of [...bottomPath.getAnimations(), ...nextSimulatedCode.getAnimations()]) {
+			animation.cancel();
+		}
+		await expect.poll(() => getComputedStyle(bottomPath).fill).toBe('rgb(75, 95, 164)');
+		expect(bottomPath.getAttribute('fill')).toBe('#4b5fa4');
+		expect(nextSimulatedCode.textContent?.trim()).toBe('4B5FA4');
+		expect(Number(getComputedStyle(nextSimulatedCode).opacity)).toBe(1);
+
+		// Rapid filter switches while mid-transition retarget cleanly with no stale state.
+		await screen.rerender({ hex: '2274a5', mode: 'tritanopia' });
+		await nextAnimationFrame();
+		for (const animation of bottomPath.getAnimations()) {
+			animation.pause();
+			animation.currentTime = 100;
+		}
+		const interruptedFill = getComputedStyle(bottomPath).fill;
+		expect(interruptedFill).not.toBe('rgb(75, 95, 164)');
+		expect(interruptedFill).not.toBe('rgb(4, 130, 131)');
+		await screen.rerender({ hex: '2274a5', mode: 'protanopia' });
+		await nextAnimationFrame();
+		for (const animation of splitAnimations(card)) {
+			animation.pause();
+			animation.currentTime = 100;
+		}
+		expect(getComputedStyle(bottomPath).fill).not.toBe('rgb(93, 111, 168)');
+		for (const animation of splitAnimations(card)) animation.cancel();
+		await expect.poll(() => getComputedStyle(bottomPath).fill).toBe('rgb(93, 111, 168)');
+		expect(bottomPath.getAttribute('fill')).toBe('#5d6fa8');
+		const settledSimulatedCode = card.querySelector<HTMLElement>(
+			'[data-split-part="simulated"] .material-color-code'
+		)!;
+		expect(settledSimulatedCode.textContent?.trim()).toBe('5D6FA8');
+		expect(getComputedStyle(settledSimulatedCode).opacity).toBe('1');
+		await expect.poll(() => splitAnimations(card).length).toBe(0);
+
+		// Palette change: both original and simulated fills transition; labels update in place.
+		await screen.rerender({ hex: '123456', mode: 'protanopia' });
+		await nextAnimationFrame();
+		const topAnimations = topPath.getAnimations();
+		const mixedBottomAnimations = bottomPath.getAnimations();
+		expect(topAnimations.length).toBeGreaterThan(0);
+		expect(mixedBottomAnimations.length).toBeGreaterThan(0);
+		for (const animation of [...topAnimations, ...mixedBottomAnimations]) {
+			animation.pause();
+			animation.currentTime = 100;
+		}
+		const midTop = getComputedStyle(topPath).fill;
+		const midBottom = getComputedStyle(bottomPath).fill;
+		expect(midTop).not.toBe('rgb(34, 116, 165)');
+		expect(midTop).not.toBe('rgb(18, 52, 86)');
+		expect(midBottom).not.toBe('rgb(93, 111, 168)');
+		expect(midBottom).not.toBe('rgb(40, 51, 88)');
+		for (const animation of [...topAnimations, ...mixedBottomAnimations]) animation.cancel();
+		await expect.poll(() => getComputedStyle(topPath).fill).toBe('rgb(18, 52, 86)');
+		await expect.poll(() => getComputedStyle(bottomPath).fill).toBe('rgb(40, 51, 88)');
+		expect(topPath.getAttribute('fill')).toBe('#123456');
+		expect(bottomPath.getAttribute('fill')).toBe('#283358');
+		expect(card.querySelector('[data-split-part="simulated"] .material-color-code')).toBe(
+			settledSimulatedCode
+		);
+	});
+
+	it('transitions split hover controls and fades the original label back in without backdrop-filter animation', async () => {
+		const screen = await render(ColorblindHarness, {
+			hex: '2274a5',
+			mode: 'protanopia',
+			locked: true
+		});
+		const card = cardOf(screen.container);
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		const original = card.querySelector<HTMLElement>('[data-split-part="original"]')!;
+		const originalStyle = getComputedStyle(original);
+		expect(originalStyle.transitionProperty).toBe('opacity');
+		expect(originalStyle.transitionDuration).toBe('0.3s');
+		expect(seconds(originalStyle.transitionDuration).every((value) => value <= 0.4)).toBe(true);
+		expect(originalStyle.transitionProperty).not.toContain('visibility');
+		expect(originalStyle.transitionProperty).not.toContain('backdrop-filter');
+
+		await page.elementLocator(card).hover();
+		await expect.poll(() => controls.dataset.controlsState).toBe('open');
+		expect(getComputedStyle(original).visibility).toBe('hidden');
+		expect(getComputedStyle(original).opacity).toBe('0');
+		expect(original.getAnimations()).toHaveLength(0);
+		const controlsStyle = getComputedStyle(controls);
+		expect(controlsStyle.backdropFilter).toContain('blur(16px)');
+		expect(controlsStyle.transitionProperty).not.toContain('backdrop-filter');
+		expect(seconds(controlsStyle.transitionDuration).every((value) => value <= 0.4)).toBe(true);
+		const openAnimations = controls.getAnimations();
+		expect(openAnimations.length).toBeGreaterThan(0);
+		expect(animationProperties([controls, ...controls.querySelectorAll('*')])).not.toContain(
+			'backdropFilter'
+		);
+		expect(animationProperties([controls, ...controls.querySelectorAll('*')])).not.toContain(
+			'webkitBackdropFilter'
+		);
+
+		(document.activeElement as HTMLElement | null)?.blur();
+		const outside = card.parentElement!.parentElement!;
+		await page.elementLocator(outside).hover({ position: { x: 2, y: 2 } });
+		await expect.poll(() => controls.dataset.controlsState).toBe('locked-rest');
+		expect(getComputedStyle(original).visibility).toBe('visible');
+		await nextAnimationFrame();
+		const revealAnimations = original.getAnimations();
+		expect(revealAnimations.length).toBeGreaterThan(0);
+		for (const animation of revealAnimations) {
+			animation.pause();
+			animation.currentTime = 150;
+		}
+		const midRevealOpacity = Number(getComputedStyle(original).opacity);
+		expect(midRevealOpacity).toBeGreaterThan(0);
+		expect(midRevealOpacity).toBeLessThan(1);
+		for (const animation of revealAnimations) animation.cancel();
+		await expect.poll(() => getComputedStyle(original).opacity).toBe('1');
+		expect(getComputedStyle(controls).backdropFilter).toContain('blur(16px)');
+		expect(animationProperties([controls, ...controls.querySelectorAll('*')])).not.toContain(
+			'backdropFilter'
+		);
 	});
 
 	it('copies both codes through the existing tooltip and accessible naming', async () => {
@@ -638,7 +851,7 @@ describe('SwatchCard colorblind split view', () => {
 		expect(bottomPath()).toBe(beforeBottom);
 	});
 
-	it('snaps split controls and label visibility immediately under reduced motion', async () => {
+	it('snaps split motion, controls and label visibility immediately under reduced motion', async () => {
 		const session = cdp();
 		await session.send('Emulation.setEmulatedMedia', {
 			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
@@ -651,10 +864,28 @@ describe('SwatchCard colorblind split view', () => {
 			const card = cardOf(screen.container);
 			const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
 			const original = card.querySelector<HTMLElement>('[data-split-part="original"]')!;
+			const bottomPath = surfaceOf(card).querySelectorAll<SVGPathElement>('path')[1];
+			expect(
+				seconds(getComputedStyle(bottomPath).transitionDuration).every((part) => part === 0)
+			).toBe(true);
+			expect(
+				seconds(getComputedStyle(original).transitionDuration).every((part) => part === 0)
+			).toBe(true);
+			await screen.rerender({ hex: '2274a5', mode: 'deuteranopia' });
+			expect(getComputedStyle(bottomPath).fill).toBe('rgb(75, 95, 164)');
+			expect(bottomPath.getAnimations()).toHaveLength(0);
+			const simulatedCode = card.querySelector<HTMLElement>(
+				'[data-split-part="simulated"] .material-color-code'
+			)!;
+			expect(simulatedCode.textContent?.trim()).toBe('4B5FA4');
+			expect(getComputedStyle(simulatedCode).animationName).toBe('none');
+			expect(getComputedStyle(simulatedCode).opacity).toBe('1');
+
 			await page.elementLocator(card).hover();
 			await expect.poll(() => controls.dataset.controlsState).toBe('open');
 			expect(card.dataset.splitControlsOpen).toBe('true');
 			expect(getComputedStyle(original).visibility).toBe('hidden');
+			expect(getComputedStyle(original).opacity).toBe('0');
 			expect(
 				getComputedStyle(controls)
 					.transitionDuration.split(',')
@@ -666,6 +897,9 @@ describe('SwatchCard colorblind split view', () => {
 			await expect.poll(() => controls.dataset.controlsState).toBe('hidden');
 			expect(card.dataset.splitControlsOpen).toBeUndefined();
 			expect(getComputedStyle(original).visibility).toBe('visible');
+			expect(getComputedStyle(original).opacity).toBe('1');
+			expect(original.getAnimations()).toHaveLength(0);
+			expect(getComputedStyle(original).transitionDuration).toBe('0s');
 			expect(
 				getComputedStyle(controls)
 					.transitionDuration.split(',')
@@ -673,6 +907,44 @@ describe('SwatchCard colorblind split view', () => {
 			).toBe(true);
 		} finally {
 			await session.send('Emulation.setEmulatedMedia', { features: [] });
+		}
+	});
+
+	it('snaps split motion when the manual reduce-motion attribute is enabled', async () => {
+		document.documentElement.dataset.reduceMotion = 'true';
+		try {
+			const screen = await render(ColorblindHarness, {
+				hex: '2274a5',
+				mode: 'protanopia'
+			});
+			const card = cardOf(screen.container);
+			const bottomPath = surfaceOf(card).querySelectorAll<SVGPathElement>('path')[1];
+			const original = card.querySelector<HTMLElement>('[data-split-part="original"]')!;
+			expect(
+				seconds(getComputedStyle(bottomPath).transitionDuration).every((part) => part === 0)
+			).toBe(true);
+			await screen.rerender({ hex: '2274a5', mode: 'achromatopsia' });
+			expect(getComputedStyle(bottomPath).fill).toBe('rgb(102, 102, 102)');
+			expect(bottomPath.getAnimations()).toHaveLength(0);
+			const simulatedCode = card.querySelector<HTMLElement>(
+				'[data-split-part="simulated"] .material-color-code'
+			)!;
+			expect(getComputedStyle(simulatedCode).animationName).toBe('none');
+			expect(getComputedStyle(simulatedCode).opacity).toBe('1');
+
+			await page.elementLocator(card).hover();
+			const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+			await expect.poll(() => controls.dataset.controlsState).toBe('open');
+			expect(getComputedStyle(original).visibility).toBe('hidden');
+			expect(getComputedStyle(original).opacity).toBe('0');
+			const outside = card.parentElement!.parentElement!;
+			await page.elementLocator(outside).hover({ position: { x: 2, y: 2 } });
+			await expect.poll(() => controls.dataset.controlsState).toBe('hidden');
+			expect(getComputedStyle(original).visibility).toBe('visible');
+			expect(getComputedStyle(original).opacity).toBe('1');
+			expect(original.getAnimations()).toHaveLength(0);
+		} finally {
+			delete document.documentElement.dataset.reduceMotion;
 		}
 	});
 });

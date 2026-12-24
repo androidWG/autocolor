@@ -559,8 +559,6 @@
 			box-shadow var(--motion-duration-fast) var(--motion-ease-out),
 			color var(--motion-duration-fast) var(--motion-ease-out),
 			opacity 240ms var(--motion-ease-out),
-			-webkit-backdrop-filter var(--motion-duration-fast) var(--motion-ease-out),
-			backdrop-filter var(--motion-duration-fast) var(--motion-ease-out),
 			width var(--motion-duration-controls) var(--motion-ease-swift),
 			height var(--motion-duration-controls) var(--motion-ease-swift),
 			padding var(--motion-duration-controls) var(--motion-ease-swift),
@@ -594,9 +592,16 @@
 		top: calc(50% - 112px);
 	}
 
+	[data-view='split'] [data-split-part='original'] {
+		opacity: 1;
+		transition: opacity var(--motion-duration-controls) var(--motion-ease-out);
+	}
+
 	[data-view='split'][data-split-controls-open='true'] [data-split-part='original'],
 	[data-view='split'][data-picker-open='true'] [data-split-part='original'] {
 		visibility: hidden;
+		opacity: 0;
+		transition: none;
 	}
 
 	[data-view='split'][data-picker-open='true'] [data-picker-frame] {

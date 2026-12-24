@@ -407,6 +407,16 @@
 	animation: motion-rise-in 400ms var(--motion-ease-out) backwards;
 }
 
+/* ---------------- Colorblind split motion ---------------- */
+
+@utility motion-split-fill {
+	transition: fill var(--motion-duration-controls) var(--motion-ease-out);
+}
+
+@utility motion-split-label {
+	animation: motion-fade-in var(--motion-duration-fast) var(--motion-ease-out) backwards;
+}
+
 @utility motion-swatch-surface {
 	transition: opacity 400ms var(--motion-ease-out);
 }
