@@ -100,48 +100,49 @@ Users can lock swatches, add a Lab-midpoint colour, remove/reorder swatches, edi
 
 Keep this table current: when adding, moving, or deleting a module, component, route, script, or style file, update this map in the same change.
 
-| Path                                    | Responsibility                                                                                                      |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/color/color.ts`                | Culori-backed colour conversions/formatting/parsing, CIEDE2000 distance, mix, luminance, gamut mapping              |
-| `src/lib/color/color-names.ts`          | Nearest colour name via bundled `color-name-list/bestof` table (CIEDE2000, memoised)                                |
-| `src/lib/color/colorblind.ts`           | Pure display-only colorblind simulations, sRGB clipping and project hex formatting                                  |
-| `src/lib/color/contrast.ts`             | WCAG ratio/thresholds, foreground choice, ΔH/ΔL/APCA Lc stats (overlay + Contrast)                                  |
-| `src/lib/color/picker.ts`               | Picker channel specs, D50/device-CMYK conversions, track stops, pad/key helpers                                     |
-| `src/lib/color/picker-session.ts`       | Ephemeral picker session: drafts, retention, caches, sync, copy strings                                             |
-| `src/lib/palette/index.ts`              | Palette-level structural metrics (hue families, neutrals, tonal range, separation)                                  |
-| `src/lib/palette/operations.ts`         | Pure palette operations: size, add midpoint, remove, move, lock, update                                             |
-| `src/lib/palette/contrast.ts`           | Contrast Check paired view model, WCAG preview outcomes, basic contrast check, ratio/stat formatters                |
-| `src/lib/palette/contrast-selection.ts` | Ephemeral Contrast selection state, black/white target hexes, drag MIME helper                                      |
-| `src/lib/generate/stats.ts`             | Seeded PRNG (mulberry32), Gaussian/Gamma/Dirichlet samplers, quantiles                                              |
-| `src/lib/generate/generator.ts`         | Method constants, tuning defaults, Auto dispatch, harmony generation                                                |
-| `src/lib/generate/auto/`                | Runtime Auto generator: prior loader, recipe sampler, energy, annealing, tuning, defaults                           |
-| `src/lib/labels/methods.ts`             | Translated method labels and menu hints                                                                             |
-| `src/lib/state/`                        | Persisted state schema/validation/migration/storage plus theme, overlay and surface context                         |
-| `src/lib/ui/cn.ts`                      | `cn()` class joiner and layout-only constants                                                                       |
-| `src/lib/ui/notch.ts`                   | Parametric swatch silhouette geometry                                                                               |
-| `src/lib/ui/motion.ts`                  | Motion presets, delays, reduced-motion and spring helpers                                                           |
-| `src/lib/ui/slider.ts`                  | Slider ranges and value formatting                                                                                  |
-| `src/lib/ui/dropdown.ts`                | Dropdown list/small-list heights, side selection, visible options and overflow fade                                 |
-| `src/lib/ui/navigation.ts`              | Navigation mode derivation                                                                                          |
-| `src/lib/ui/numeric-input.ts`           | Pure numeric-input parser/formatter for editable slider values                                                      |
-| `src/lib/ui/swatch-controls.ts`         | Pure swatch Controls state machine, geometry constants, move/drop targets                                           |
-| `src/lib/ui/tooltip.ts`                 | Shared tooltip delay (`TOOLTIP_DELAY_MS = 500`), side type and tether payload types                                 |
-| `src/lib/browser/clipboard.ts`          | Clipboard copy helpers                                                                                              |
-| `src/lib/browser/download.ts`           | Palette text export and download helpers                                                                            |
-| `src/lib/browser/shortcuts.ts`          | Keyboard shortcut resolution (palette actions + Contrast selection digits/B/W)                                      |
-| `src/lib/data/prior.json`               | Learned statistical prior (generated by `pnpm prior`)                                                               |
-| `src/lib/styles/tokens.css`             | Design tokens, theme/overlay-tone blocks, `@theme`, `@property`                                                     |
-| `src/lib/styles/materials.css`          | Material recipes (`@utility material`, semantic recipe classes/data-variants)                                       |
-| `src/lib/styles/motion.css`             | Dialog/dropdown/overlay/Contrast Check keyframes and `motion-*` utilities                                           |
-| `src/lib/components/kit/`               | Semantic primitives incl. `ColorPicker` and `DropdownSmall`; icons are direct `@lucide/svelte` imports              |
-| `src/lib/components/shell/`             | App shell (Navigation, settings)                                                                                    |
-| `src/lib/components/palette/`           | Palette components (`SwatchCard.svelte`, `SwatchSurface.svelte`, `ContrastView.svelte`, `BasicContrastPill.svelte`) |
-| `src/routes/layout.css`                 | Imports `#lib/styles/tokens.css`, `materials.css` and `motion.css`; base/global rules                               |
-| `src/routes/+page.svelte`               | Wires palette state/operations to UI; persistence, copy, shortcuts                                                  |
-| `tests/`                                | Vitest node + Chromium browser specs and design-token/message/structure guards (`#lib` imports)                     |
-| `scripts/build-prior.ts`                | CLI: rebuild `src/lib/data/prior.json` from the local training corpus                                               |
-| `scripts/prior/corpus.ts`               | Loads the gitignored local training corpus (`CASSETTE_PATH` or `data-local/cassette.json`)                          |
-| `scripts/evaluate-prior.ts`             | CLI: held-out fidelity report in `evaluation/report.html`                                                           |
+| Path                                    | Responsibility                                                                                                                          |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/color/color.ts`                | Culori-backed colour conversions/formatting/parsing, CIEDE2000 distance, mix, luminance, gamut mapping                                  |
+| `src/lib/color/color-names.ts`          | Nearest colour name via bundled `color-name-list/bestof` table (CIEDE2000, memoised)                                                    |
+| `src/lib/color/colorblind.ts`           | Pure display-only colorblind simulations, sRGB clipping and project hex formatting                                                      |
+| `src/lib/color/contrast.ts`             | WCAG ratio/thresholds, foreground choice, ΔH/ΔL/APCA Lc stats (overlay + Contrast)                                                      |
+| `src/lib/color/picker.ts`               | Picker channel specs, D50/device-CMYK conversions, track stops, pad/key helpers                                                         |
+| `src/lib/color/picker-session.ts`       | Ephemeral picker session: drafts, retention, caches, sync, copy strings                                                                 |
+| `src/lib/palette/index.ts`              | Palette-level structural metrics (hue families, neutrals, tonal range, separation)                                                      |
+| `src/lib/palette/operations.ts`         | Pure palette operations: size, add midpoint, remove, move, lock, update                                                                 |
+| `src/lib/palette/contrast.ts`           | Contrast Check paired view model, WCAG preview outcomes, basic contrast check, ratio/stat formatters                                    |
+| `src/lib/palette/contrast-selection.ts` | Ephemeral Contrast selection state, black/white target hexes, drag MIME helper                                                          |
+| `src/lib/palette/colorblind.ts`         | Pure colorblind split view model: normalise original colours and derive display-only simulated views                                    |
+| `src/lib/generate/stats.ts`             | Seeded PRNG (mulberry32), Gaussian/Gamma/Dirichlet samplers, quantiles                                                                  |
+| `src/lib/generate/generator.ts`         | Method constants, tuning defaults, Auto dispatch, harmony generation                                                                    |
+| `src/lib/generate/auto/`                | Runtime Auto generator: prior loader, recipe sampler, energy, annealing, tuning, defaults                                               |
+| `src/lib/labels/methods.ts`             | Translated method labels and menu hints                                                                                                 |
+| `src/lib/state/`                        | Persisted state schema/validation/migration/storage plus theme, overlay and surface context                                             |
+| `src/lib/ui/cn.ts`                      | `cn()` class joiner and layout-only constants                                                                                           |
+| `src/lib/ui/notch.ts`                   | Parametric swatch silhouette and split-half geometry                                                                                    |
+| `src/lib/ui/motion.ts`                  | Motion presets, delays, reduced-motion and spring helpers                                                                               |
+| `src/lib/ui/slider.ts`                  | Slider ranges and value formatting                                                                                                      |
+| `src/lib/ui/dropdown.ts`                | Dropdown list/small-list heights, side selection, visible options and overflow fade                                                     |
+| `src/lib/ui/navigation.ts`              | Navigation mode derivation                                                                                                              |
+| `src/lib/ui/numeric-input.ts`           | Pure numeric-input parser/formatter for editable slider values                                                                          |
+| `src/lib/ui/swatch-controls.ts`         | Pure swatch Controls state machine, geometry constants, move/drop targets                                                               |
+| `src/lib/ui/tooltip.ts`                 | Shared tooltip delay (`TOOLTIP_DELAY_MS = 500`), side type and tether payload types                                                     |
+| `src/lib/browser/clipboard.ts`          | Clipboard copy helpers                                                                                                                  |
+| `src/lib/browser/download.ts`           | Palette text export and download helpers                                                                                                |
+| `src/lib/browser/shortcuts.ts`          | Keyboard shortcut resolution (palette actions + Contrast selection digits/B/W)                                                          |
+| `src/lib/data/prior.json`               | Learned statistical prior (generated by `pnpm prior`)                                                                                   |
+| `src/lib/styles/tokens.css`             | Design tokens, theme/overlay-tone blocks, `@theme`, `@property`                                                                         |
+| `src/lib/styles/materials.css`          | Material recipes (`@utility material`, semantic recipe classes/data-variants)                                                           |
+| `src/lib/styles/motion.css`             | Dialog/dropdown/overlay/Contrast Check keyframes and `motion-*` utilities                                                               |
+| `src/lib/components/kit/`               | Semantic primitives incl. `ColorPicker` and `DropdownSmall`; icons are direct `@lucide/svelte` imports                                  |
+| `src/lib/components/shell/`             | App shell (Navigation, settings)                                                                                                        |
+| `src/lib/components/palette/`           | Palette components (`SwatchCard.svelte`, `SwatchSurface.svelte`, `SplitView.svelte`, `ContrastView.svelte`, `BasicContrastPill.svelte`) |
+| `src/routes/layout.css`                 | Imports `#lib/styles/tokens.css`, `materials.css` and `motion.css`; base/global rules                                                   |
+| `src/routes/+page.svelte`               | Wires palette state/operations to UI; persistence, copy, shortcuts                                                                      |
+| `tests/`                                | Vitest node + Chromium browser specs and design-token/message/structure guards (`#lib` imports)                                         |
+| `scripts/build-prior.ts`                | CLI: rebuild `src/lib/data/prior.json` from the local training corpus                                                                   |
+| `scripts/prior/corpus.ts`               | Loads the gitignored local training corpus (`CASSETTE_PATH` or `data-local/cassette.json`)                                              |
+| `scripts/evaluate-prior.ts`             | CLI: held-out fidelity report in `evaluation/report.html`                                                                               |
 
 ## Behaviour details to preserve
 
@@ -154,6 +155,7 @@ Keep this table current: when adding, moving, or deleting a module, component, r
 - Contrast motion follows the Figma Animation-page timing only (never its layout): notch springs, Controls/Actions slide/fade, tag pop/rotate, stats Focus Swipe, Color Code background fade, and target hover down-arrow; transitions are interruptible/reversible and reduced-motion snaps.
 - Locked swatch states, tooltips, Controls copy→Shades swap, Color Picker hex/slider editing, and copy details are specified in `REDESIGN_ROADMAP.md` (Design notes, Review decisions, steps).
 - Locked Controls keep the full stack while active, then collapse to the 44×44 resting circle with `300ms` and `--motion-ease-swift`. The add-swatch button returns when the Color Picker closes.
+- Colorblind split view is display-only: `colorblindSplitPalette` and `SplitView` never change palette, order, or locks. The top original copy button copies true hex; the bottom simulated copy button copies derived hex to the clipboard only. Contrast Check and its Shift+C/contrast-drag entry are disabled in split. Split-only Controls CSS anchors the open pill/locked-rest circle in the top half and hides `[data-split-part='original']` with `visibility: hidden` only while split Controls are open.
 - Copy uses the Clipboard API with a legacy `execCommand` fallback; hex is copied uppercase; leading `#` is included unless settings disable it (`copyHexHash`, default on).
 - The pure `paletteExportText`/`downloadPalette` helpers remain, but there is no UI export control or status line.
 - Respect `prefers-reduced-motion` (transitions disabled globally); the CSS disable also honours `[data-reduce-motion='true']` on `<html>` and `SwatchSurface` snaps its springs under either. Settings add `reduceMotion`, `reduceTransparency` (opaque fallbacks, honours `prefers-reduced-transparency`), `language` (en/pt/fr), and theme (`system`/`light`/`dark`); all persist in `autocolor.state.v2`.
