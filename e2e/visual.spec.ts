@@ -305,6 +305,80 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(card).toHaveScreenshot(`swatch-disabled-${theme}.png`);
 	});
 
+	for (const filter of ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const) {
+		test(`colorblind split ${filter} (${theme})`, async ({ page }) => {
+			await seedState(page, {
+				...DETERMINISTIC_STATE,
+				theme,
+				activeView: 'split',
+				colorblindType: filter
+			});
+			await page.goto('/');
+			const cards = page.locator('#palette [role="listitem"]');
+			await expect(cards).toHaveCount(5);
+			for (let index = 0; index < 5; index += 1) {
+				await expect(cards.nth(index)).toHaveAttribute('data-view', 'split');
+			}
+			await expect(page.locator('[title]')).toHaveCount(0);
+			await page.evaluate(() => document.fonts.ready);
+			await expect(page).toHaveScreenshot(`colorblind-split-${filter}-${theme}.png`, {
+				fullPage: true
+			});
+		});
+	}
+
+	test(`colorblind split hover (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			activeView: 'split',
+			colorblindType: 'protanopia'
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await expect(card).toBeVisible();
+		await expect(card).toHaveAttribute('data-view', 'split');
+		await page.evaluate(() => document.fonts.ready);
+		await card.hover({ position: { x: 20, y: 220 } });
+		await expect(card).toHaveAttribute('data-split-controls-open', 'true');
+		await expect(card.locator('.material-swatch-controls')).toHaveAttribute(
+			'data-controls-state',
+			'open'
+		);
+		await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
+		await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+		await page.waitForTimeout(700);
+		await expect(page).toHaveScreenshot(`colorblind-split-hover-${theme}.png`, {
+			fullPage: true
+		});
+	});
+
+	test(`colorblind split locked resting (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			activeView: 'split',
+			colorblindType: 'protanopia',
+			locked: [true, false, false, false, false]
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await expect(card).toBeVisible();
+		await expect(card).toHaveAttribute('data-view', 'split');
+		await expect(card.locator('.material-swatch-controls')).toHaveAttribute(
+			'data-controls-state',
+			'locked-rest'
+		);
+		await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'visible');
+		await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await page.evaluate(() => document.fonts.ready);
+		await page.waitForTimeout(700);
+		await expect(page).toHaveScreenshot(`colorblind-split-locked-rest-${theme}.png`, {
+			fullPage: true
+		});
+	});
+
 	test(`kit primitives (${theme})`, async ({ page }) => {
 		await seed(page, theme);
 		await page.goto(`${process.env.BASE_PATH ?? ''}/kit`);
