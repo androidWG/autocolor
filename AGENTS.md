@@ -108,6 +108,7 @@ Keep this table current: when adding, moving, or deleting a module, component, r
 | `src/lib/color/contrast.ts`             | WCAG ratio/thresholds, foreground choice, ΔH/ΔL/APCA Lc stats (overlay + Contrast)                                                      |
 | `src/lib/color/picker.ts`               | Picker channel specs, D50/device-CMYK conversions, track stops, pad/key helpers                                                         |
 | `src/lib/color/picker-session.ts`       | Ephemeral picker session: drafts, retention, caches, sync, copy strings                                                                 |
+| `src/lib/color/tweak.ts`                | Pure global Tweak Palette transforms (HSV hue/sat/brightness, Lab b* temperature) with lock preservation                                |
 | `src/lib/palette/index.ts`              | Palette-level structural metrics (hue families, neutrals, tonal range, separation)                                                      |
 | `src/lib/palette/operations.ts`         | Pure palette operations: size, add midpoint, remove, move, lock, update                                                                 |
 | `src/lib/palette/contrast.ts`           | Contrast Check paired view model, WCAG preview outcomes, basic contrast check, ratio/stat formatters                                    |

@@ -43,7 +43,7 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. Written fo
 ## Current position
 
 - Branch: `redesign`
-- Current step: **Phase 3, Step 3.4 Colorblind motion and polish complete.** Next up: **Phase 4, Step 4.1 Tweak transforms module**. Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
+- Current step: **Phase 4, Step 4.1 Tweak transforms module complete.** Next up: **Phase 4, Step 4.2 Tweak UI and live preview**. Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
 - Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 4.2, 5.1, 5.3, 6.2, 6.2a, 6.2b (3.3 done at `docs/plans/3.3-colorblind-split.md`; 2.2 done at `docs/plans/2.2-contrast-view.md`; 1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
 - Module structure: **Step 1.6 completed**; new modules go in their concern folders (`color/`, `palette/`, `generate/`, `labels/`, `state/`, `ui/`, `browser/`, `data/`) per the 2026-12-21 module-structure decisions.
 - Pre-existing unrelated user changes on branch: `TODO.md`, `.idea/` files. Leave them alone unless asked.
@@ -104,6 +104,14 @@ Theme default/control placement, settings placement, and Shades/Split semantics 
 ## Design notes
 
 - **Tokens and materials:** `src/lib/styles/tokens.css` and `materials.css` are the source of truth for the implemented Figma Style tokens; the superseded 2026-12-17 provisional audit is archived in `docs/history/roadmap-2026-12-21.md`.
+
+### Tweak transforms (Step 4.1, 2026-12-24)
+
+- **Ranges and units:** Tweak sliders use signed deltas around zero: Hue `-180..180` degrees, Saturation/Brightness/Temperature `-100..100` percentage-style points. These are canonical in `src/lib/color/tweak.ts` (`TWEAK_LIMITS`, `DEFAULT_TWEAK`); the persisted state schema's `TweakDraft`, `DEFAULT_TWEAK_DRAFT` and `TWEAK_DRAFT_LIMITS` now reuse them (no persisted shape or behaviour change). Picker slider ranges remain separate (`0..360`, `0..100`).
+- **Formula and order:** Each unlocked colour transforms independently from the stored base palette: Hue/Saturation/Brightness are additive HSV/HSB deltas (hue wraps degrees; saturation/value add percentage points and clamp to `0..100`); then Temperature shifts CIE 1976 L*a*b* D65 `b*`, the blue(−)/yellow(+) opponent axis (CIE 15:2018 _Colorimetry_, via the shared Culori-backed `hexToLab`/`labToHex`), by `temperature / 100 × 30` `b*` units. Positive temperature is warmer (toward yellow/orange), negative is cooler (toward blue). This is a documented project convention, not a black-body Kelvin conversion; gamut mapping uses the existing `labToHex` path.
+- **Edges and locks:** Locked slots keep their exact input string; unlocked output is bare lowercase six-digit hex. Non-finite deltas are treated as neutral zero; out-of-range deltas clamp to the Tweak limits. A neutral tweak returns a new exact copy of the base palette; input palette/lock arrays are never mutated. Output is deterministic.
+- **Verification (2026-12-24):** `pnpm check` 0 errors/0 warnings; `pnpm lint` clean; `pnpm test` 46 files / 442 passed; `pnpm build`. `pnpm test:e2e` not run (pure logic module, no UI/flow/CSS changes); `pnpm check:prior` not applicable (prior/trainer/corpus untouched).
+- **Supersedes/delete-after:** New module only; no prior transform, control, UI, persisted key or path was replaced or removed. The schema's provisional duplicate tweak shape/limits now alias or re-export the canonical Tweak definitions; no duplicate range implementation remains.
 
 ### Colorblind simulation (Step 3.1, 2026-12-24)
 
@@ -325,18 +333,18 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
   - **Context:** Step 1.1a only folded the parts its target tree named (`state/`, `palette/`, `styles/`, `components/{kit,shell,palette}`); the 2026-12-19 analysis deliberately left the rest flat. Extraction from `+page.svelte` and `color-names.ts` then grew the root to 19 `.ts` modules, and Phases 2–6 add `colorblind.ts`, `tweak.ts`, `shades.ts`, `rolling-number.ts` at the root unless we group now. This step completes the deferred structural cleanup before new feature modules land.
   - **Target tree** (`src/lib`; every module in its concern folder, no `.ts` at the root):
 
-    | Concern                                 | Folder        | Current                                                                                               | Planned                                                    |
-    | --------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-    | Colour engine + colour math             | `color/`      | `color.ts`, `contrast.ts`, `color-names.ts`                                                           | `colorblind.ts` (3.1), `tweak.ts` (4.1), `shades.ts` (5.1) |
-    | Palette structure + ops                 | `palette/`    | `index.ts`, `operations.ts`                                                                           | —                                                          |
-    | Generation + statistics                 | `generate/`   | `stats.ts`, `generator.ts`, `auto/`                                                                   | —                                                          |
-    | Translated option labels/hints          | `labels/`     | `methods.ts` (method + colorblind/view labels)                                                        | any future option label maps                               |
-    | Persisted state + app context           | `state/`      | `schema.ts`, `storage.ts`, `theme.ts`, `overlay.ts`, `surface.ts`                                     | —                                                          |
-    | UI mechanics (geometry/motion/controls) | `ui/`         | `cn.ts` (from `ui.ts`), `notch.ts`, `motion.ts`, `slider.ts`, `dropdown.ts`, `navigation.ts`          | `rolling-number.ts` (6.2a)                                 |
-    | Browser APIs                            | `browser/`    | `clipboard.ts`, `download.ts`, `shortcuts.ts`                                                         | —                                                          |
-    | Data assets (prior; local corpus)       | `data/`       | `prior.json` (training corpus stays untracked)                                                        | —                                                          |
-    | CSS tokens/recipes/motion               | `styles/`     | `tokens.css`, `materials.css`, `motion.css`                                                           | —                                                          |
-    | Components by role                      | `components/` | `kit/`, `shell/`, `palette/`; move `SwatchSurface.svelte` from `components/` to `components/palette/` | — (legacy components already deleted in Steps 1.2–1.4)     |
+    | Concern                                 | Folder        | Current                                                                                               | Planned                                                |
+    | --------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+    | Colour engine + colour math             | `color/`      | `color.ts`, `contrast.ts`, `color-names.ts`, `colorblind.ts`, `tweak.ts`                              | `shades.ts` (5.1)                                      |
+    | Palette structure + ops                 | `palette/`    | `index.ts`, `operations.ts`                                                                           | —                                                      |
+    | Generation + statistics                 | `generate/`   | `stats.ts`, `generator.ts`, `auto/`                                                                   | —                                                      |
+    | Translated option labels/hints          | `labels/`     | `methods.ts` (method + colorblind/view labels)                                                        | any future option label maps                           |
+    | Persisted state + app context           | `state/`      | `schema.ts`, `storage.ts`, `theme.ts`, `overlay.ts`, `surface.ts`                                     | —                                                      |
+    | UI mechanics (geometry/motion/controls) | `ui/`         | `cn.ts` (from `ui.ts`), `notch.ts`, `motion.ts`, `slider.ts`, `dropdown.ts`, `navigation.ts`          | `rolling-number.ts` (6.2a)                             |
+    | Browser APIs                            | `browser/`    | `clipboard.ts`, `download.ts`, `shortcuts.ts`                                                         | —                                                      |
+    | Data assets (prior; local corpus)       | `data/`       | `prior.json` (training corpus stays untracked)                                                        | —                                                      |
+    | CSS tokens/recipes/motion               | `styles/`     | `tokens.css`, `materials.css`, `motion.css`                                                           | —                                                      |
+    | Components by role                      | `components/` | `kit/`, `shell/`, `palette/`; move `SwatchSurface.svelte` from `components/` to `components/palette/` | — (legacy components already deleted in Steps 1.2–1.4) |
 
   - **Placement rules for new modules:** pure colour work → `color/`; palette-level metrics/ops → `palette/`; sampling/statistics/prior → `generate/`; translated labels → `labels/`; state/theme/overlay/surface context → `state/`; geometry/motion/control mechanics and class-name joining → `ui/`; Clipboard/download/keyboard → `browser/`; JSON corpora/priors → `data/`; CSS → `styles/`; Svelte components → `components/{kit,shell,palette}`.
   - **Mechanics:** pure file moves + import rewrites through `#lib/...`; rename `ui.ts` → `ui/cn.ts` and update every `cn` import; update `generate/auto/prior.ts` (`../../data/prior.json`) and the training scripts (`scripts/build-prior.ts`, `scripts/evaluate-prior.ts`, `scripts/prior/corpus.ts`) for the new prior/local-corpus paths; no exported symbol renames beyond the path change; no behaviour or visual change. `#lib/*` already maps to `src/lib/*`, so `package.json`/`tsconfig.json` need no change.
@@ -411,11 +419,12 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 
 ### Phase 4 — Tweak Palette
 
-- [ ] **4.1 Tweak transforms module**
+- [x] **4.1 Tweak transforms module**
   - Add `src/lib/color/tweak.ts`: pure transforms for global Hue, Saturation, Brightness, Temperature around base palette; define units/ranges matching Figma sliders (Tweak **Hue `-180..180`**, Saturation/Brightness/Temperature `-100..100`; picker sliders differ: Hue `0..360`, Sat/Bright `0..100`); preserve locks exactly; deterministic output.
   - Add tests for zero delta, boundaries, lock preservation, round-trip/reset, temperature direction.
   - **Tests:** TDD — write these specs before implementing the transforms.
   - Acceptance: pure functions tested; no mutation of stored base palette.
+  - **Completed 2026-12-24:** Added `src/lib/color/tweak.ts` (`TWEAK_LIMITS`, `DEFAULT_TWEAK`, `tweakColour`, `tweakPalette`) and TDD `tests/tweak.spec.ts` (13 specs written first and failed before implementation). Hue/saturation/brightness use additive HSV/HSB deltas; temperature shifts CIE 1976 L*a*b* D65 b* (±30 units at ±100, positive warmer); locked slots keep exact input strings; inputs are never mutated; non-finite deltas neutralise to zero and out-of-range deltas clamp. Shared state draft limits/default now reuse the module definitions (no schema behaviour change). No UI/wiring/locale/CSS changes. See Design notes and Progress log.
 
 - [ ] **4.2 Tweak UI and live preview**
   - **Plan: pending** (L) — `docs/plans/4.2-tweak-ui.md`
@@ -543,6 +552,8 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 ## Progress log
 
 Recent entries only; full log: `docs/history/progress-log.md`.
+
+- **2026-12-24 — Step 4.1 Tweak transforms module complete:** Added `src/lib/color/tweak.ts` (`TWEAK_LIMITS`, `DEFAULT_TWEAK`, `tweakColour`, `tweakPalette`) with TDD specs in `tests/tweak.spec.ts` written first (failed before implementation). Tweak ranges match Figma (`Hue -180..180`, others `-100..100`); Hue/Saturation/Brightness are additive HSV/HSB deltas, Temperature shifts CIE L*a*b* D65 b* by ±30 at ±100 (positive warmer/yellow, negative cooler/blue; documented as a project convention, not Kelvin), applied after HSV adjustments; locked slots preserve exact input strings, unlocked slots produce deterministic bare lowercase hex, inputs are never mutated, non-finite deltas neutralise to zero and out-of-range deltas clamp. `src/lib/state/schema.ts` now reuses the canonical tweak type/limits/default (provisional duplicate removed, no persisted shape/behaviour change); added `src/lib/color/tweak.ts` to `tests/structure.spec.ts`; updated `AGENTS.md` architecture map and roadmap module-structure table. No UI, wiring, locale, CSS, dependency, prior or snapshot changes. Supersedes/delete-after: new module only; no old path/control/key removed; schema draft definitions now alias/re-export the single tweak source. Verification: focused Vitest 13 passed, then `pnpm check` 0 errors/0 warnings; `pnpm lint` clean; `pnpm test` 46 files / 442 passed; `pnpm build`. `pnpm test:e2e` not run (pure logic, no UI/CSS/flow changes); `pnpm check:prior` not applicable (prior/trainer/corpus untouched). Next up: Phase 4, Step 4.2 Tweak UI and live preview.
 
 - **2026-12-24 — Step 6.2b view/mode transition scope added (docs only):** User confirmed a dedicated Phase 6 step after 6.2a for transitions between all applicable swatch/navigation view states not covered by Figma (for example `Default → Split`; invalid transitions such as `Split → Contrast Check` excluded), with every new view transition capped at ≤400ms and reduced-motion snapping. Added pending L plan marker/docs path; no source/test changes. Next up: Phase 4, Step 4.1 Tweak transforms module.
 
