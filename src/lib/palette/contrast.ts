@@ -101,6 +101,20 @@ export function contrastViewFor(
 }
 
 /**
+ * Basic contrast check used by the drag pill badges: both AA and AAA must
+ * pass for small/normal text, and at least AA for large text. UI contrast is
+ * ignored. Uses the shared WCAG thresholds and unrounded ratio.
+ */
+export function basicContrastPass(firstHex: string, secondHex: string): boolean {
+	const ratio = contrastRatio(firstHex, secondHex);
+	return (
+		passesWcag(ratio, 'normal', 'AA') &&
+		passesWcag(ratio, 'normal', 'AAA') &&
+		passesWcag(ratio, 'large', 'AA')
+	);
+}
+
+/**
  * Two-decimal display ratio. The Figma sample pair (8.6951:1) is shown as
  * 8.69:1, so display truncates at the hundredths boundary; pass/fail still
  * evaluates the unrounded ratio.

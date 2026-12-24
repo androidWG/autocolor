@@ -136,9 +136,16 @@ describe('SwatchCard', () => {
 		await expect.poll(() => path(first)).toContain('M 24 0');
 	});
 
-	it('renders the notch drag handle flat with grab cursors and keeps contrast a button', async () => {
-		const onContrast = vi.fn();
-		const screen = await render(SwatchCardHarness, { hex: '2274a5', onContrast });
+	it('renders the notch drag handle flat with grab cursors and starts contrast from button drag or keyboard', async () => {
+		const onContrastSelect = vi.fn();
+		const onContrastDragStart = vi.fn();
+		const onContrastDragEnd = vi.fn();
+		const screen = await render(SwatchCardHarness, {
+			hex: '2274a5',
+			onContrastSelect,
+			onContrastDragStart,
+			onContrastDragEnd
+		});
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
 		await page.elementLocator(card).hover();
 		const handle = screen.container.querySelector<HTMLElement>('[aria-label="Drag"]')!;
@@ -167,8 +174,26 @@ describe('SwatchCard', () => {
 
 		const contrast = screen.getByRole('button', { name: 'Check contrast' });
 		expect(contrast.element().tagName).toBe('BUTTON');
+		expect(contrast.element().getAttribute('aria-keyshortcuts')).toBe('Shift+C');
 		await contrast.click();
-		expect(onContrast).toHaveBeenCalledOnce();
+		expect(onContrastSelect).not.toHaveBeenCalled();
+		contrast.element().focus();
+		await userEvent.keyboard('{Enter}');
+		expect(onContrastSelect).toHaveBeenCalledTimes(1);
+		contrast.element().focus();
+		await userEvent.keyboard(' ');
+		expect(onContrastSelect).toHaveBeenCalledTimes(2);
+		const transfer = new DataTransfer();
+		contrast
+			.element()
+			.dispatchEvent(
+				new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: transfer })
+			);
+		expect(onContrastDragStart).toHaveBeenCalledOnce();
+		expect(transfer.getData('text/plain')).toBe('0');
+		expect(transfer.getData('application/x-autocolor-contrast')).toBe('0');
+		contrast.element().dispatchEvent(new DragEvent('dragend', { bubbles: true }));
+		expect(onContrastDragEnd).toHaveBeenCalledOnce();
 	});
 
 	it('replaces the Controls copy button with a Shades toggle and tooltip', async () => {
@@ -416,8 +441,8 @@ describe('SwatchCard', () => {
 	});
 
 	it('suppresses notch and top actions in Shades during hover, keyboard focus and drag', async () => {
-		const onContrast = vi.fn();
-		const screen = await render(SwatchCardHarness, { hex: '2274a5', onContrast });
+		const onContrastSelect = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onContrastSelect });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
 		const path = () => card.querySelector('svg path')!.getAttribute('d') ?? '';
 		const grip = card.querySelector<HTMLElement>('[aria-label="Drag"]')!;
@@ -431,7 +456,7 @@ describe('SwatchCard', () => {
 		expect(document.activeElement).not.toBe(grip);
 		await userEvent.keyboard('{Tab}');
 		expect(actions.contains(document.activeElement)).toBe(false);
-		expect(onContrast).not.toHaveBeenCalled();
+		expect(onContrastSelect).not.toHaveBeenCalled();
 		grip.dispatchEvent(
 			new DragEvent('dragstart', { bubbles: true, dataTransfer: new DataTransfer() })
 		);

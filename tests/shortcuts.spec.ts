@@ -37,4 +37,97 @@ describe('palette keyboard shortcuts', () => {
 			).toBeNull();
 		}
 	});
+
+	it('starts contrast selection with Shift+C only', () => {
+		expect(shortcutFor({ key: 'C', code: 'KeyC', shiftKey: true, slotCount: 5 })).toEqual({
+			type: 'contrast-start'
+		});
+		expect(shortcutFor({ key: 'c', code: 'KeyC', slotCount: 5 })).toBeNull();
+		expect(
+			shortcutFor({ key: 'C', code: 'KeyC', shiftKey: true, slotCount: 5, ctrlKey: true })
+		).toBeNull();
+		expect(
+			shortcutFor({
+				key: 'C',
+				code: 'KeyC',
+				shiftKey: true,
+				slotCount: 5,
+				target: {
+					closest: (query: string) => (query.includes('input') ? ({} as Element) : null)
+				}
+			})
+		).toBeNull();
+	});
+
+	it('picks contrast swatches with digits while selection is active', () => {
+		const pending = { phase: 'awaiting-source' } as const;
+		expect(shortcutFor({ key: '1', code: 'Digit1', slotCount: 5, contrast: pending })).toEqual({
+			type: 'contrast-pick',
+			index: 0
+		});
+		expect(shortcutFor({ key: '9', code: 'Digit9', slotCount: 10, contrast: pending })).toEqual({
+			type: 'contrast-pick',
+			index: 8
+		});
+		expect(shortcutFor({ key: '0', code: 'Digit0', slotCount: 10, contrast: pending })).toEqual({
+			type: 'contrast-pick',
+			index: 9
+		});
+		expect(shortcutFor({ key: '0', code: 'Digit0', slotCount: 5, contrast: pending })).toBeNull();
+		expect(shortcutFor({ key: '6', code: 'Digit6', slotCount: 5, contrast: pending })).toBeNull();
+
+		const source = { phase: 'awaiting-target', sourceIndex: 1 } as const;
+		expect(shortcutFor({ key: '3', code: 'Digit3', slotCount: 5, contrast: source })).toEqual({
+			type: 'contrast-pick',
+			index: 2
+		});
+		expect(shortcutFor({ key: ' ', code: 'Space', slotCount: 5, contrast: source })).toBeNull();
+		expect(shortcutFor({ key: 'l', code: 'KeyL', slotCount: 5, contrast: source })).toBeNull();
+		expect(shortcutFor({ key: 'u', code: 'KeyU', slotCount: 5, contrast: source })).toBeNull();
+		expect(
+			shortcutFor({ key: 'C', code: 'KeyC', shiftKey: true, slotCount: 5, contrast: source })
+		).toBeNull();
+		expect(shortcutFor({ key: 'Escape', code: 'Escape', slotCount: 5, contrast: source })).toEqual({
+			type: 'contrast-cancel'
+		});
+	});
+
+	it('picks black and white targets with B and W once a source is picked', () => {
+		const pending = { phase: 'awaiting-source' } as const;
+		const source = { phase: 'awaiting-target', sourceIndex: 1 } as const;
+		expect(shortcutFor({ key: 'b', code: 'KeyB', slotCount: 5, contrast: pending })).toBeNull();
+		expect(shortcutFor({ key: 'w', code: 'KeyW', slotCount: 5, contrast: pending })).toBeNull();
+		expect(shortcutFor({ key: 'b', code: 'KeyB', slotCount: 5, contrast: source })).toEqual({
+			type: 'contrast-target',
+			target: 'black'
+		});
+		expect(shortcutFor({ key: 'W', code: 'KeyW', slotCount: 5, contrast: source })).toEqual({
+			type: 'contrast-target',
+			target: 'white'
+		});
+	});
+
+	it('keeps all contrast shortcuts suppressed inside inputs, menus and dialogs', () => {
+		const targetFor = (selector: string) => ({
+			closest: (query: string) => (query.includes(selector) ? ({} as Element) : null)
+		});
+		const source = { phase: 'awaiting-target', sourceIndex: 1 } as const;
+		for (const selector of [
+			'input',
+			'textarea',
+			'select',
+			'[contenteditable="true"]',
+			'[role="menu"]',
+			'[role="dialog"]'
+		]) {
+			for (const input of [
+				{ key: 'Escape', code: 'Escape', contrast: source },
+				{ key: '2', code: 'Digit2', contrast: source },
+				{ key: 'b', code: 'KeyB', contrast: source },
+				{ key: 'C', code: 'KeyC', shiftKey: true }
+			] as const) {
+				expect(shortcutFor({ ...input, slotCount: 5, target: targetFor(selector) })).toBeNull();
+			}
+		}
+	});
 });

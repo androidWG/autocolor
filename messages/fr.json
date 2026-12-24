@@ -142,5 +142,9 @@
 	"contrast_pass": "Réussi",
 	"contrast_fail": "Échoué",
 	"contrast_preview_result_aa_aaa": "{preview} : AA {aa}, AAA {aaa}. Rapport de contraste {ratio}.",
-	"contrast_preview_result_aa": "{preview} : AA {aa}. Rapport de contraste {ratio}."
+	"contrast_preview_result_aa": "{preview} : AA {aa}. Rapport de contraste {ratio}.",
+	"contrast_pill_label": "Vérification de base du contraste",
+	"contrast_target_black": "Comparer avec le noir",
+	"contrast_target_white": "Comparer avec le blanc",
+	"contrast_target_result": "{target}, {result}"
 }

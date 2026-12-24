@@ -4,12 +4,15 @@
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
 	import type { PickerColorFormat } from '#lib/color/color';
 	import type { ContrastSwatchView } from '#lib/palette/contrast';
+	import type { ContrastTarget } from '#lib/palette/contrast-selection';
 
 	type Props = {
 		hex?: string;
 		locked?: boolean;
 		disabled?: boolean;
 		contrast?: ContrastSwatchView | null;
+		contrastDrag?: 'out' | 'in' | null;
+		contrastTargetDisabled?: boolean;
 		theme?: 'light' | 'dark';
 		pair?: boolean;
 		height?: string;
@@ -19,7 +22,14 @@
 		onAdd?: () => void;
 		onMove?: (from: number, to: number) => void;
 		onHexChange?: (hex: string) => void;
-		onContrast?: () => void;
+		onContrastSelect?: () => void;
+		onContrastDragStart?: () => void;
+		onContrastDragEnd?: () => void;
+		onContrastTarget?: (target: ContrastTarget) => void;
+		onContrastDragOver?: () => void;
+		onContrastDragLeave?: () => void;
+		onContrastDrop?: () => void;
+		onContrastCancel?: () => void;
 		colorFormat?: PickerColorFormat;
 		onFormatChange?: (format: PickerColorFormat) => void;
 		onCopyText?: (text: string) => void;
@@ -30,6 +40,8 @@
 		locked = false,
 		disabled = false,
 		contrast = null,
+		contrastDrag = null,
+		contrastTargetDisabled = false,
 		theme = 'light',
 		pair = false,
 		height = '600px',
@@ -39,7 +51,14 @@
 		onAdd = () => {},
 		onMove = () => {},
 		onHexChange = () => {},
-		onContrast = () => {},
+		onContrastSelect = () => {},
+		onContrastDragStart = () => {},
+		onContrastDragEnd = () => {},
+		onContrastTarget = () => {},
+		onContrastDragOver = () => {},
+		onContrastDragLeave = () => {},
+		onContrastDrop = () => {},
+		onContrastCancel = () => {},
 		colorFormat: initialFormat = 'hex',
 		onFormatChange = () => {},
 		onCopyText = () => {}
@@ -60,6 +79,8 @@
 			locked={isLocked}
 			{disabled}
 			{contrast}
+			{contrastDrag}
+			{contrastTargetDisabled}
 			{onRemove}
 			onToggleLock={() => {
 				toggled = !isLocked;
@@ -72,7 +93,14 @@
 				currentHex = value;
 				onHexChange(value);
 			}}
-			{onContrast}
+			{onContrastSelect}
+			{onContrastDragStart}
+			{onContrastDragEnd}
+			{onContrastTarget}
+			{onContrastDragOver}
+			{onContrastDragLeave}
+			{onContrastDrop}
+			{onContrastCancel}
 			colorFormat={format}
 			onFormatChange={(next: PickerColorFormat) => {
 				format = next;
@@ -92,7 +120,6 @@
 				onAdd={() => {}}
 				onMove={() => {}}
 				onHexChange={() => {}}
-				onContrast={() => {}}
 			/>
 		{/if}
 	</div>

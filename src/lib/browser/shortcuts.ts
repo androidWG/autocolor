@@ -1,8 +1,14 @@
+import type { ContrastSelection, ContrastTarget } from '../palette/contrast-selection';
+
 export type ShortcutAction =
 	| { type: 'regenerate' }
 	| { type: 'toggle-lock'; index: number }
 	| { type: 'lock-all' }
-	| { type: 'unlock-all' };
+	| { type: 'unlock-all' }
+	| { type: 'contrast-start' }
+	| { type: 'contrast-pick'; index: number }
+	| { type: 'contrast-target'; target: ContrastTarget }
+	| { type: 'contrast-cancel' };
 
 const SUPPRESS_SELECTOR =
 	'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]';
@@ -13,17 +19,48 @@ export interface ShortcutInput {
 	metaKey?: boolean;
 	ctrlKey?: boolean;
 	altKey?: boolean;
+	shiftKey?: boolean;
 	target?: { closest?: (selector: string) => Element | null } | null;
 	slotCount: number;
+	contrast?: ContrastSelection | null;
+}
+
+function contrastDigitIndex(key: string): number | null {
+	if (!/^\d$/.test(key)) return null;
+	return key === '0' ? 9 : Number(key) - 1;
+}
+
+function isContrastAction(action: ShortcutAction): boolean {
+	return action.type.startsWith('contrast-');
 }
 
 /**
- * Resolve a keyboard event into a palette action. Shortcuts never fire with
- * modifiers or while typing in inputs, menus, or dialogs.
+ * Resolve a keyboard event into a palette or contrast-selection action.
+ * Shortcuts never fire with modifiers or while typing in inputs, menus, or
+ * dialogs. Digits and B/W belong to contrast selection while it is active;
+ * all other palette shortcuts stay suppressed until it ends or cancels.
  */
 export function shortcutFor(input: ShortcutInput): ShortcutAction | null {
 	if (input.metaKey || input.ctrlKey || input.altKey) return null;
 	if (input.target?.closest?.(SUPPRESS_SELECTOR)) return null;
+
+	const selection = input.contrast ?? null;
+	if (selection) {
+		if (input.key === 'Escape') return { type: 'contrast-cancel' };
+		const digitIndex = contrastDigitIndex(input.key);
+		if (digitIndex !== null) {
+			if (digitIndex < input.slotCount) return { type: 'contrast-pick', index: digitIndex };
+			return null;
+		}
+		if (selection.phase === 'awaiting-target') {
+			const key = input.key.toLowerCase();
+			if (key === 'b') return { type: 'contrast-target', target: 'black' };
+			if (key === 'w') return { type: 'contrast-target', target: 'white' };
+		}
+		return null;
+	}
+
+	if (input.shiftKey && input.key.toLowerCase() === 'c') return { type: 'contrast-start' };
 	if (input.code === 'Space' || input.key === ' ') return { type: 'regenerate' };
 	if (/^\d$/.test(input.key)) {
 		const index = Number(input.key) - 1;
@@ -40,7 +77,8 @@ export function shortcutFor(input: ShortcutInput): ShortcutAction | null {
 export function handleShortcutEvent(
 	event: KeyboardEvent,
 	slotCount: number,
-	action: (resolved: ShortcutAction) => void
+	action: (resolved: ShortcutAction) => void,
+	contrast: ContrastSelection | null = null
 ): boolean {
 	const resolved = shortcutFor({
 		key: event.key,
@@ -48,11 +86,13 @@ export function handleShortcutEvent(
 		metaKey: event.metaKey,
 		ctrlKey: event.ctrlKey,
 		altKey: event.altKey,
+		shiftKey: event.shiftKey,
 		target: event.target as Element | null,
-		slotCount
+		slotCount,
+		contrast
 	});
 	if (!resolved) return false;
-	if (resolved.type === 'regenerate') event.preventDefault();
+	if (resolved.type === 'regenerate' || isContrastAction(resolved)) event.preventDefault();
 	action(resolved);
 	return true;
 }

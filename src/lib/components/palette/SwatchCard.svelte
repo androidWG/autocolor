@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { Tooltip } from 'bits-ui';
+	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
+	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import ContrastIcon from '@lucide/svelte/icons/contrast';
 	import GripIcon from '@lucide/svelte/icons/grip';
 	import LockIcon from '@lucide/svelte/icons/lock';
@@ -16,6 +18,7 @@
 	import { cn } from '#lib/ui/cn';
 	import { controlsState, dropTarget, moveTarget } from '#lib/ui/swatch-controls';
 	import SwatchSurface from '#lib/components/palette/SwatchSurface.svelte';
+	import BasicContrastPill from '#lib/components/palette/BasicContrastPill.svelte';
 	import ContrastView from '#lib/components/palette/ContrastView.svelte';
 	import ColorPicker from '#lib/components/kit/ColorPicker.svelte';
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';
@@ -26,6 +29,11 @@
 	import SwatchOverlay from '#lib/components/kit/SwatchOverlay.svelte';
 	import type { GlassTooltipPayload } from '#lib/ui/tooltip';
 	import type { ContrastSwatchView } from '#lib/palette/contrast';
+	import {
+		CONTRAST_DRAG_MIME,
+		hasContrastDragType,
+		type ContrastTarget
+	} from '#lib/palette/contrast-selection';
 
 	type Props = {
 		hex: string;
@@ -34,13 +42,22 @@
 		locked: boolean;
 		disabled?: boolean;
 		contrast?: ContrastSwatchView | null;
+		contrastDrag?: 'out' | 'in' | null;
+		contrastTargetDisabled?: boolean;
 		onRemove: () => void;
 		onToggleLock: () => void;
 		onCopyHex: (hex: string) => void;
 		onAdd: () => void;
 		onMove: (from: number, to: number) => void;
 		onHexChange: (hex: string) => void;
-		onContrast: () => void;
+		onContrastSelect?: () => void;
+		onContrastDragStart?: () => void;
+		onContrastDragEnd?: () => void;
+		onContrastTarget?: (target: ContrastTarget) => void;
+		onContrastDragOver?: () => void;
+		onContrastDragLeave?: () => void;
+		onContrastDrop?: () => void;
+		onContrastCancel?: () => void;
 		colorFormat?: PickerColorFormat;
 		onFormatChange?: (format: PickerColorFormat) => void;
 		onCopyText?: (text: string) => void;
@@ -53,13 +70,22 @@
 		locked,
 		disabled = false,
 		contrast = null,
+		contrastDrag = null,
+		contrastTargetDisabled = false,
 		onRemove,
 		onToggleLock,
 		onCopyHex,
 		onAdd,
 		onMove,
 		onHexChange,
-		onContrast,
+		onContrastSelect,
+		onContrastDragStart,
+		onContrastDragEnd,
+		onContrastTarget,
+		onContrastDragOver,
+		onContrastDragLeave,
+		onContrastDrop,
+		onContrastCancel,
 		colorFormat = 'hex',
 		onFormatChange,
 		onCopyText
@@ -82,12 +108,28 @@
 	let hexLabel = $derived(formatHex(hex));
 	let colourName = $derived(nearestColorName(hexLabel) ?? hexLabel.slice(1).toUpperCase());
 	let isContrast = $derived(!disabled && contrast !== null);
-	let view = $derived(disabled ? 'disabled' : isContrast ? 'contrast' : 'default');
-	let interactive = $derived(!disabled && !isContrast);
+	let isContrastDragOut = $derived(!disabled && !isContrast && contrastDrag === 'out');
+	let isContrastDragIn = $derived(!disabled && !isContrast && contrastDrag === 'in');
+	let isContrastDrag = $derived(isContrastDragOut || isContrastDragIn);
+	let view = $derived(
+		disabled
+			? 'disabled'
+			: isContrast
+				? 'contrast'
+				: isContrastDragOut
+					? 'contrast-drag-out'
+					: isContrastDragIn
+						? 'contrast-drag-in'
+						: 'default'
+	);
+	let interactive = $derived(!disabled && !isContrast && !isContrastDrag);
 	let active = $derived(
 		interactive && (hovered || focused || isDragging || pickerOpen || shadesOpen)
 	);
-	let notchActive = $derived(interactive && !shadesOpen && (hovered || focused || isDragging));
+	let notchActive = $derived(
+		isContrastDrag || (interactive && !shadesOpen && (hovered || focused || isDragging))
+	);
+	let notchWidth = $derived(isContrastDrag ? 49 : 87);
 	let controls = $derived(controlsState({ active, locked }));
 	let controlsCollapsed = $derived(controls === 'locked-rest');
 	let overlayTone = $derived(overlayToneFor(hex));
@@ -217,6 +259,66 @@
 		const target = moveTarget(index, delta, total);
 		if (target !== index) onMove(index, target);
 	}
+
+	function isContrastDragEvent(event: DragEvent): boolean {
+		const types = event.dataTransfer?.types;
+		return types ? hasContrastDragType(Array.from(types)) : false;
+	}
+
+	function startContrastDrag(event: DragEvent) {
+		event.dataTransfer?.setData('text/plain', String(index));
+		event.dataTransfer?.setData(CONTRAST_DRAG_MIME, String(index));
+		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+		pickerOpen = false;
+		hovered = false;
+		onContrastDragStart?.();
+	}
+
+	function endContrastDrag() {
+		onContrastDragEnd?.();
+	}
+
+	function contrastButtonKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		event.stopPropagation();
+		if (event.repeat) return;
+		onContrastSelect?.();
+	}
+
+	function handleDragOver(event: DragEvent) {
+		if (isContrastDragEvent(event)) {
+			if (!isContrastDragOut) {
+				event.preventDefault();
+				if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+			}
+			onContrastDragOver?.();
+			return;
+		}
+		if (!interactive) return;
+		dragOver(event);
+	}
+
+	function handleDragLeave(event: DragEvent) {
+		if (isContrastDragEvent(event)) {
+			onContrastDragLeave?.();
+			return;
+		}
+		if (!interactive) return;
+		dropSide = null;
+	}
+
+	function handleDrop(event: DragEvent) {
+		if (isContrastDragEvent(event)) {
+			if (isContrastDragOut) return;
+			event.preventDefault();
+			event.stopPropagation();
+			onContrastDrop?.();
+			return;
+		}
+		if (!interactive) return;
+		drop(event);
+	}
 </script>
 
 <svelte:window onkeydown={pickerKeydown} onpointerdown={outsidePointerdown} />
@@ -231,6 +333,7 @@
 	style="background-color: {hexLabel}"
 	role="listitem"
 	data-view={view}
+	data-contrast-drag={isContrastDragOut ? 'out' : isContrastDragIn ? 'in' : undefined}
 	data-locked={locked ? 'true' : 'false'}
 	data-shades-open={interactive && shadesOpen ? 'true' : undefined}
 	data-picker-open={interactive && pickerOpen ? 'true' : undefined}
@@ -243,16 +346,16 @@
 	onfocusout={() => {
 		focused = false;
 	}}
-	ondragover={interactive ? dragOver : undefined}
-	ondragleave={interactive ? () => (dropSide = null) : undefined}
-	ondrop={interactive ? drop : undefined}
+	ondragover={handleDragOver}
+	ondragleave={handleDragLeave}
+	ondrop={handleDrop}
 >
 	<div class="pointer-events-none absolute inset-0 bg-app-bg" aria-hidden="true"></div>
 	<SwatchOverlay {hex} class="relative size-full">
 		<SwatchSurface
 			{hex}
 			notchOpen={notchActive}
-			notchWidth={87}
+			{notchWidth}
 			notchDepth={43}
 			topRadius={24}
 			bottomRadius={24}
@@ -261,6 +364,24 @@
 		>
 			{#if isContrast && contrast}
 				<ContrastView model={contrast} hex={hexLabel} {onCopyHex} {colourName} />
+			{:else if isContrastDrag}
+				<div
+					class="relative flex size-full min-h-0 flex-col items-center justify-between py-[76px]"
+				>
+					{#if isContrastDragOut}
+						<BasicContrastPill
+							hex={hexLabel}
+							disabled={contrastTargetDisabled}
+							onTarget={(target: ContrastTarget) => onContrastTarget?.(target)}
+						/>
+					{:else}
+						<span aria-hidden="true"></span>
+					{/if}
+					<div class="pointer-events-none flex shrink-0 flex-col items-center gap-2">
+						<ColorCode {hex} />
+						<ColorName name={colourName} />
+					</div>
+				</div>
 			{:else}
 				<div class="relative flex size-full min-h-0 flex-col items-center">
 					{#if interactive && dropSide === 'before'}
@@ -418,13 +539,45 @@
 		</SwatchSurface>
 	</SwatchOverlay>
 
-	{#if interactive}
+	{#if isContrastDrag}
+		<div
+			class="absolute top-0 left-1/2 z-30 flex h-9 w-9 -translate-x-1/2 items-center justify-center text-scheme-ink"
+		>
+			{#if isContrastDragOut}
+				<GlassTooltip label={m.action_cancel()} tether={actionsTether}>
+					{#snippet trigger(triggerProps)}
+						<button
+							{...triggerProps}
+							type="button"
+							class={actionButtonClass}
+							data-size="sm"
+							aria-label={m.action_cancel()}
+							onclick={() => onContrastCancel?.()}
+						>
+							<ArrowUpIcon size={20} strokeWidth={2} aria-hidden="true" />
+						</button>
+					{/snippet}
+				</GlassTooltip>
+			{:else}
+				<span class="grid size-9 place-items-center" aria-hidden="true">
+					<ArrowDownIcon size={20} strokeWidth={2} aria-hidden="true" />
+				</span>
+			{/if}
+		</div>
+	{/if}
+
+	{#if interactive || isContrastDragOut}
 		<div
 			class={cn(
-				'absolute top-0 left-1/2 z-30 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink transition-opacity duration-200',
-				notchActive ? 'opacity-100' : 'opacity-0'
+				'absolute top-0 left-1/2 z-20 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink transition-opacity duration-200',
+				isContrastDragOut
+					? 'pointer-events-none opacity-0'
+					: notchActive
+						? 'opacity-100'
+						: 'opacity-0'
 			)}
-			inert={shadesOpen}
+			inert={shadesOpen || isContrastDragOut}
+			aria-hidden={isContrastDragOut ? 'true' : undefined}
 		>
 			<GlassTooltip label={m.tool_drag()} tether={actionsTether}>
 				{#snippet trigger(triggerProps)}
@@ -453,7 +606,14 @@
 						class={actionButtonClass}
 						data-size="sm"
 						aria-label={m.tool_contrast()}
-						onclick={onContrast}
+						aria-keyshortcuts="Shift+C"
+						draggable="true"
+						onclick={(event) => {
+							if (event.detail === 0) onContrastSelect?.();
+						}}
+						onkeydown={contrastButtonKeydown}
+						ondragstart={startContrastDrag}
+						ondragend={endContrastDrag}
 					>
 						<ContrastIcon size={18} strokeWidth={2} aria-hidden="true" />
 					</button>

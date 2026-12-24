@@ -50,7 +50,7 @@ async function readStored(page: Page): Promise<StoredState> {
 	return typeof raw === 'string' ? (JSON.parse(raw) as StoredState) : {};
 }
 
-test('Contrast entry compares the first two swatches, persists across reload, and back exits without mutating palette state', async ({
+test('keyboard contrast selection picks a pair, persists across reload, cancels with Escape, and leaves palette state untouched', async ({
 	page,
 	context
 }) => {
@@ -62,17 +62,52 @@ test('Contrast entry compares the first two swatches, persists across reload, an
 	expect(before.colours).toEqual(DETERMINISTIC_STATE.colours);
 	expect(before.locked).toEqual(DETERMINISTIC_STATE.locked);
 
-	// The Step 2.2 entry rule compares the first two slots regardless of the clicked swatch.
-	const third = swatches.nth(2);
-	await third.hover();
-	await third.getByRole('button', { name: 'Check contrast' }).click();
+	// Shift+C waits for a digit; invalid digits and B do nothing while no source is picked.
+	await page.keyboard.press('Shift+C');
+	await page.keyboard.press('9');
+	await page.keyboard.press('0');
+	await page.keyboard.press('b');
+	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'default');
+
+	// First pick enters Contrast Drag Out without toggling the locked swatch or leaving the view.
+	await page.keyboard.press('1');
+	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'contrast-drag-out');
+	await expect(swatches.nth(0).getByRole('group', { name: 'Basic contrast check' })).toBeVisible();
+	await expect(
+		swatches.nth(0).getByRole('button', { name: 'Compare with black, Pass' })
+	).toBeVisible();
+	await expect(
+		swatches.nth(0).getByRole('button', { name: 'Compare with white, Fail' })
+	).toBeVisible();
+	await expect(swatches.nth(0)).toHaveAttribute('data-locked', 'true');
+	expect((await readStored(page)).activeView).toBe('default');
+
+	// Same swatch twice is ignored and waits for a valid target.
+	await page.keyboard.press('1');
+	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'contrast-drag-out');
+
+	// Escape cancels mid-selection without changing palette state.
+	await page.keyboard.press('Escape');
+	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'default');
+	await expect(swatches.nth(0).locator('.material-contrast-pill')).toHaveCount(0);
+	await expect.poll(async () => (await readStored(page)).activeView).toBe('default');
+	let stored = await readStored(page);
+	expect(stored.contrastPair).toEqual([0, 1]);
+	expect(stored.colours).toEqual(before.colours);
+	expect(stored.locked).toEqual(before.locked);
+
+	// Complete a pair with swatches 1 and 3 (slots 0 and 2).
+	await page.keyboard.press('Shift+C');
+	await page.keyboard.press('1');
+	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'contrast-drag-out');
+	await page.keyboard.press('3');
 
 	const header = page.getByRole('banner');
 	await expect(header).toHaveAttribute('data-mode', 'contrast');
 	await expect(header).toContainText('Contrast Check');
 	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'contrast');
-	await expect(swatches.nth(1)).toHaveAttribute('data-view', 'contrast');
-	for (let index = 2; index < 5; index += 1) {
+	await expect(swatches.nth(2)).toHaveAttribute('data-view', 'contrast');
+	for (const index of [1, 3, 4]) {
 		await expect(swatches.nth(index)).toHaveAttribute('data-view', 'disabled');
 		await expect(swatches.nth(index)).toHaveAttribute('aria-disabled', 'true');
 		await expect(swatches.nth(index).locator('button')).toHaveCount(0);
@@ -83,28 +118,14 @@ test('Contrast entry compares the first two swatches, persists across reload, an
 		swatches.nth(0).locator('[role="group"][aria-label="Contrast check results"]')
 	).toBeVisible();
 	await expect(
-		swatches
-			.nth(0)
-			.locator(
-				'[role="group"][aria-label="Large text preview: AA Pass, AAA Pass. Contrast ratio 8.69:1."]'
-			)
+		swatches.nth(2).locator('[role="group"][aria-label="Contrast check results"]')
 	).toBeVisible();
-	await expect(
-		swatches.nth(1).locator('[role="group"][aria-label="Contrast check results"]')
-	).toBeVisible();
-
-	const firstStats = swatches.nth(0).locator('.sr-only').locator('..').locator('..');
-	const secondStats = swatches.nth(1).locator('.sr-only').locator('..').locator('..');
-	await expect(firstStats.locator(':scope > div').nth(3)).toContainText('LC');
-	await expect(firstStats.locator(':scope > div').nth(3)).toContainText('+');
-	await expect(firstStats.locator(':scope > div').nth(3)).toContainText('79.7');
-	await expect(secondStats.locator(':scope > div').nth(3)).toContainText('LC');
-	await expect(secondStats.locator(':scope > div').nth(3)).toContainText('-');
-	await expect(secondStats.locator(':scope > div').nth(3)).toContainText('82.1');
+	await expect(swatches.nth(0)).toHaveAttribute('data-locked', 'true');
+	await expect(swatches.nth(2)).toHaveAttribute('data-locked', 'true');
 
 	await expect.poll(async () => (await readStored(page)).activeView).toBe('contrast');
-	let stored = await readStored(page);
-	expect(stored.contrastPair).toEqual([0, 1]);
+	stored = await readStored(page);
+	expect(stored.contrastPair).toEqual([0, 2]);
 	expect(stored.colours).toEqual(before.colours);
 	expect(stored.locked).toEqual(before.locked);
 
@@ -121,11 +142,11 @@ test('Contrast entry compares the first two swatches, persists across reload, an
 	await expect(swatches).toHaveCount(5);
 	await expect(header).toHaveAttribute('data-mode', 'contrast');
 	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'contrast');
-	await expect(swatches.nth(1)).toHaveAttribute('data-view', 'contrast');
-	await expect(swatches.nth(2)).toHaveAttribute('data-view', 'disabled');
+	await expect(swatches.nth(2)).toHaveAttribute('data-view', 'contrast');
+	await expect(swatches.nth(1)).toHaveAttribute('data-view', 'disabled');
 	stored = await readStored(page);
 	expect(stored.activeView).toBe('contrast');
-	expect(stored.contrastPair).toEqual([0, 1]);
+	expect(stored.contrastPair).toEqual([0, 2]);
 	expect(stored.colours).toEqual(before.colours);
 	expect(stored.locked).toEqual(before.locked);
 
@@ -139,9 +160,91 @@ test('Contrast entry compares the first two swatches, persists across reload, an
 	await expect(page.locator('[title]')).toHaveCount(0);
 	await expect.poll(async () => (await readStored(page)).activeView).toBe('default');
 	stored = await readStored(page);
-	expect(stored.contrastPair).toEqual([0, 1]);
+	expect(stored.contrastPair).toEqual([0, 2]);
 	expect(stored.colours).toEqual(before.colours);
 	expect(stored.locked).toEqual(before.locked);
+});
+
+test('pointer drag from the contrast button onto another swatch enters Contrast Check without mutating palette state', async ({
+	page
+}) => {
+	await seedAndReload(page);
+	const swatches = page.locator('#palette [role="listitem"]');
+	await expect(swatches).toHaveCount(5);
+	const before = await readStored(page);
+
+	const source = swatches.nth(1);
+	const target = swatches.nth(3);
+	await source.hover();
+	const trigger = source.getByRole('button', { name: 'Check contrast' });
+	await expect(trigger).toBeVisible();
+	const sourceBox = await trigger.boundingBox();
+	const targetBox = await target.boundingBox();
+	if (!sourceBox || !targetBox) throw new Error('missing drag boxes');
+	await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(
+		sourceBox.x + sourceBox.width / 2 + 10,
+		sourceBox.y + sourceBox.height / 2 + 10,
+		{ steps: 5 }
+	);
+	await expect(source).toHaveAttribute('data-view', 'contrast-drag-out');
+	await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+		steps: 15
+	});
+	await expect(target).toHaveAttribute('data-view', 'contrast-drag-in');
+	await expect(source).toHaveAttribute('data-view', 'contrast-drag-out');
+	await page.mouse.up();
+
+	const header = page.getByRole('banner');
+	await expect(header).toHaveAttribute('data-mode', 'contrast');
+	await expect(swatches.nth(1)).toHaveAttribute('data-view', 'contrast');
+	await expect(swatches.nth(3)).toHaveAttribute('data-view', 'contrast');
+	for (const index of [0, 2, 4]) {
+		await expect(swatches.nth(index)).toHaveAttribute('data-view', 'disabled');
+	}
+	await expect.poll(async () => (await readStored(page)).activeView).toBe('contrast');
+	let stored = await readStored(page);
+	expect(stored.contrastPair).toEqual([1, 3]);
+	expect(stored.colours).toEqual(before.colours);
+	expect(stored.locked).toEqual(before.locked);
+	await expect(page.locator('[title]')).toHaveCount(0);
+
+	await header.getByRole('button', { name: 'Back' }).click();
+	await expect(header).toHaveAttribute('data-mode', 'default');
+	stored = await readStored(page);
+	expect(stored.colours).toEqual(before.colours);
+	expect(stored.locked).toEqual(before.locked);
+});
+
+test('keyboard B adds a pure black contrast target beside the source while preserving existing colours and locks', async ({
+	page
+}) => {
+	await seedAndReload(page, {
+		colours: ['e7eb90', '632b30', '8fd0c0'],
+		locked: [true, false, true]
+	});
+	const swatches = page.locator('#palette [role="listitem"]');
+	await expect(swatches).toHaveCount(3);
+
+	await page.keyboard.press('Shift+C');
+	await page.keyboard.press('2');
+	await expect(swatches.nth(1)).toHaveAttribute('data-view', 'contrast-drag-out');
+	await page.keyboard.press('b');
+
+	await expect(swatches).toHaveCount(4);
+	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'contrast');
+	await expect(swatches.nth(1)).toHaveAttribute('data-view', 'contrast');
+	await expect(swatches.nth(2)).toHaveAttribute('data-view', 'contrast');
+	await expect(swatches.nth(2)).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'disabled');
+	await expect(swatches.nth(3)).toHaveAttribute('data-view', 'disabled');
+
+	await expect.poll(async () => (await readStored(page)).activeView).toBe('contrast');
+	const stored = await readStored(page);
+	expect(stored.colours).toEqual(['e7eb90', '632b30', '000000', '8fd0c0']);
+	expect(stored.locked).toEqual([true, false, false, true]);
+	expect(stored.contrastPair).toEqual([1, 2]);
 });
 
 test('restores a persisted contrast pair, clears an impossible tweak combination, and keeps the pair on exit', async ({

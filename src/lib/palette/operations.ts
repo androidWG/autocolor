@@ -1,5 +1,6 @@
 import { mixHex, normaliseHex } from '../color/color';
 import { MAX_SLOTS, MIN_SLOTS } from '../state/schema';
+import { CONTRAST_TARGET_HEX, type ContrastTarget } from './contrast-selection';
 
 export interface PaletteSlots {
 	colours: string[];
@@ -53,6 +54,45 @@ export function addMidpoint(
 		colours: [...colours.slice(0, index + 1), added, ...colours.slice(index + 1)],
 		locked: [...locked.slice(0, index + 1), false, ...locked.slice(index + 1)],
 		changed: true
+	};
+}
+
+export interface ContrastTargetResult extends PaletteOperationResult {
+	pair: [number, number];
+}
+
+/**
+ * Insert a pure black or white comparison swatch beside the source before
+ * opening Contrast Check. It goes after the source, or just before it when the
+ * source is the last swatch. Returns null when full or out of range.
+ */
+export function addContrastTarget(
+	colours: readonly string[],
+	locked: readonly boolean[],
+	sourceIndex: number,
+	target: ContrastTarget
+): ContrastTargetResult | null {
+	if (colours.length >= MAX_SLOTS) return null;
+	if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= colours.length) {
+		return null;
+	}
+	const insertAt = sourceIndex < colours.length - 1 ? sourceIndex + 1 : sourceIndex;
+	const sourceAfter = insertAt <= sourceIndex ? sourceIndex + 1 : sourceIndex;
+	const nextColours = [
+		...colours.slice(0, insertAt),
+		CONTRAST_TARGET_HEX[target],
+		...colours.slice(insertAt)
+	];
+	const nextLocked = [
+		...colours.slice(0, insertAt).map((_, index) => Boolean(locked[index])),
+		false,
+		...colours.slice(insertAt).map((_, offset) => Boolean(locked[insertAt + offset]))
+	];
+	return {
+		colours: nextColours,
+		locked: nextLocked,
+		changed: true,
+		pair: [sourceAfter, insertAt]
 	};
 }
 

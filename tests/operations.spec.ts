@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	addContrastTarget,
 	addMidpoint,
 	lockAll,
 	moveSlot,
@@ -52,6 +53,45 @@ describe('add midpoint', () => {
 		).toBeNull();
 		expect(addMidpoint(COLOURS, LOCKED, 2)).toBeNull();
 		expect(addMidpoint(COLOURS, LOCKED, -1)).toBeNull();
+	});
+});
+
+describe('add contrast target', () => {
+	it('inserts pure black or white after the source swatch and returns the pair', () => {
+		const black = addContrastTarget(COLOURS, LOCKED, 1, 'black');
+		expect(black).not.toBeNull();
+		expect(black?.colours).toEqual(['1d2b2a', '2f6f6a', '000000', '8fd0c0']);
+		expect(black?.locked).toEqual([true, false, false, true]);
+		expect(black?.pair).toEqual([1, 2]);
+		expect(black?.changed).toBe(true);
+
+		const white = addContrastTarget(COLOURS, LOCKED, 0, 'white');
+		expect(white?.colours).toEqual(['1d2b2a', 'ffffff', '2f6f6a', '8fd0c0']);
+		expect(white?.locked).toEqual([true, false, false, true]);
+		expect(white?.pair).toEqual([0, 1]);
+		expect(COLOURS).toEqual(['1d2b2a', '2f6f6a', '8fd0c0']);
+		expect(LOCKED).toEqual([true, false, true]);
+	});
+
+	it('inserts to the left of the source when the source is the last swatch', () => {
+		const result = addContrastTarget(COLOURS, LOCKED, 2, 'black');
+		expect(result?.colours).toEqual(['1d2b2a', '2f6f6a', '000000', '8fd0c0']);
+		expect(result?.locked).toEqual([true, false, false, true]);
+		expect(result?.pair).toEqual([3, 2]);
+	});
+
+	it('refuses at the 16-slot cap or for out-of-range sources', () => {
+		const full = Array.from({ length: 16 }, () => 'abcdef');
+		expect(
+			addContrastTarget(
+				full,
+				full.map(() => false),
+				0,
+				'white'
+			)
+		).toBeNull();
+		expect(addContrastTarget(COLOURS, LOCKED, -1, 'black')).toBeNull();
+		expect(addContrastTarget(COLOURS, LOCKED, 3, 'white')).toBeNull();
 	});
 });
 

@@ -109,6 +109,8 @@
 	--ink-dark: #191919;
 	--ink-disabled-light: #ffffff80;
 	--ink-disabled-dark: #19191980;
+	--contrast-check-black: #000000e6;
+	--contrast-check-white: #ffffffe6;
 
 	/* Conic shine strokes: bright rim at the top (50% after from 180deg). */
 	--shine-light: conic-gradient(

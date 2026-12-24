@@ -7,6 +7,7 @@
 	import { navigationModeFor } from '#lib/ui/navigation';
 	import { clipboardHex, copyToClipboard } from '#lib/browser/clipboard';
 	import {
+		addContrastTarget,
 		addMidpoint,
 		lockAll as lockAllSlots,
 		moveSlot,
@@ -18,7 +19,13 @@
 	import { handleShortcutEvent } from '#lib/browser/shortcuts';
 	import { contrastViewFor } from '#lib/palette/contrast';
 	import {
-		DEFAULT_CONTRAST_PAIR,
+		pickContrastIndex,
+		startContrastSelection,
+		type ContrastSelection,
+		type ContrastTarget
+	} from '#lib/palette/contrast-selection';
+	import {
+		MAX_SLOTS,
 		normaliseContrastPair,
 		type ColorblindType,
 		type ContrastPair,
@@ -43,6 +50,10 @@
 	let contrastPair = $state<ContrastPair>([initial.contrastPair[0], initial.contrastPair[1]]);
 	let tweakActive = $state(initial.tweakActive);
 	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
+	let contrastSelection = $state<ContrastSelection | null>(null);
+	let contrastDragHover = $state<number | null>(null);
+	let contrastPointerDragging = false;
+	let contrastDragHandled = false;
 	let version = $state(0);
 	let ready = $state(false);
 	let navigationMode = $derived(navigationModeFor(activeView, tweakActive));
@@ -89,6 +100,7 @@
 	}
 
 	function regenerate() {
+		cancelContrastSelection();
 		const slots = colours.map((colour, index) => (locked[index] ? colour : null));
 		let next: (string | null)[];
 		try {
@@ -116,28 +128,123 @@
 	}
 
 	function openColorblind() {
+		cancelContrastSelection();
 		activeView = 'split';
 		tweakActive = false;
 	}
 
 	function openTweak() {
+		cancelContrastSelection();
 		activeView = 'default';
 		tweakActive = true;
 	}
 
-	function enterContrast() {
-		contrastPair = [DEFAULT_CONTRAST_PAIR[0], DEFAULT_CONTRAST_PAIR[1]];
-		activeView = 'contrast';
-		tweakActive = false;
-	}
-
 	function backToDefault() {
+		cancelContrastSelection();
 		activeView = 'default';
 		tweakActive = false;
 	}
 
 	function confirmTweak() {
+		cancelContrastSelection();
 		tweakActive = false;
+	}
+
+	function cancelContrastSelection() {
+		contrastSelection = null;
+		contrastDragHover = null;
+		contrastPointerDragging = false;
+		contrastDragHandled = false;
+	}
+
+	function completeContrastPair(pair: [number, number]) {
+		contrastPair = [pair[0], pair[1]];
+		activeView = 'contrast';
+		tweakActive = false;
+		contrastSelection = null;
+		contrastDragHover = null;
+		contrastPointerDragging = false;
+		contrastDragHandled = false;
+	}
+
+	function startContrastFromShortcut() {
+		if (contrastMode || contrastSelection) return;
+		contrastSelection = startContrastSelection();
+		contrastDragHover = null;
+	}
+
+	function selectContrastSource(index: number) {
+		if (contrastMode || contrastSelection) return;
+		if (!Number.isInteger(index) || index < 0 || index >= colours.length) return;
+		contrastSelection = { phase: 'awaiting-target', sourceIndex: index };
+		contrastDragHover = null;
+		contrastPointerDragging = false;
+		contrastDragHandled = false;
+	}
+
+	function pickContrast(index: number) {
+		if (!contrastSelection) return;
+		const result = pickContrastIndex(contrastSelection, index, colours.length);
+		if (result.ignored) return;
+		if (result.pair) {
+			completeContrastPair(result.pair);
+			return;
+		}
+		contrastSelection = result.selection;
+	}
+
+	function applyContrastTarget(target: ContrastTarget) {
+		contrastDragHandled = true;
+		if (!contrastSelection || contrastSelection.phase !== 'awaiting-target') return;
+		const result = addContrastTarget(colours, locked, contrastSelection.sourceIndex, target);
+		if (!result) return;
+		colours = result.colours;
+		locked = result.locked;
+		version += 1;
+		completeContrastPair(result.pair);
+	}
+
+	function handleContrastDragStart(index: number) {
+		if (contrastMode) return;
+		if (!Number.isInteger(index) || index < 0 || index >= colours.length) return;
+		contrastSelection = { phase: 'awaiting-target', sourceIndex: index };
+		contrastDragHover = null;
+		contrastPointerDragging = true;
+		contrastDragHandled = false;
+	}
+
+	function handleContrastDragEnd() {
+		contrastPointerDragging = false;
+		const handled = contrastDragHandled;
+		contrastDragHandled = false;
+		if (handled) return;
+		if (contrastSelection?.phase === 'awaiting-target') {
+			contrastSelection = null;
+			contrastDragHover = null;
+		}
+	}
+
+	function handleContrastDragOver(index: number) {
+		if (!contrastPointerDragging) return;
+		if (contrastSelection?.phase !== 'awaiting-target') return;
+		contrastDragHover = index === contrastSelection.sourceIndex ? null : index;
+	}
+
+	function handleContrastDragLeave(index: number) {
+		if (contrastDragHover === index) contrastDragHover = null;
+	}
+
+	function handleContrastDrop(index: number) {
+		if (contrastSelection?.phase !== 'awaiting-target') return;
+		contrastPointerDragging = false;
+		contrastDragHandled = true;
+		contrastDragHover = null;
+		const source = contrastSelection.sourceIndex;
+		if (index === source || !Number.isInteger(index) || index < 0 || index >= colours.length) {
+			contrastSelection = null;
+			return;
+		}
+		completeContrastPair([source, index]);
 	}
 
 	function toggleLock(index: number) {
@@ -157,6 +264,7 @@
 	}
 
 	function addColourAfter(index: number) {
+		cancelContrastSelection();
 		const result = addMidpoint(colours, locked, index);
 		if (!result) return;
 		applyResult(result);
@@ -164,6 +272,7 @@
 	}
 
 	function removeColour(index: number) {
+		cancelContrastSelection();
 		const result = removeAt(colours, locked, index);
 		if (!result) return;
 		applyResult(result);
@@ -171,6 +280,7 @@
 	}
 
 	function moveColour(from: number, to: number) {
+		cancelContrastSelection();
 		if (applyResult(moveSlot(colours, locked, from, to))) version += 1;
 	}
 
@@ -179,12 +289,21 @@
 	}
 
 	function onKeydown(event: KeyboardEvent) {
-		handleShortcutEvent(event, colours.length, (action) => {
-			if (action.type === 'regenerate') regenerate();
-			else if (action.type === 'toggle-lock') toggleLock(action.index);
-			else if (action.type === 'lock-all') lockAll();
-			else if (action.type === 'unlock-all') unlockAll();
-		});
+		handleShortcutEvent(
+			event,
+			colours.length,
+			(action) => {
+				if (action.type === 'regenerate') regenerate();
+				else if (action.type === 'toggle-lock') toggleLock(action.index);
+				else if (action.type === 'lock-all') lockAll();
+				else if (action.type === 'unlock-all') unlockAll();
+				else if (action.type === 'contrast-start') startContrastFromShortcut();
+				else if (action.type === 'contrast-pick') pickContrast(action.index);
+				else if (action.type === 'contrast-target') applyContrastTarget(action.target);
+				else if (action.type === 'contrast-cancel') cancelContrastSelection();
+			},
+			contrastSelection
+		);
 	}
 
 	onMount(() => {
@@ -230,6 +349,12 @@
 				{@const contrastModel = compared
 					? contrastViewFor(index, colours, resolvedContrastPair)
 					: null}
+				{@const contrastDrag =
+					contrastSelection?.phase === 'awaiting-target' && contrastSelection.sourceIndex === index
+						? 'out'
+						: contrastDragHover === index
+							? 'in'
+							: null}
 				<SwatchCard
 					{hex}
 					{index}
@@ -237,13 +362,22 @@
 					locked={locked[index] ?? false}
 					disabled={contrastMode && !compared}
 					contrast={contrastModel}
+					{contrastDrag}
+					contrastTargetDisabled={colours.length >= MAX_SLOTS}
 					onRemove={() => removeColour(index)}
 					onToggleLock={() => toggleLock(index)}
 					onCopyHex={(value: string) => copyText(clipboardHex(value))}
 					onAdd={() => addColourAfter(index)}
 					onMove={moveColour}
 					onHexChange={(value: string) => updateColour(index, value)}
-					onContrast={enterContrast}
+					onContrastSelect={() => selectContrastSource(index)}
+					onContrastDragStart={() => handleContrastDragStart(index)}
+					onContrastDragEnd={handleContrastDragEnd}
+					onContrastTarget={applyContrastTarget}
+					onContrastDragOver={() => handleContrastDragOver(index)}
+					onContrastDragLeave={() => handleContrastDragLeave(index)}
+					onContrastDrop={() => handleContrastDrop(index)}
+					onContrastCancel={cancelContrastSelection}
 					{colorFormat}
 					onFormatChange={(next: PickerColorFormat) => (colorFormat = next)}
 					onCopyText={(text: string) => copyText(text)}

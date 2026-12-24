@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { apcaContrast, contrastRatio, contrastStats } from '#lib/color/contrast';
+import { apcaContrast, contrastRatio, contrastStats, passesWcag } from '#lib/color/contrast';
 import {
 	CONTRAST_PREVIEWS,
+	basicContrastPass,
 	contrastViewFor,
 	formatContrastRatio,
 	formatDeltaH,
@@ -150,6 +151,36 @@ describe('contrast view model', () => {
 			{ level: 'AAA', pass: false }
 		]);
 		expect(view.previews[2].outcomes).toEqual([{ level: 'AA', pass: true }]);
+	});
+});
+
+describe('basic contrast check', () => {
+	it('passes only when small AA, small AAA, and large AA all pass against the target', () => {
+		expect(basicContrastPass('000000', 'ffffff')).toBe(true);
+		expect(basicContrastPass('e7eb90', '000000')).toBe(true);
+		expect(basicContrastPass('e7eb90', 'ffffff')).toBe(false);
+		// Ratio above AA normal/large but below AAA normal.
+		expect(basicContrastPass('767676', 'ffffff')).toBe(false);
+		// Ratio above AA large and UI but below AA normal.
+		expect(basicContrastPass('8d8d8d', 'ffffff')).toBe(false);
+	});
+
+	it('ignores the UI criterion and mirrors the shared WCAG threshold checks', () => {
+		const pairs = [
+			['000000', 'ffffff'],
+			['2274a5', '000000'],
+			['2274a5', 'ffffff'],
+			['595959', 'ffffff'],
+			['e7eb90', '632b30']
+		] as const;
+		for (const [first, second] of pairs) {
+			const ratio = contrastRatio(first, second);
+			const expected =
+				passesWcag(ratio, 'normal', 'AA') &&
+				passesWcag(ratio, 'normal', 'AAA') &&
+				passesWcag(ratio, 'large', 'AA');
+			expect(basicContrastPass(first, second), `${first} on ${second}`).toBe(expected);
+		}
 	});
 });
 
