@@ -200,6 +200,95 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 	});
 
+	test(`contrast drag out (${theme})`, async ({ page }) => {
+		await seedState(page, { ...DETERMINISTIC_STATE, theme });
+		await page.goto('/');
+		const cards = page.locator('#palette [role="listitem"]');
+		await expect(cards).toHaveCount(5);
+		await page.evaluate(() => document.fonts.ready);
+		await page.keyboard.press('Shift+C');
+		await page.keyboard.press('1');
+		await expect(cards.nth(0)).toHaveAttribute('data-view', 'contrast-drag-out');
+		await expect(cards.nth(0).locator('.material-contrast-pill')).toBeVisible();
+		await page.waitForTimeout(700);
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await expect(page).toHaveScreenshot(`contrast-drag-out-${theme}.png`, {
+			fullPage: true
+		});
+	});
+
+	test(`contrast drag target hover (${theme})`, async ({ page }) => {
+		await seedState(page, { ...DETERMINISTIC_STATE, theme });
+		await page.goto('/');
+		const cards = page.locator('#palette [role="listitem"]');
+		await expect(cards).toHaveCount(5);
+		await page.evaluate(() => document.fonts.ready);
+		const source = cards.nth(1);
+		const target = cards.nth(3);
+		await source.hover();
+		const trigger = source.getByRole('button', { name: 'Check contrast' });
+		await expect(trigger).toBeVisible();
+		const actions = source.locator('.material-swatch-actions');
+		await expect(actions).toHaveAttribute('data-actions-state', 'open');
+		await actions.evaluate(async (element) => {
+			await Promise.all(
+				element
+					.getAnimations({ subtree: true })
+					.map((animation) => animation.finished.catch(() => {}))
+			);
+		});
+		const sourceBox = await trigger.boundingBox();
+		const targetBox = await target.boundingBox();
+		if (!sourceBox || !targetBox) throw new Error('missing drag boxes');
+		await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(
+			sourceBox.x + sourceBox.width / 2 + 10,
+			sourceBox.y + sourceBox.height / 2 + 10,
+			{ steps: 5 }
+		);
+		await expect(source).toHaveAttribute('data-view', 'contrast-drag-out');
+		await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+			steps: 15
+		});
+		await expect(target).toHaveAttribute('data-view', 'contrast-drag-in');
+		await page.waitForTimeout(700);
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await expect(page).toHaveScreenshot(`contrast-drag-in-${theme}.png`, {
+			fullPage: true
+		});
+		await page.mouse.up();
+	});
+
+	test(`contrast enter mid transition (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			colours: ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700']
+		});
+		await page.goto('/');
+		const cards = page.locator('#palette [role="listitem"]');
+		await expect(cards).toHaveCount(5);
+		await page.evaluate(() => document.fonts.ready);
+		await page.keyboard.press('Shift+C');
+		await page.keyboard.press('1');
+		await expect(cards.nth(0)).toHaveAttribute('data-view', 'contrast-drag-out');
+		await page.keyboard.press('2');
+		await expect(cards.nth(0)).toHaveAttribute('data-view', 'contrast');
+		await page.evaluate(() => {
+			for (const animation of document.getAnimations()) {
+				animation.pause();
+				animation.currentTime = 260;
+			}
+		});
+		await page.waitForTimeout(700);
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await expect(page).toHaveScreenshot(`contrast-enter-mid-${theme}.png`, {
+			fullPage: true,
+			animations: 'allow'
+		});
+	});
+
 	test(`disabled swatch (${theme})`, async ({ page }) => {
 		await seedState(page, {
 			...DETERMINISTIC_STATE,
