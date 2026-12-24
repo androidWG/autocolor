@@ -19,6 +19,7 @@
 	} from '#lib/palette/operations';
 	import { handleShortcutEvent } from '#lib/browser/shortcuts';
 	import { contrastViewFor } from '#lib/palette/contrast';
+	import { colorblindSplitPalette } from '#lib/palette/colorblind';
 	import {
 		pickContrastIndex,
 		startContrastSelection,
@@ -58,6 +59,10 @@
 	let ready = $state(false);
 	let navigationMode = $derived(navigationModeFor(activeView, tweakActive));
 	let contrastMode = $derived(navigationMode === 'contrast');
+	let colorblindMode = $derived(navigationMode === 'colorblind');
+	let colorblindSplits = $derived(
+		colorblindMode ? colorblindSplitPalette(colours, colorblindType) : null
+	);
 	let resolvedContrastPair = $derived(normaliseContrastPair(contrastPair, colours.length));
 
 	function toPersistedState(): PersistedState {
@@ -168,13 +173,13 @@
 	}
 
 	function startContrastFromShortcut() {
-		if (contrastMode || contrastSelection) return;
+		if (contrastMode || colorblindMode || contrastSelection) return;
 		contrastSelection = startContrastSelection();
 		contrastDragHover = null;
 	}
 
 	function selectContrastSource(index: number) {
-		if (contrastMode || contrastSelection) return;
+		if (contrastMode || colorblindMode || contrastSelection) return;
 		if (!Number.isInteger(index) || index < 0 || index >= colours.length) return;
 		contrastSelection = { phase: 'awaiting-target', sourceIndex: index };
 		contrastDragHover = null;
@@ -205,7 +210,7 @@
 	}
 
 	function handleContrastDragStart(index: number) {
-		if (contrastMode) return;
+		if (contrastMode || colorblindMode) return;
 		if (!Number.isInteger(index) || index < 0 || index >= colours.length) return;
 		contrastSelection = { phase: 'awaiting-target', sourceIndex: index };
 		contrastDragHover = null;
@@ -355,6 +360,7 @@
 						: contrastDragHover === index
 							? 'in'
 							: null}
+				{@const split = colorblindSplits?.[index] ?? null}
 				<SwatchCard
 					{hex}
 					{index}
@@ -363,6 +369,7 @@
 					disabled={contrastMode && !compared}
 					contrast={contrastModel}
 					{contrastDrag}
+					{split}
 					contrastTargetDisabled={colours.length >= MAX_SLOTS}
 					onRemove={() => removeColour(index)}
 					onToggleLock={() => toggleLock(index)}

@@ -150,8 +150,9 @@ test('normal palette interactions remain available in colorblind mode', async ({
 		{ storageKey: key, state: { ...initial, activeView: 'split' } }
 	);
 	await page.reload();
+	const header = page.getByRole('banner');
 	const swatches = page.locator('#palette [role="listitem"]');
-	await expect(swatches.nth(1)).toHaveAttribute('data-view', 'default');
+	await expect(swatches.nth(1)).toHaveAttribute('data-view', 'split');
 	await page.keyboard.press('2');
 	await expect.poll(async () => (await stored(page)).locked[1]).toBe(true);
 	await swatches.nth(1).hover();
@@ -163,8 +164,23 @@ test('normal palette interactions remain available in colorblind mode', async ({
 	await page.locator('h1').click();
 	await page.keyboard.press('Space');
 	await expect.poll(async () => (await stored(page)).colours[1]).toBe('123456');
+
+	// Split view deliberately disables Contrast Check entry; Shift+C/digits do nothing there.
+	await swatches.nth(1).hover();
+	const contrastButton = swatches.nth(1).getByRole('button', { name: 'Check contrast' });
+	await expect(contrastButton).toBeDisabled();
+	await expect(contrastButton).toHaveAttribute('aria-disabled', 'true');
+	await page.keyboard.press('Shift+C');
+	await expect(header).toHaveAttribute('data-mode', 'colorblind');
+	for (let index = 0; index < 3; index += 1) {
+		await expect(swatches.nth(index)).toHaveAttribute('data-view', 'split');
+	}
+	expect((await stored(page)).locked).toEqual([true, true, true]);
+	await header.getByRole('button', { name: 'Back' }).click();
+	await expect(header).toHaveAttribute('data-mode', 'default');
+	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'default');
 	await page.keyboard.press('Shift+C');
 	await page.keyboard.press('1');
 	await page.keyboard.press('2');
-	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'contrast');
+	await expect(header).toHaveAttribute('data-mode', 'contrast');
 });
