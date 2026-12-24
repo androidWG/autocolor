@@ -12,14 +12,18 @@ const DETERMINISTIC_STATE = {
 	tweakDraft: { hue: 0, saturation: 0, brightness: 0, temperature: 0 }
 };
 
-async function seed(page: Page, theme: 'light' | 'dark') {
+async function seedState(page: Page, state: Record<string, unknown>) {
 	await page.addInitScript(
 		({ state, locale }) => {
 			localStorage.setItem('autocolor.state.v2', JSON.stringify(state));
 			localStorage.setItem('PARAGLIDE_LOCALE', locale);
 		},
-		{ state: { ...DETERMINISTIC_STATE, theme }, locale: 'en' }
+		{ state, locale: 'en' }
 	);
+}
+
+async function seed(page: Page, theme: 'light' | 'dark') {
+	await seedState(page, { ...DETERMINISTIC_STATE, theme });
 }
 
 for (const theme of ['light', 'dark'] as const) {
@@ -155,6 +159,62 @@ for (const theme of ['light', 'dark'] as const) {
 			});
 		});
 	}
+
+	test(`contrast pass view (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			colours: ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'],
+			activeView: 'contrast',
+			contrastPair: [0, 1]
+		});
+		await page.goto('/');
+		const cards = page.locator('#palette [role="listitem"]');
+		await expect(cards).toHaveCount(5);
+		await expect(cards.nth(0)).toHaveAttribute('data-view', 'contrast');
+		await expect(cards.nth(2)).toHaveAttribute('data-view', 'disabled');
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await page.evaluate(() => document.fonts.ready);
+		await expect(page).toHaveScreenshot(`contrast-pass-${theme}.png`, {
+			fullPage: true
+		});
+	});
+
+	test(`contrast fail view (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			colours: ['8fd0c0', 'c16a48', 'e7eb90', '632b30', 'ceb700'],
+			activeView: 'contrast',
+			contrastPair: [0, 1]
+		});
+		await page.goto('/');
+		const cards = page.locator('#palette [role="listitem"]');
+		await expect(cards).toHaveCount(5);
+		await expect(cards.nth(0)).toHaveAttribute('data-view', 'contrast');
+		await expect(cards.nth(2)).toHaveAttribute('data-view', 'disabled');
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await page.evaluate(() => document.fonts.ready);
+		await expect(page).toHaveScreenshot(`contrast-fail-${theme}.png`, {
+			fullPage: true
+		});
+	});
+
+	test(`disabled swatch (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			colours: ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'],
+			activeView: 'contrast',
+			contrastPair: [0, 1]
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').nth(2);
+		await expect(card).toHaveAttribute('data-view', 'disabled');
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await page.evaluate(() => document.fonts.ready);
+		await expect(card).toHaveScreenshot(`swatch-disabled-${theme}.png`);
+	});
 
 	test(`kit primitives (${theme})`, async ({ page }) => {
 		await seed(page, theme);
