@@ -43,7 +43,7 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. Written fo
 ## Current position
 
 - Branch: `redesign`
-- Current step: **Phase 1, Step 1.6 — module structure pass complete.** Temporary `/kit` and `/notch` routes remain until 8.1. **Next up: Phase 2 (Contrast Check), starting with Step 2.1. Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
+- Current step: **Phase 2, Step 2.1 — contrast math and stats module complete.** Next up: **Step 2.2 Contrast view in swatches** (`docs/plans/2.2-contrast-view.md` pending). Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
 - Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 2.2, 3.3, 4.2, 5.1, 5.3, 6.2, 6.2a (1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
 - Module structure: **Step 1.6 completed**; new modules go in their concern folders (`color/`, `palette/`, `generate/`, `labels/`, `state/`, `ui/`, `browser/`, `data/`) per the 2026-12-21 module-structure decisions.
 - Pre-existing unrelated user changes on branch: `TODO.md`, `.idea/` files. Leave them alone unless asked.
@@ -104,6 +104,14 @@ Theme default/control placement, settings placement, and Shades/Split/Contrast D
 ## Design notes
 
 - **Tokens and materials:** `src/lib/styles/tokens.css` and `materials.css` are the source of truth for the implemented Figma Style tokens; the superseded 2026-12-17 provisional audit is archived in `docs/history/roadmap-2026-12-21.md`.
+
+### Contrast math and stats (Step 2.1, 2026-12-23)
+
+- `src/lib/color/contrast.ts` keeps the existing WCAG helpers (`LIGHT_INK`/`DARK_INK`, `relativeLuminance`, `contrastRatioFromLuminance`, `contrastRatio`, `chooseInk`) so overlay tone and later Contrast Check views share one source.
+- **WCAG thresholds:** AA normal text `4.5:1`, AA large text `3:1`, AA UI components/graphics `3:1`; AAA normal text `7:1`, AAA large text `4.5:1`. WCAG has no AAA non-text criterion, so UI retains the `3:1` floor. `passesWcag` is inclusive (`>=`) and fails non-finite ratios.
+- **Automatic foreground choice:** `chooseForeground(background, { mode, current })` supports `auto` (compare pure `#000000` and `#ffffff`; tie prefers black), explicit `black`/`white`, and `current` (use the supplied preview foreground, falling back to `auto` when absent).
+- **Stats formulas:** ΔH is shortest circular CIELAB D65 hue-angle separation (`atan2(b, a)`, degrees `0..180`; achromatic hue difference `0`); ΔL is `|ΔL*| / 100` (`0..1`); LC is signed APCA W3 0.1.9 lightness contrast (`textHex` over `backgroundHex`: dark text on light is positive, light text on dark is negative) from sRGB 2.4 channels. `contrastStats` returns `{ deltaH, deltaL, lc }`.
+- Supersedes/delete-after: extends the existing module; no prior API, control, or module replaced or removed. No UI, schema, locale, or dependency changes.
 
 ### Shell polish (Step 1.5, 2026-12-23)
 
@@ -272,11 +280,12 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 
 ### Phase 2 — Contrast Check
 
-- [ ] **2.1 Contrast math and stats module**
+- [x] **2.1 Contrast math and stats module**
   - Add `src/lib/color/contrast.ts`: relative luminance, WCAG contrast ratio, AA/AAA thresholds for large/normal/UI text, automatic foreground choice (black/white/current preview), ΔH/ΔL/LC calculations from existing color/Lab utilities.
   - Add Vitest coverage with known contrast pairs and boundary thresholds.
   - **Tests:** TDD — write boundary specs (black/white, AA/AAA large/normal/UI thresholds, automatic foreground choice, ΔH/ΔL/LC) before implementing.
   - Acceptance: pure functions tested; no UI dependency.
+  - **Completed 2026-12-23:** Extended existing `src/lib/color/contrast.ts` (existing overlay APIs preserved) with WCAG AA/AAA normal/large/UI thresholds and `passesWcag`, `chooseForeground` auto/explicit/current modes, CIELAB D65 ΔH/ΔL, and signed APCA W3 0.1.9 `apcaContrast`/`contrastStats`; see Design notes and Progress log. TDD specs added to `tests/contrast.spec.ts`; no UI/schema/locale/dependency changes.
 
 - [ ] **2.2 Contrast view in swatches**
   - **Plan: pending** (L) — `docs/plans/2.2-contrast-view.md`
@@ -448,6 +457,8 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 ## Progress log
 
 Recent entries only; full log: `docs/history/progress-log.md`.
+
+- **2026-12-23 — Step 2.1 contrast math and stats complete:** Extended `src/lib/color/contrast.ts` (preserving `LIGHT_INK`/`DARK_INK`, `relativeLuminance`, `contrastRatio*`, `chooseInk`) with WCAG AA/AAA normal/large/UI thresholds and inclusive `passesWcag` (non-finite fails; AAA UI keeps the 3:1 AA floor), `chooseForeground` auto/black/white/current (pure black/white; tie prefers black; missing current falls back to auto), CIELAB D65 ΔH/ΔL, and signed APCA W3 0.1.9 `apcaContrast`/`contrastStats`. Added known-pair and boundary TDD specs in `tests/contrast.spec.ts`; updated `AGENTS.md` architecture map and roadmap Design notes. No UI, schema, locale, or dependency changes; no superseded modules. Verification: `pnpm check` 0/0; `pnpm lint` clean; `pnpm test` 37 files / 302 passed; `pnpm build`; `pnpm check:prior` skipped (no local training corpus). Next up: Step 2.2 Contrast view in swatches (`docs/plans/2.2-contrast-view.md` plan pending).
 
 - **2026-12-23 — Step 1.6 module structure pass complete:** Moved all `src/lib` root modules into `color/` (`color`, `color-names`, `contrast`, `picker`, `picker-session`), `palette/`, `generate/` (`stats`, `generator`, `auto/`), `labels/` (`methods`), `state/` (`theme`, `overlay`, `surface`), `ui/` (`cn` from `ui.ts`, `notch`, `motion`, `slider`, `dropdown`, `navigation`, `numeric-input`, `swatch-controls`, `tooltip`), `browser/` (`clipboard`, `download`, `shortcuts`) and `data/prior.json`; moved `SwatchSurface.svelte` to `components/palette/`. Rewrote imports across src/tests/scripts, updated script prior paths, `.prettierignore`, README, AGENTS architecture map and forward-looking roadmap paths. Added `tests/structure.spec.ts` guarding no root modules and no runtime training-corpus imports. No exported-symbol renames; no behaviour or visual change (snapshots unchanged). Verification: `pnpm check` 0/0; `pnpm lint` clean; `pnpm test` 37 files / 290 passed; `pnpm build`; `pnpm check:prior`; `pnpm test:e2e` 46 passed + 1 skipped; `BASE_PATH=/autocolor pnpm test:e2e` 47 passed. Next up: Phase 2 Step 2.1.
 
