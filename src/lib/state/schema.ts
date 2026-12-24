@@ -1,6 +1,7 @@
 import { DEFAULT_PALETTE } from '../generate/auto/defaults';
 import { COLOR_FORMATS, isHex, normaliseHex, type PickerColorFormat } from '../color/color';
 import { COLORBLIND_MODES, type ColorblindMode } from '../color/colorblind';
+import { DEFAULT_TWEAK, TWEAK_LIMITS, type TweakValues } from '../color/tweak';
 import { METHODS } from '../generate/generator';
 import type { Method } from '../generate/generator';
 import { clamp } from '../generate/stats';
@@ -36,27 +37,12 @@ export function normaliseContrastPair(value: unknown, slotCount: number): Contra
 	return [DEFAULT_CONTRAST_PAIR[0], DEFAULT_CONTRAST_PAIR[1]];
 }
 
-export interface TweakDraft {
-	hue: number;
-	saturation: number;
-	brightness: number;
-	temperature: number;
-}
+export type TweakDraft = TweakValues;
 
-export const DEFAULT_TWEAK_DRAFT: TweakDraft = {
-	hue: 0,
-	saturation: 0,
-	brightness: 0,
-	temperature: 0
-};
+export const DEFAULT_TWEAK_DRAFT: TweakDraft = { ...DEFAULT_TWEAK };
 
-/** Provisional bounds for persisted drafts until Phase 4 defines slider ranges. */
-export const TWEAK_DRAFT_LIMITS: Record<keyof TweakDraft, { min: number; max: number }> = {
-	hue: { min: -180, max: 180 },
-	saturation: { min: -100, max: 100 },
-	brightness: { min: -100, max: 100 },
-	temperature: { min: -100, max: 100 }
-};
+/** Persisted draft bounds share the Tweak transform's Figma slider ranges. */
+export const TWEAK_DRAFT_LIMITS = TWEAK_LIMITS;
 
 export const TWEAK_DRAFT_KEYS = Object.keys(TWEAK_DRAFT_LIMITS) as (keyof TweakDraft)[];
 

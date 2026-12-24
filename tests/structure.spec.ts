@@ -23,6 +23,7 @@ describe('module structure', () => {
 			'color/color-names.ts',
 			'color/colorblind.ts',
 			'color/contrast.ts',
+			'color/tweak.ts',
 			'color/picker.ts',
 			'color/picker-session.ts',
 			'palette/index.ts',

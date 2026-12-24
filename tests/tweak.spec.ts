@@ -106,10 +106,12 @@ describe('saturation and brightness transforms', () => {
 	it('adds brightness percentage points and clamps at 0..100', () => {
 		const max = tweakColour(base, neutral({ brightness: TWEAK_LIMITS.brightness.max }));
 		const min = tweakColour(base, neutral({ brightness: TWEAK_LIMITS.brightness.min }));
+		const dimmed = tweakColour(base, neutral({ brightness: -20 }));
 
 		expect(hexToHsv(max).v).toBeCloseTo(100, 3);
 		expect(hexToHsv(min).v).toBeCloseTo(0, 3);
-		expect(hexToHsv(min).s).toBeCloseTo(hexToHsv(base).s, 0);
+		expect(hexToHsv(dimmed).v).toBeCloseTo(hexToHsv(base).v - 20, 0);
+		expect(hexToHsv(dimmed).s).toBeCloseTo(hexToHsv(base).s, 0);
 		expect(tweakColour('808080', neutral({ brightness: 100 }))).toBe('ffffff');
 		expect(tweakColour('808080', neutral({ brightness: -100 }))).toBe('000000');
 		expect(tweakColour(base, neutral({ brightness: 999 }))).toBe(max);
