@@ -1,13 +1,14 @@
 ---
-description: Verify the latest implementation worktree, report pass/fail, and prepare the next step
+description: Verify an implementation worktree, run checks, and start the review dev server
 ---
 
 Load the `roadmap-control` skill and run its **verify** mode.
 
-- Find the current/latest implementation worktree, inspect its actual commits/diff, and verify it against the requested step, approved plan if present, `REDESIGN_ROADMAP.md`, and `AGENTS.md`.
+- Trigger automatically when an implementation subagent returns completion, or manually with `/step-verify`.
+- Find the current implementation worktree; inspect its actual commits/diff and verify against the requested step, approved plan if present, `REDESIGN_ROADMAP.md`, and `AGENTS.md`.
 - Check scope, tests, docs/roadmap/AGENTS map updates, supersedes/delete-after, worktree cleanliness, and user-file safety.
 - Run the required gates in the worktree; report exact results and any lint caveat.
-- Never edit/merge/delete the worktree. Never weaken tests.
-- On FAIL: report defects and stop. Do not plan or hand off.
-- On PASS: report the next roadmap step. If the next step is L/XL with `Plan: pending`, run the plan mode (fresh plan subagent, validate, then Plannotator gate) and stop for review/approval. Otherwise report readiness and wait for `/step-next` or an explicit handoff request.
-- If a verified prerequisite worktree is unmerged, stop and tell the user to merge it before next-step work.
+- On FAIL: report defects, and send them back to the same implementation subagent session when known; do not start a dev server, plan the next step, or merge. Re-verify after the child finishes.
+- On PASS: start the review dev server in the verified worktree using the native OpenCode `shell` tool with `background: true`: `cd <absolute-worktree-path> && pnpm dev`. Record the returned `shellID`, `PID`, and output path; do not parse ports or require a ready-to-paste command. Report PASS and wait for the user's review. Do not stop the server or merge here.
+- If the user rejects or sends feedback after review: forward it to the same implementation subagent session, keep the dev server running, and re-verify after fixes.
+- Never edit the worktree, weaken tests, merge, or remove the worktree. Stop the review dev server only during `/step-confirm`.
