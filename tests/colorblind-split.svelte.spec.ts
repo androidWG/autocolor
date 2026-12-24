@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { contrastViewFor } from '#lib/palette/contrast';
 import { CONTRAST_DRAG_MIME } from '#lib/palette/contrast-selection';
 import { overlayToneFor } from '#lib/state/overlay';
-import { splitSwatchPath } from '#lib/ui/notch';
+import { SPLIT_ROUND_NOTCH_RADIUS, SPLIT_SWATCH_GAP, splitSwatchPath } from '#lib/ui/notch';
 import ColorblindHarness from './helpers/ColorblindHarness.svelte';
 import SwatchCardHarness from './helpers/SwatchCardHarness.svelte';
 import '../src/routes/layout.css';
@@ -14,6 +14,8 @@ const SPLIT_MODEL = {
 	simulatedHex: '5d6fa8',
 	mode: 'protanopia'
 } as const;
+
+const ROUND_NOTCH_DEPTH = SPLIT_ROUND_NOTCH_RADIUS - SPLIT_SWATCH_GAP / 2;
 
 function cardOf(container: HTMLElement): HTMLElement {
 	return container.querySelector<HTMLElement>('[role="listitem"]')!;
@@ -563,8 +565,12 @@ describe('SwatchCard colorblind split view', () => {
 		await expect.element(screen.getByRole('textbox', { name: 'Edit Cyan' })).toBeVisible();
 		const picker = card.querySelector<HTMLElement>('.material-picker-card')!;
 		const pickerBox = picker.getBoundingClientRect();
+		expect(
+			getComputedStyle(card.querySelector<HTMLElement>('[data-picker-frame]')!).paddingTop
+		).toBe('40px');
 		expect(pickerBox.top).toBeGreaterThanOrEqual(cardBox.top);
-		expect(pickerBox.bottom).toBeLessThanOrEqual(cardBox.top + halfHeight - 20.5);
+		expect(pickerBox.height).toBeLessThanOrEqual(halfHeight - 80);
+		expect(pickerBox.bottom).toBeLessThanOrEqual(cardBox.top + halfHeight - ROUND_NOTCH_DEPTH);
 		expect(pickerBox.top + pickerBox.height / 2).toBeCloseTo(cardBox.top + halfHeight / 2, 0);
 		const closeBox = card
 			.querySelector<HTMLElement>('button[aria-label="Close colour picker"]')!
@@ -601,7 +607,7 @@ describe('SwatchCard colorblind split view', () => {
 				).toBe(true);
 			}
 			const reducedPaths = surfaceOf(card).querySelectorAll('path');
-			expect(reducedPaths[0].getAttribute('d')).toContain('125 362.5');
+			expect(reducedPaths[0].getAttribute('d')).toContain(`125 ${383 - ROUND_NOTCH_DEPTH}`);
 			expect(reducedPaths[0].getAttribute('d')).not.toContain('V 368.5');
 			expect(reducedPaths[1].getAttribute('d')).toBe(
 				splitSwatchPath({ width: 250, height: 383, side: 'bottom', facing: 'round' })
@@ -774,7 +780,7 @@ async function assertSplitPickerOpen(size: { width: string; height: string }) {
 	expect(pickerBox.left + pickerBox.width / 2).toBeCloseTo(cardBox.left + cardBox.width / 2, 0);
 	expect(pickerBox.top + pickerBox.height / 2).toBeCloseTo(cardBox.top + halfHeight / 2, 0);
 	expect(pickerBox.top).toBeGreaterThanOrEqual(cardBox.top);
-	expect(pickerBox.bottom).toBeLessThanOrEqual(cardBox.top + halfHeight - 20.5);
+	expect(pickerBox.bottom).toBeLessThanOrEqual(cardBox.top + halfHeight - ROUND_NOTCH_DEPTH);
 	expect(pickerBox.bottom).toBeLessThanOrEqual(cardBox.top + halfHeight);
 	expect(card.textContent).not.toContain('Cloisonné');
 
@@ -783,7 +789,7 @@ async function assertSplitPickerOpen(size: { width: string; height: string }) {
 	expect(paths).toHaveLength(2);
 	const surfaceWidth = Math.round(cardBox.width);
 	const roundCenterX = surfaceWidth / 2;
-	const roundTipY = halfHeight - 20.5;
+	const roundTipY = halfHeight - ROUND_NOTCH_DEPTH;
 	expect(paths[0].getAttribute('d')).toContain(`${roundCenterX} ${roundTipY}`);
 	expect(paths[0].getAttribute('d')).not.toContain(`V ${halfHeight - 14.5}`);
 	expect(paths[1].getAttribute('d')).toBe(
@@ -797,6 +803,7 @@ async function assertSplitPickerOpen(size: { width: string; height: string }) {
 	const closeBox = closeElement.getBoundingClientRect();
 	expect(closeBox.width).toBeCloseTo(46, 0);
 	expect(closeBox.height).toBeCloseTo(46, 0);
+	expect(SPLIT_ROUND_NOTCH_RADIUS - closeBox.width / 2).toBeCloseTo(16, 0);
 	expect(closeBox.left + closeBox.width / 2).toBeCloseTo(cardBox.left + cardBox.width / 2, 0);
 	expect(closeBox.top + closeBox.height / 2).toBeCloseTo(cardBox.top + height / 2, 0);
 	expect(closeBox.top).toBeGreaterThan(pickerBox.bottom);

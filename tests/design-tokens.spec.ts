@@ -248,6 +248,7 @@ describe('material tokens and kit guardrails', () => {
 		expect(splitPickerFrame).toContain('left: 0;');
 		expect(splitPickerFrame).toContain('right: 0;');
 		expect(splitPickerFrame).toContain('height: calc(50% - 4px);');
+		expect(splitPickerFrame).toContain('padding-block: 40px;');
 		expect(splitPickerFrame).not.toContain('transition');
 
 		expect(components.indexOf("[data-view='split'] .material-swatch-controls")).toBeGreaterThan(

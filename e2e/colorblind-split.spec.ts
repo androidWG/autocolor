@@ -39,6 +39,10 @@ const EXPECTED = {
 	achromatopsia: ['666666', '363636', 'B6B6B6', '121212']
 } as const;
 
+const ROUND_NOTCH_RADIUS = 39;
+const ROUND_NOTCH_DEPTH = ROUND_NOTCH_RADIUS - 8 / 2;
+const ROUND_NOTCH_CLEARANCE = ROUND_NOTCH_RADIUS - 46 / 2;
+
 async function readStored(page: Page): Promise<StoredState> {
 	const raw: unknown = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
 	return JSON.parse(typeof raw === 'string' ? raw : '{}') as StoredState;
@@ -366,12 +370,15 @@ test('split controls stay in the top half, hide/restore the original label and h
 	expect(pickerBox.x + pickerBox.width / 2).toBeCloseTo(cardBox.x + cardBox.width / 2, 0);
 	expect(pickerBox.y + pickerBox.height / 2).toBeCloseTo(cardBox.y + pickerHalfHeight / 2, 0);
 	expect(pickerBox.y).toBeGreaterThanOrEqual(cardBox.y);
-	expect(pickerBox.y + pickerBox.height).toBeLessThanOrEqual(cardBox.y + pickerHalfHeight - 20.5);
+	expect(pickerBox.y + pickerBox.height).toBeLessThanOrEqual(
+		cardBox.y + pickerHalfHeight - ROUND_NOTCH_DEPTH
+	);
 	const middleClose = unlockedCard.getByRole('button', { name: 'Close colour picker' });
 	await expect(middleClose).toBeVisible();
 	const middleBox = (await middleClose.boundingBox())!;
 	expect(middleBox.width).toBeCloseTo(46, 0);
 	expect(middleBox.height).toBeCloseTo(46, 0);
+	expect(ROUND_NOTCH_CLEARANCE).toBe(16);
 	expect(middleBox.x + middleBox.width / 2).toBeCloseTo(cardBox.x + cardBox.width / 2, 0);
 	expect(middleBox.y + middleBox.height / 2).toBeCloseTo(cardBox.y + cardBox.height / 2, 0);
 	expect(middleBox.y).toBeGreaterThan(pickerBox.y + pickerBox.height);
@@ -380,9 +387,9 @@ test('split controls stay in the top half, hide/restore the original label and h
 	await expect(surfacePaths).toHaveCount(2);
 	const topRoundPath = (await surfacePaths.nth(0).getAttribute('d'))!;
 	const bottomRoundPath = (await surfacePaths.nth(1).getAttribute('d'))!;
-	expect(topRoundPath).toContain(` ${pickerHalfHeight - 20.5}`);
+	expect(topRoundPath).toContain(` ${pickerHalfHeight - ROUND_NOTCH_DEPTH} C `);
 	expect(topRoundPath).not.toContain(`V ${pickerHalfHeight - 14.5}`);
-	expect(bottomRoundPath).toContain(' 20.5');
+	expect(bottomRoundPath).toContain(` ${ROUND_NOTCH_DEPTH} C `);
 	expect(bottomRoundPath).not.toContain('V 14.5');
 
 	await expect(simulatedPart.locator('.material-color-code')).toHaveText('333230');
@@ -404,9 +411,9 @@ test('split controls stay in the top half, hide/restore the original label and h
 	const restoredTopPath = (await surfacePaths.nth(0).getAttribute('d'))!;
 	const restoredBottomPath = (await surfacePaths.nth(1).getAttribute('d'))!;
 	expect(restoredTopPath).toContain(`V ${pickerHalfHeight - 14.5}`);
-	expect(restoredTopPath).not.toContain(` ${pickerHalfHeight - 20.5}`);
+	expect(restoredTopPath).not.toContain(` ${pickerHalfHeight - ROUND_NOTCH_DEPTH} C `);
 	expect(restoredBottomPath).toContain('V 14.5');
-	expect(restoredBottomPath).not.toContain(' 20.5');
+	expect(restoredBottomPath).not.toContain(` ${ROUND_NOTCH_DEPTH} C `);
 	await moveOutside(page);
 	await expect(unlockedCard.locator('[data-split-part="original"]')).toHaveCSS(
 		'visibility',
@@ -468,7 +475,9 @@ test('split controls stay inside the top half at a ~700px desktop viewport', asy
 	expect(pickerBox.x + pickerBox.width / 2).toBeCloseTo(shortCardBox.x + shortCardBox.width / 2, 0);
 	expect(pickerBox.y + pickerBox.height / 2).toBeCloseTo(shortCardBox.y + halfHeight / 2, 0);
 	expect(pickerBox.y).toBeGreaterThanOrEqual(shortCardBox.y);
-	expect(pickerBox.y + pickerBox.height).toBeLessThanOrEqual(shortCardBox.y + halfHeight - 20.5);
+	expect(pickerBox.y + pickerBox.height).toBeLessThanOrEqual(
+		shortCardBox.y + halfHeight - ROUND_NOTCH_DEPTH
+	);
 	const middleClose = card.getByRole('button', { name: 'Close colour picker' });
 	await expect(middleClose).toBeVisible();
 	const middleBox = (await middleClose.boundingBox())!;
@@ -482,9 +491,9 @@ test('split controls stay inside the top half at a ~700px desktop viewport', asy
 	await expect(shortPaths).toHaveCount(2);
 	const shortTop = (await shortPaths.nth(0).getAttribute('d'))!;
 	const shortBottom = (await shortPaths.nth(1).getAttribute('d'))!;
-	expect(shortTop).toContain(` ${halfHeight - 20.5}`);
+	expect(shortTop).toContain(` ${halfHeight - ROUND_NOTCH_DEPTH} C `);
 	expect(shortTop).not.toContain(`V ${halfHeight - 14.5}`);
-	expect(shortBottom).toContain(' 20.5');
+	expect(shortBottom).toContain(` ${ROUND_NOTCH_DEPTH} C `);
 	expect(shortBottom).not.toContain('V 14.5');
 
 	await middleClose.click();

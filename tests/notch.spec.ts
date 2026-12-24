@@ -4,6 +4,7 @@ import {
 	SPLIT_NOTCH_MOUTH_RADIUS,
 	SPLIT_NOTCH_TIP_RADIUS,
 	SPLIT_NOTCH_WIDTH,
+	SPLIT_ROUND_NOTCH_RADIUS,
 	SPLIT_SWATCH_GAP,
 	SPLIT_SWATCH_RADIUS,
 	splitSwatchPath,
@@ -134,6 +135,13 @@ describe('splitSwatchPath', () => {
 		expect(closed).toContain('M 24 0 H 226');
 	});
 
+	it('sizes the picker-open round notch with ~16px clearance around the 46px close button', () => {
+		expect(SPLIT_ROUND_NOTCH_RADIUS).toBe(39);
+		expect(SPLIT_ROUND_NOTCH_RADIUS * 2).toBe(78);
+		expect(SPLIT_ROUND_NOTCH_RADIUS - 46 / 2).toBe(16);
+		expect(SPLIT_ROUND_NOTCH_RADIUS - SPLIT_SWATCH_GAP / 2).toBe(35);
+	});
+
 	it('cuts a rounded circular facing notch with tangent mouth fillets into both halves', () => {
 		const top = splitSwatchPath({ width: 250, height: 383, side: 'top', facing: 'round' });
 		const bottom = splitSwatchPath({ width: 250, height: 383, side: 'bottom', facing: 'round' });
@@ -141,19 +149,19 @@ describe('splitSwatchPath', () => {
 		expect(top).not.toBe(splitSwatchPath({ width: 250, height: 383, side: 'top' }));
 		expect(bottom).not.toBe(splitSwatchPath({ width: 250, height: 383, side: 'bottom' }));
 
-		// 49px round opening (2 * 24.5) centred in the 8px gap, cut 20.5px into each half.
-		expect(top).toContain('H 161.363');
-		expect(top).toContain('125 362.5');
-		expect(top).toContain('145.962 374.318');
-		expect(top).toContain('104.038 374.318');
-		expect(top).toContain('88.637 383');
-		expect(bottom).toContain('H 88.637');
-		expect(bottom).toContain('125 20.5');
-		expect(bottom).toContain('145.962 8.682');
-		expect(bottom).toContain('104.038 8.682');
-		expect(bottom).toContain('161.363 0');
+		// 78px round opening (2 * 39) centred in the 8px gap, cut 35px into each half.
+		expect(top).toContain('H 177.583');
+		expect(top).toContain('125 348');
+		expect(top).toContain('160.978 371.947');
+		expect(top).toContain('89.022 371.947');
+		expect(top).toContain('72.417 383');
+		expect(bottom).toContain('H 72.417');
+		expect(bottom).toContain('125 35');
+		expect(bottom).toContain('160.978 11.053');
+		expect(bottom).toContain('89.022 11.053');
+		expect(bottom).toContain('177.583 0');
 
-		const topNotch = top.slice(top.indexOf('H 161.363'), top.indexOf('H 24'));
+		const topNotch = top.slice(top.indexOf('H 177.583'), top.indexOf('H 24'));
 		const bottomNotch = bottom.slice(bottom.indexOf('M 24 0'), bottom.indexOf('H 226'));
 		for (const notch of [topNotch, bottomNotch]) {
 			// Mouth fillets and the circular cut are smooth cubic curves, not sharp corners.
@@ -165,10 +173,10 @@ describe('splitSwatchPath', () => {
 	it('scales the round facing notch with the card width and half height', () => {
 		const top = splitSwatchPath({ width: 277, height: 469, side: 'top', facing: 'round' });
 		const bottom = splitSwatchPath({ width: 277, height: 469, side: 'bottom', facing: 'round' });
-		expect(top).toContain('H 174.863');
-		expect(top).toContain('138.5 448.5');
-		expect(bottom).toContain('H 102.137');
-		expect(bottom).toContain('138.5 20.5');
+		expect(top).toContain('H 191.083');
+		expect(top).toContain('138.5 434');
+		expect(bottom).toContain('H 85.917');
+		expect(bottom).toContain('138.5 35');
 		expect(top).not.toMatch(/NaN|undefined|Infinity/);
 		expect(bottom).not.toMatch(/NaN|undefined|Infinity/);
 	});
