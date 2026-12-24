@@ -474,6 +474,60 @@
 		--material-shadow: var(--elevation-tag);
 	}
 
+	.material-swatch-actions {
+		opacity: 0;
+		transition:
+			opacity 450ms var(--motion-ease-out),
+			transform 500ms var(--motion-ease-out);
+	}
+
+	.material-swatch-actions[data-actions-state='open'] {
+		opacity: 1;
+		animation:
+			motion-actions-rise 500ms var(--motion-ease-out) backwards,
+			motion-fade-in 450ms var(--motion-ease-out) backwards;
+	}
+
+	.material-swatch-actions[data-actions-state='out'] {
+		opacity: 0;
+		pointer-events: none;
+		transition-delay: 0ms;
+	}
+
+	.material-swatch-actions-grip {
+		opacity: 0.3;
+		transition:
+			transform 500ms var(--motion-ease-out),
+			opacity 450ms var(--motion-ease-out);
+	}
+
+	.material-swatch-actions[data-actions-state='out'] .material-swatch-actions-grip {
+		opacity: 0;
+		transform: translate(-12px, -36px);
+	}
+
+	.material-swatch-actions-contrast {
+		transition:
+			transform 380ms var(--motion-ease-overshoot),
+			opacity 150ms var(--motion-ease-fade);
+	}
+
+	.material-swatch-actions[data-actions-state='closed'] .material-swatch-actions-contrast {
+		transform: translateY(5px);
+	}
+
+	.material-swatch-actions[data-actions-state='open'] .material-swatch-actions-contrast {
+		transition-delay: 80ms;
+	}
+
+	.material-swatch-actions[data-actions-state='out'] .material-swatch-actions-contrast {
+		opacity: 0;
+		transform: translate(24px, 37px);
+		transition:
+			transform 390ms var(--motion-ease-drag),
+			opacity 150ms var(--motion-ease-fade);
+	}
+
 	.material-swatch-controls {
 		@apply material;
 		border: 0;
@@ -503,7 +557,7 @@
 			background-color var(--motion-duration-fast) var(--motion-ease-out),
 			box-shadow var(--motion-duration-fast) var(--motion-ease-out),
 			color var(--motion-duration-fast) var(--motion-ease-out),
-			opacity 200ms var(--motion-ease-out),
+			opacity var(--motion-duration-controls) var(--motion-ease-out),
 			-webkit-backdrop-filter var(--motion-duration-fast) var(--motion-ease-out),
 			backdrop-filter var(--motion-duration-fast) var(--motion-ease-out),
 			width var(--motion-duration-controls) var(--motion-ease-swift),
@@ -516,6 +570,10 @@
 
 	.material-swatch-controls[data-controls-state='hidden'] {
 		opacity: 0;
+	}
+
+	.material-swatch-controls[data-controls-inactive='true'] {
+		pointer-events: none;
 	}
 
 	.material-swatch-controls[data-controls-state='locked-rest'] {

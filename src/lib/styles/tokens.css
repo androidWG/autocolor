@@ -199,9 +199,16 @@
 	/* Motion tokens. */
 	--motion-duration-fast: 150ms;
 	--motion-duration-controls: 300ms;
+	--motion-duration-contrast: 500ms;
+	--motion-duration-contrast-group: 600ms;
+	--motion-duration-contrast-tag: 900ms;
 	--motion-ease-out: cubic-bezier(0, 0, 0.58, 1);
 	--motion-ease-swift: cubic-bezier(0.514, -0.002, 0.251, 1);
 	--motion-ease-settle: cubic-bezier(0, 0, 0.58, 1);
+	--motion-ease-content: cubic-bezier(0.05, 0.4, 0.5, 1);
+	--motion-ease-fade: cubic-bezier(0.5, 0, 0.5, 1);
+	--motion-ease-drag: cubic-bezier(0.42, 0, 0.24, 1);
+	--motion-ease-overshoot: cubic-bezier(0.45, 1.45, 0.8, 1);
 }
 
 /* ---------------- Light app theme ---------------- */

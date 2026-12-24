@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { CONTRAST_DRAG_MIME } from '#lib/palette/contrast-selection';
 import SwatchCardHarness from './helpers/SwatchCardHarness.svelte';
@@ -8,6 +8,10 @@ import '../src/routes/layout.css';
 
 function cards(container: HTMLElement): HTMLElement[] {
 	return Array.from(container.querySelectorAll<HTMLElement>('[role="listitem"]'));
+}
+
+function pathOf(card: HTMLElement): string {
+	return card.querySelector('svg[viewBox] path')?.getAttribute('d') ?? '';
 }
 
 function contrastTransfer(source: number): DataTransfer {
@@ -41,14 +45,39 @@ describe('SwatchCard contrast drag states', () => {
 		expect(card.dataset.contrastDrag).toBe('out');
 		expect(card.getAttribute('aria-disabled')).toBeNull();
 		expect(card.querySelector('svg[viewBox] path')!.getAttribute('d')).toContain('V 25');
-		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		const hiddenControls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		expect(hiddenControls).not.toBeNull();
+		expect(hiddenControls.dataset.controlsState).toBe('hidden');
+		expect(hiddenControls.dataset.controlsInactive).toBe('true');
+		expect(hiddenControls.inert).toBe(true);
+		expect(hiddenControls.getAttribute('aria-hidden')).toBe('true');
+		expect(getComputedStyle(hiddenControls).opacity).toBe('0');
+		expect(getComputedStyle(hiddenControls).pointerEvents).toBe('none');
+		expect(getComputedStyle(hiddenControls).transitionDuration).toContain('0.3s');
+
 		const hiddenActions = card.querySelector<HTMLElement>(
 			'[aria-label="Check contrast"]'
 		)!.parentElement!;
+		expect(hiddenActions.classList.contains('material-swatch-actions')).toBe(true);
+		expect(hiddenActions.dataset.actionsState).toBe('out');
 		expect(hiddenActions.getAttribute('aria-hidden')).toBe('true');
 		expect(hiddenActions.inert).toBe(true);
 		expect(getComputedStyle(hiddenActions).opacity).toBe('0');
 		expect(getComputedStyle(hiddenActions).pointerEvents).toBe('none');
+		expect(getComputedStyle(hiddenActions).transitionProperty).toContain('opacity');
+		expect(getComputedStyle(hiddenActions).transitionProperty).toContain('transform');
+		const gripMotion = hiddenActions.querySelector<HTMLElement>('.material-swatch-actions-grip')!;
+		expect(getComputedStyle(gripMotion).opacity).toBe('0');
+		expect(getComputedStyle(gripMotion).transform).toBe('matrix(1, 0, 0, 1, -12, -36)');
+		const contrastMotion = hiddenActions.querySelector<HTMLElement>(
+			'.material-swatch-actions-contrast'
+		)!;
+		expect(getComputedStyle(contrastMotion).opacity).toBe('0');
+		expect(getComputedStyle(contrastMotion).transform).toBe('matrix(1, 0, 0, 1, 24, 37)');
+		const cancelArrow = card.querySelector<HTMLElement>('.motion-contrast-arrow-in')!;
+		expect(cancelArrow).not.toBeNull();
+		expect(getComputedStyle(cancelArrow).animationName).toBe('motion-rise-in');
+		expect(getComputedStyle(cancelArrow).animationDuration).toBe('0.5s');
 		expect(
 			card.querySelector('button[aria-label="Add colour between these two colours"]')
 		).toBeNull();
@@ -161,6 +190,10 @@ describe('SwatchCard contrast drag states', () => {
 		expect(card.querySelector('[aria-label="Check contrast"]')).toBeNull();
 		expect(card.querySelector('button')).toBeNull();
 		expect(card.textContent).toContain('2274A5');
+		const arrow = card.querySelector<HTMLElement>('.motion-contrast-arrow-in')!;
+		expect(arrow).not.toBeNull();
+		expect(getComputedStyle(arrow).animationName).toBe('motion-rise-in');
+		expect(getComputedStyle(arrow).animationDuration).toBe('0.5s');
 	});
 
 	it('forwards contrast drag over/leave/drop on the card root', async () => {
@@ -220,6 +253,9 @@ describe('contrast selection flow', () => {
 		expect(all()[2].dataset.view).toBe('default');
 		expect(all()[0].dataset.locked).toBe('true');
 		expect(all()[0].style.backgroundColor).toBe('rgb(231, 235, 144)');
+		expect(
+			all()[0].querySelector<HTMLElement>('.material-swatch-controls')!.dataset.controlsState
+		).toBe('hidden');
 
 		await userEvent.keyboard('1');
 		await userEvent.keyboard(' ');
@@ -428,6 +464,129 @@ describe('contrast selection flow', () => {
 		expect(list[3].style.backgroundColor).toBe('rgb(143, 208, 192)');
 		expect(list[3].dataset.locked).toBe('false');
 		expect(list[0].style.backgroundColor).toBe('rgb(29, 43, 42)');
+	});
+
+	it('fades Controls and slides Actions out to Contrast Drag Out, then restores them on Escape', async () => {
+		const screen = await render(PaletteHarness, {
+			colours: ['1d2b2a', '2f6f6a', '8fd0c0'],
+			locked: [false, false, false]
+		});
+		const card = cards(screen.container)[0];
+		await page.elementLocator(card).hover();
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		const actions = card.querySelector<HTMLElement>('.material-swatch-actions')!;
+		await expect.poll(() => actions.dataset.actionsState).toBe('open');
+		await expect.poll(() => getComputedStyle(actions).opacity).toBe('1');
+		expect(controls.dataset.controlsState).toBe('open');
+		expect(getComputedStyle(controls).transitionDuration).toContain('0.3s');
+		expect(getComputedStyle(actions).transitionDuration).toBe('0.45s, 0.5s');
+		const contrastButton = actions.querySelector<HTMLElement>('.material-swatch-actions-contrast')!;
+		expect(getComputedStyle(contrastButton).transitionDelay).toBe('0.08s');
+
+		await userEvent.keyboard('{Shift>}C{/Shift}');
+		await userEvent.keyboard('1');
+		await expect.poll(() => card.dataset.view).toBe('contrast-drag-out');
+		expect(controls.dataset.controlsState).toBe('hidden');
+		expect(controls.inert).toBe(true);
+		expect(actions.dataset.actionsState).toBe('out');
+		await expect.poll(() => getComputedStyle(actions).opacity).toBe('0');
+		await expect.poll(() => getComputedStyle(controls).opacity).toBe('0');
+		expect(card.querySelector('.motion-contrast-arrow-in')).not.toBeNull();
+
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => card.dataset.view).toBe('default');
+		expect(card.querySelector('.motion-contrast-arrow-in')).toBeNull();
+		expect(controls.dataset.controlsState).toBe('open');
+		expect(actions.dataset.actionsState).toBe('open');
+		await expect.poll(() => getComputedStyle(controls).opacity).toBe('1');
+		await expect.poll(() => getComputedStyle(actions).opacity).toBe('1');
+	});
+
+	it('reverses target hover notch and down arrow as the pointer moves on and off', async () => {
+		const screen = await render(PaletteHarness, {
+			colours: ['1d2b2a', '2f6f6a', '8fd0c0'],
+			locked: [true, false, true]
+		});
+		const all = () => cards(screen.container);
+		const path = (card: HTMLElement) =>
+			card.querySelector('svg[viewBox] path')!.getAttribute('d') ?? '';
+		const { button, transfer } = dragStart(all()[0]);
+		await expect.poll(() => all()[0].dataset.view).toBe('contrast-drag-out');
+		all()[1].dispatchEvent(
+			new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer })
+		);
+		await expect.poll(() => all()[1].dataset.view).toBe('contrast-drag-in');
+		await expect.poll(() => path(all()[1])).toContain('V 25');
+		const arrow = all()[1].querySelector<HTMLElement>('.motion-contrast-arrow-in')!;
+		expect(arrow).not.toBeNull();
+		expect(getComputedStyle(arrow).animationName).toBe('motion-rise-in');
+
+		all()[1].dispatchEvent(
+			new DragEvent('dragleave', { bubbles: true, cancelable: true, dataTransfer: transfer })
+		);
+		await expect.poll(() => all()[1].dataset.view).toBe('default');
+		await expect.poll(() => path(all()[1])).not.toContain('V 25');
+		expect(all()[1].querySelector('.motion-contrast-arrow-in')).toBeNull();
+		expect(all()[0].dataset.view).toBe('contrast-drag-out');
+
+		all()[1].dispatchEvent(
+			new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer })
+		);
+		await expect.poll(() => all()[1].dataset.view).toBe('contrast-drag-in');
+		await expect.poll(() => path(all()[1])).toContain('V 25');
+		expect(all()[1].querySelector('.motion-contrast-arrow-in')).not.toBeNull();
+
+		button.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
+		await expect.poll(() => all()[0].dataset.view).toBe('default');
+		expect(all()[1].dataset.view).toBe('default');
+		expect(all()[2].dataset.view).toBe('default');
+		expect(all()[0].querySelector('.material-contrast-pill')).toBeNull();
+		expect(all().map((card) => card.dataset.locked)).toEqual(['true', 'false', 'true']);
+	});
+
+	it('snaps Contrast Drag motion when reduced motion is preferred', async () => {
+		// Coverage below uses the existing drag helper and CDP media emulation.
+		const session = cdp();
+		await session.send('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+		});
+		try {
+			const screen = await render(PaletteHarness, {
+				colours: ['1d2b2a', '2f6f6a', '8fd0c0'],
+				locked: [false, false, false]
+			});
+			const all = () => cards(screen.container);
+			const { transfer } = dragStart(all()[0]);
+			await expect.poll(() => all()[0].dataset.view).toBe('contrast-drag-out');
+			const arrow = all()[0].querySelector<HTMLElement>('.motion-contrast-arrow-in')!;
+			expect(getComputedStyle(arrow).animationName).toBe('none');
+			const actions = all()[0].querySelector<HTMLElement>('.material-swatch-actions')!;
+			expect(getComputedStyle(actions).opacity).toBe('0');
+			expect(
+				getComputedStyle(actions)
+					.transitionDuration.split(',')
+					.every((part) => part.trim() === '0s')
+			).toBe(true);
+			const controls = all()[0].querySelector<HTMLElement>('.material-swatch-controls')!;
+			expect(getComputedStyle(controls).opacity).toBe('0');
+			expect(
+				getComputedStyle(controls)
+					.transitionDuration.split(',')
+					.every((part) => part.trim() === '0s')
+			).toBe(true);
+
+			all()[1].dispatchEvent(
+				new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer })
+			);
+			await expect.poll(() => all()[1].dataset.view).toBe('contrast-drag-in');
+			expect(pathOf(all()[1])).toContain('V 25');
+			expect(
+				getComputedStyle(all()[1].querySelector<HTMLElement>('.motion-contrast-arrow-in')!)
+					.animationName
+			).toBe('none');
+		} finally {
+			await session.send('Emulation.setEmulatedMedia', { features: [] });
+		}
 	});
 
 	it('keeps selection active when a pill target is unavailable at the 16-swatch cap', async () => {

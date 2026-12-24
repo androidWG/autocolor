@@ -41,5 +41,44 @@ describe('overlay and dropdown motion', () => {
 		expect(css).toContain('animation: none !important;');
 		expect(css).toContain('transition: none !important;');
 		expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
+		expect(css).toContain("[data-reduce-motion='true']");
+	});
+
+	it('defines Contrast Check entrance, tag, focus swipe and Color Code fade motion', () => {
+		for (const keyframe of [
+			'motion-actions-rise',
+			'motion-slide-in-top',
+			'motion-rise-in',
+			'motion-tag-rise',
+			'motion-tag-scale',
+			'motion-tag-rotate',
+			'motion-focus-swipe',
+			'motion-contrast-code-fade'
+		]) {
+			expect(css).toContain(`@keyframes ${keyframe}`);
+		}
+		for (const utility of [
+			'motion-contrast-view',
+			'motion-contrast-preview',
+			'motion-contrast-tag',
+			'motion-contrast-stats',
+			'motion-contrast-stat',
+			'motion-contrast-color-code',
+			'motion-contrast-arrow-in',
+			'motion-swatch-surface'
+		]) {
+			expect(css).toContain(`@utility ${utility}`);
+		}
+		expect(css).toContain('animation-delay: 80ms, 80ms;');
+		expect(css).toContain('animation-delay: 130ms, 130ms;');
+		expect(css).toContain('motion-tag-rise 1000ms var(--motion-ease-content) 120ms backwards');
+		expect(css).toContain('motion-tag-scale 800ms var(--motion-ease-content) 120ms backwards');
+		expect(css).toContain(
+			'motion-tag-rotate var(--motion-duration-contrast-tag) var(--motion-ease-content) 120ms'
+		);
+		expect(css).toContain('backwards');
+		expect(css).toContain('clip-path: inset(0 100% 0 0)');
+		expect(css).toContain('background-color: var(--scheme-fill);');
+		expect(css).toContain('box-shadow: var(--elevation-medium);');
 	});
 });

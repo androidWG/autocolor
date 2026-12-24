@@ -186,6 +186,63 @@ describe('ContrastView', () => {
 		expect(getComputedStyle(darkCloseIcon).color).toBe('rgb(25, 25, 25)');
 	});
 
+	it('applies Contrast Check entrance motion: preview slide/fade, tag pop/rotate, stats focus swipe and Color Code fade', async () => {
+		const screen = await render(ContrastViewHarness, { model: passModel(0) });
+		const root = screen.container.querySelector<HTMLElement>(
+			'[role="group"][aria-label="Contrast check results"]'
+		)!;
+		expect(root.classList.contains('motion-contrast-view')).toBe(true);
+		expect(getComputedStyle(root).animationName).toContain('motion-fade-in');
+		expect(getComputedStyle(root).animationDuration).toBe('0.5s');
+
+		for (const [preview, delay] of [
+			['title', '0s, 0s'],
+			['body', '0.08s, 0.08s'],
+			['ui', '0.13s, 0.13s']
+		] as const) {
+			const group = root.querySelector<HTMLElement>(`[data-preview='${preview}']`)!;
+			expect(group.classList.contains('motion-contrast-preview')).toBe(true);
+			const style = getComputedStyle(group);
+			expect(style.animationName).toBe('motion-slide-in-top, motion-fade-in');
+			expect(style.animationDuration).toBe('0.6s, 0.4s');
+			expect(style.animationDelay).toBe(delay);
+		}
+
+		const tags = Array.from(root.querySelectorAll<HTMLElement>('.motion-contrast-tag'));
+		expect(tags).toHaveLength(5);
+		for (const tag of tags) {
+			const style = getComputedStyle(tag);
+			expect(style.animationName).toBe(
+				'motion-fade-in, motion-tag-rise, motion-tag-scale, motion-tag-rotate'
+			);
+			expect(style.animationDuration).toBe('0.4s, 1s, 0.8s, 0.9s');
+			expect(style.animationDelay).toBe('0.12s, 0.12s, 0.12s, 0.12s');
+		}
+
+		const stats = root.querySelector<HTMLElement>('.motion-contrast-stats')!;
+		expect(getComputedStyle(stats).animationName).toBe('motion-fade-in');
+		expect(getComputedStyle(stats).animationDuration).toBe('0.5s');
+		expect(getComputedStyle(stats).animationDelay).toBe('0.04s');
+		const statRows = Array.from(root.querySelectorAll<HTMLElement>('.motion-contrast-stat'));
+		expect(statRows).toHaveLength(4);
+		expect(statRows.map((stat) => getComputedStyle(stat).animationName)).toEqual([
+			'motion-focus-swipe',
+			'motion-focus-swipe',
+			'motion-focus-swipe',
+			'motion-focus-swipe'
+		]);
+		expect(statRows.map((stat) => getComputedStyle(stat).animationDelay)).toEqual([
+			'0.06s',
+			'0.08s',
+			'0.1s',
+			'0.12s'
+		]);
+
+		const code = root.querySelector<HTMLElement>('.motion-contrast-color-code')!;
+		expect(getComputedStyle(code).animationName).toBe('motion-contrast-code-fade');
+		expect(getComputedStyle(code).animationDuration).toBe('0.5s');
+	});
+
 	it('renders ratio and directional stats in the standardized Stats column', async () => {
 		const onCopyHex = vi.fn();
 		const model = passModel(0);
@@ -231,11 +288,12 @@ describe('ContrastView', () => {
 		const code = copyButton.element().querySelector<HTMLElement>('.material-color-code')!;
 		expect(code.dataset.variant).toBe('transparent');
 		expect(code.textContent?.trim()).toBe('E7EB90');
-		expect(getComputedStyle(code).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+		expect(code.classList.contains('motion-contrast-color-code')).toBe(true);
+		await expect.poll(() => getComputedStyle(code).backgroundColor).toBe('rgba(0, 0, 0, 0)');
 		expect(getComputedStyle(code).borderTopWidth).toBe('0px');
 		expect(getComputedStyle(code, '::before').backgroundColor).toBe('rgba(0, 0, 0, 0)');
 		expect(getComputedStyle(code, '::before').backgroundImage).toBe('none');
-		expect(getComputedStyle(code).boxShadow).toBe('none');
+		await expect.poll(() => getComputedStyle(code).boxShadow).toBe('none');
 		expect(getComputedStyle(code).color).toBe('rgb(25, 25, 25)');
 		await page.elementLocator(copyButton.element()).hover();
 		const tooltip = page.getByRole('tooltip');

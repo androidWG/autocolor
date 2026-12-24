@@ -269,6 +269,148 @@
 	}
 }
 
+/* ---------------- Contrast Check motion ---------------- */
+
+@keyframes motion-slide-in-top {
+	from {
+		transform: translateY(-40px);
+	}
+	to {
+		transform: translateY(0);
+	}
+}
+
+@keyframes motion-rise-in {
+	from {
+		opacity: 0;
+		transform: translateY(-36px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes motion-tag-rise {
+	from {
+		translate: 0 10px;
+	}
+	to {
+		translate: 0 0;
+	}
+}
+
+@keyframes motion-tag-scale {
+	from {
+		scale: 0.9;
+	}
+	to {
+		scale: 1;
+	}
+}
+
+@keyframes motion-tag-rotate {
+	from {
+		rotate: -20deg;
+	}
+	to {
+		rotate: 0deg;
+	}
+}
+
+@keyframes motion-focus-swipe {
+	from {
+		opacity: 0;
+		clip-path: inset(0 100% 0 0);
+		transform: translateX(-8px);
+	}
+	to {
+		opacity: 1;
+		clip-path: inset(0 0 0 0);
+		transform: translateX(0);
+	}
+}
+
+@keyframes motion-actions-rise {
+	from {
+		transform: translateY(-36px);
+	}
+	to {
+		transform: translateY(0);
+	}
+}
+
+@keyframes motion-contrast-code-fade {
+	from {
+		background-color: var(--scheme-fill);
+		box-shadow: var(--elevation-medium);
+	}
+	to {
+		background-color: transparent;
+		box-shadow: none;
+	}
+}
+
+@utility motion-contrast-view {
+	animation: motion-fade-in var(--motion-duration-contrast) var(--motion-ease-out) backwards;
+}
+
+@utility motion-contrast-preview {
+	animation:
+		motion-slide-in-top var(--motion-duration-contrast-group) var(--motion-ease-content) backwards,
+		motion-fade-in 400ms var(--motion-ease-fade) backwards;
+
+	&[data-preview='body'] {
+		animation-delay: 80ms, 80ms;
+	}
+
+	&[data-preview='ui'] {
+		animation-delay: 130ms, 130ms;
+	}
+}
+
+@utility motion-contrast-tag {
+	animation:
+		motion-fade-in 400ms var(--motion-ease-fade) 120ms backwards,
+		motion-tag-rise 1000ms var(--motion-ease-content) 120ms backwards,
+		motion-tag-scale 800ms var(--motion-ease-content) 120ms backwards,
+		motion-tag-rotate var(--motion-duration-contrast-tag) var(--motion-ease-content) 120ms backwards;
+}
+
+@utility motion-contrast-stats {
+	animation: motion-fade-in var(--motion-duration-contrast) var(--motion-ease-out) 40ms backwards;
+}
+
+@utility motion-contrast-stat {
+	animation: motion-focus-swipe var(--motion-duration-contrast) var(--motion-ease-out) 60ms
+		backwards;
+
+	&:nth-child(2) {
+		animation-delay: 80ms;
+	}
+
+	&:nth-child(3) {
+		animation-delay: 100ms;
+	}
+
+	&:nth-child(4) {
+		animation-delay: 120ms;
+	}
+}
+
+@utility motion-contrast-color-code {
+	animation: motion-contrast-code-fade var(--motion-duration-contrast) var(--motion-ease-out)
+		backwards;
+}
+
+@utility motion-contrast-arrow-in {
+	animation: motion-rise-in 500ms var(--motion-ease-out) backwards;
+}
+
+@utility motion-swatch-surface {
+	transition: opacity 500ms var(--motion-ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
@@ -277,4 +419,13 @@
 		animation: none !important;
 		scroll-behavior: auto !important;
 	}
+}
+
+[data-reduce-motion='true'],
+[data-reduce-motion='true'] *,
+[data-reduce-motion='true'] *::before,
+[data-reduce-motion='true'] *::after {
+	transition: none !important;
+	animation: none !important;
+	scroll-behavior: auto !important;
 }

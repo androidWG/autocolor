@@ -178,6 +178,15 @@ test('pointer drag from the contrast button onto another swatch enters Contrast 
 	await source.hover();
 	const trigger = source.getByRole('button', { name: 'Check contrast' });
 	await expect(trigger).toBeVisible();
+	const actions = source.locator('.material-swatch-actions');
+	await expect(actions).toHaveAttribute('data-actions-state', 'open');
+	await actions.evaluate(async (element) => {
+		await Promise.all(
+			element
+				.getAnimations({ subtree: true })
+				.map((animation) => animation.finished.catch(() => {}))
+		);
+	});
 	const sourceBox = await trigger.boundingBox();
 	const targetBox = await target.boundingBox();
 	if (!sourceBox || !targetBox) throw new Error('missing drag boxes');

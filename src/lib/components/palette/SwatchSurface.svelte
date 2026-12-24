@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { cn } from '#lib/ui/cn';
 	import { untrack } from 'svelte';
-	import { Spring, prefersReducedMotion } from 'svelte/motion';
+	import { Spring, prefersReducedMotion as mediaPrefersReducedMotion } from 'svelte/motion';
 	import { formatHex } from '#lib/color/color';
-	import { springOptions } from '#lib/ui/motion';
+	import { forcedReducedMotion, springOptions } from '#lib/ui/motion';
 	import {
 		SWATCH_BOTTOM_RADIUS,
 		SWATCH_NOTCH_DEPTH,
@@ -63,7 +63,7 @@
 			void widthSpring.set(targetWidth, { instant: true });
 			return;
 		}
-		const instant = prefersReducedMotion.current;
+		const instant = mediaPrefersReducedMotion.current || forcedReducedMotion();
 		void depthSpring.set(targetDepth, { instant });
 		void widthSpring.set(targetWidth, { instant });
 	});
