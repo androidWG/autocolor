@@ -22,6 +22,7 @@ The control session never implements features. It verifies completed work, prepa
 - Never touch user-owned files: `TODO.md`, `.idea/`, or user screenshots/videos.
 - Never mark a plan approved based on prose or a chat summary. Approval comes from Plannotator (`approved` decision) or the user explicitly answering in chat after review.
 - Never treat an implementation report, passing tests, or a running dev server as user confirmation. Merge only on `/step-confirm` or explicit user approval after dev-server review.
+- After verification, always include the next roadmap step's size (`S`/`M`/`L`/`XL`) whenever mentioning the next step; never give only its id or title.
 - The control session uses the native `shell` tool with `background: true` for the review dev server. Stop that server only during `/step-confirm`; never stop it during verification or fix cycles. Stop it by process group using the recorded PID.
 - If verification fails, do not start the dev server, plan the next step, or merge. Send defects back to the implementation subagent and re-verify after fixes.
 - `/step-next` spawns the implementation subagent directly. Do not add a second prompt-preview confirmation and do not use `handoff_session`.
@@ -156,7 +157,7 @@ Return a concise verification report:
 - Scope/docs/supersedes findings.
 - Worktree cleanliness and whether it is merged.
 - Review dev-server status and shell ID/PID/output path when started.
-- Next roadmap step and its size/plan state once this step is confirmed.
+- Next roadmap step with its size (`S`/`M`/`L`/`XL`) and plan state once this step is confirmed. Whenever mentioning the next step after verification, always include its size.
 
 On FAIL:
 
