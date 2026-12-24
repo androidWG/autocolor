@@ -163,8 +163,8 @@
 		</div>
 	</div>
 
-	<div class="flex flex-col items-center">
-		<div class="flex w-[150px] motion-contrast-stats flex-col items-stretch gap-1.5 pb-8">
+	<div class="flex flex-col items-center gap-2">
+		<div class="flex w-[150px] motion-contrast-stats flex-col items-stretch gap-1.5 pb-[26px]">
 			<Stat
 				variant="icon"
 				icon={ContrastIcon}

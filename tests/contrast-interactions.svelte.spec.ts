@@ -53,7 +53,7 @@ describe('SwatchCard contrast drag states', () => {
 		expect(hiddenControls.getAttribute('aria-hidden')).toBe('true');
 		expect(getComputedStyle(hiddenControls).opacity).toBe('0');
 		expect(getComputedStyle(hiddenControls).pointerEvents).toBe('none');
-		expect(getComputedStyle(hiddenControls).transitionDuration).toContain('0.3s');
+		expect(getComputedStyle(hiddenControls).transitionDuration).toContain('0.24s');
 
 		const hiddenActions = card.querySelector<HTMLElement>(
 			'[aria-label="Check contrast"]'
@@ -77,7 +77,7 @@ describe('SwatchCard contrast drag states', () => {
 		const cancelArrow = card.querySelector<HTMLElement>('.motion-contrast-arrow-in')!;
 		expect(cancelArrow).not.toBeNull();
 		expect(getComputedStyle(cancelArrow).animationName).toBe('motion-rise-in');
-		expect(getComputedStyle(cancelArrow).animationDuration).toBe('0.5s');
+		expect(getComputedStyle(cancelArrow).animationDuration).toBe('0.4s');
 		expect(
 			card.querySelector('button[aria-label="Add colour between these two colours"]')
 		).toBeNull();
@@ -85,8 +85,8 @@ describe('SwatchCard contrast drag states', () => {
 		expect(card.querySelector('button[aria-label^="Copy #"]')).toBeNull();
 
 		await expect.element(screen.getByRole('group', { name: 'Basic contrast check' })).toBeVisible();
-		const blackBadge = screen.getByRole('button', { name: 'Compare with black, Pass' });
-		const whiteBadge = screen.getByRole('button', { name: 'Compare with white, Fail' });
+		const blackBadge = screen.getByRole('button', { name: 'Compare with pure black, Pass' });
+		const whiteBadge = screen.getByRole('button', { name: 'Compare with pure white, Fail' });
 		await expect.element(blackBadge).toBeVisible();
 		await expect.element(whiteBadge).toBeVisible();
 		expect(blackBadge.element().dataset.target).toBe('black');
@@ -101,6 +101,18 @@ describe('SwatchCard contrast drag states', () => {
 		expect(blackBadge.element().getBoundingClientRect().height).toBe(36);
 		expect(getComputedStyle(blackBadge.element()).backgroundColor).toBe('rgba(0, 0, 0, 0.9)');
 		expect(getComputedStyle(whiteBadge.element()).backgroundColor).toBe('rgba(255, 255, 255, 0.9)');
+		expect(getComputedStyle(blackBadge.element()).cursor).toBe('copy');
+		expect(getComputedStyle(whiteBadge.element()).cursor).toBe('copy');
+		expect(blackBadge.element().getAttribute('title')).toBeNull();
+		expect(whiteBadge.element().getAttribute('title')).toBeNull();
+		expect(card.querySelectorAll('[title]')).toHaveLength(0);
+
+		await page.elementLocator(blackBadge.element()).hover();
+		const tooltip = page.getByRole('tooltip');
+		await expect.element(tooltip).toBeVisible();
+		await expect.element(tooltip).toHaveTextContent('Compare with pure black');
+		await page.elementLocator(whiteBadge.element()).hover();
+		await expect.element(tooltip).toHaveTextContent('Compare with pure white');
 
 		const pill = card.querySelector<HTMLElement>('.material-contrast-pill')!;
 		expect(Math.round(pill.getBoundingClientRect().width)).toBe(146);
@@ -132,10 +144,12 @@ describe('SwatchCard contrast drag states', () => {
 			contrastTargetDisabled: true,
 			onContrastTarget
 		});
-		const blackBadge = screen.getByRole('button', { name: 'Compare with black, Pass' });
-		const whiteBadge = screen.getByRole('button', { name: 'Compare with white, Fail' });
+		const blackBadge = screen.getByRole('button', { name: 'Compare with pure black, Pass' });
+		const whiteBadge = screen.getByRole('button', { name: 'Compare with pure white, Fail' });
 		expect(blackBadge.element().getAttribute('aria-disabled')).toBe('true');
 		expect(whiteBadge.element().getAttribute('aria-disabled')).toBe('true');
+		expect(getComputedStyle(blackBadge.element()).cursor).toBe('not-allowed');
+		expect(getComputedStyle(whiteBadge.element()).cursor).toBe('not-allowed');
 		(blackBadge.element() as HTMLButtonElement).click();
 		(whiteBadge.element() as HTMLButtonElement).click();
 		expect(onContrastTarget).not.toHaveBeenCalled();
@@ -153,7 +167,7 @@ describe('SwatchCard contrast drag states', () => {
 			onContrastDragOver
 		});
 		const card = cards(screen.container)[0];
-		const badge = screen.getByRole('button', { name: 'Compare with black, Pass' }).element();
+		const badge = screen.getByRole('button', { name: 'Compare with pure black, Pass' }).element();
 		const transfer = contrastTransfer(0);
 		const over = new DragEvent('dragover', {
 			bubbles: true,
@@ -193,7 +207,7 @@ describe('SwatchCard contrast drag states', () => {
 		const arrow = card.querySelector<HTMLElement>('.motion-contrast-arrow-in')!;
 		expect(arrow).not.toBeNull();
 		expect(getComputedStyle(arrow).animationName).toBe('motion-rise-in');
-		expect(getComputedStyle(arrow).animationDuration).toBe('0.5s');
+		expect(getComputedStyle(arrow).animationDuration).toBe('0.4s');
 	});
 
 	it('forwards contrast drag over/leave/drop on the card root', async () => {
@@ -478,10 +492,10 @@ describe('contrast selection flow', () => {
 		await expect.poll(() => actions.dataset.actionsState).toBe('open');
 		await expect.poll(() => getComputedStyle(actions).opacity).toBe('1');
 		expect(controls.dataset.controlsState).toBe('open');
-		expect(getComputedStyle(controls).transitionDuration).toContain('0.3s');
-		expect(getComputedStyle(actions).transitionDuration).toBe('0.45s, 0.5s');
+		expect(getComputedStyle(controls).transitionDuration).toContain('0.24s');
+		expect(getComputedStyle(actions).transitionDuration).toBe('0.36s, 0.4s');
 		const contrastButton = actions.querySelector<HTMLElement>('.material-swatch-actions-contrast')!;
-		expect(getComputedStyle(contrastButton).transitionDelay).toBe('0.08s');
+		expect(getComputedStyle(contrastButton).transitionDelay).toBe('0.06s');
 
 		await userEvent.keyboard('{Shift>}C{/Shift}');
 		await userEvent.keyboard('1');

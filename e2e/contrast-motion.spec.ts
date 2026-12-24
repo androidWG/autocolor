@@ -86,7 +86,7 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 
 	await card.hover();
 	await expect(actions).toHaveAttribute('data-actions-state', 'open');
-	await pauseAnimationsAt(page, 150);
+	await pauseAnimationsAt(page, 120);
 	const actionsMid = await actions.evaluate((element) => {
 		const style = getComputedStyle(element);
 		return { opacity: Number(style.opacity), transform: style.transform };
@@ -105,7 +105,7 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 	await page.keyboard.press('Shift+C');
 	await page.keyboard.press('1');
 	await expect(card).toHaveAttribute('data-view', 'contrast-drag-out');
-	await pauseAnimationsAt(page, 150);
+	await pauseAnimationsAt(page, 120);
 	const arrow = card.locator('.motion-contrast-arrow-in');
 	await expect(arrow).toHaveCount(1);
 	const arrowMid = await arrow.evaluate((element) => {
@@ -117,7 +117,7 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 		};
 	});
 	expect(arrowMid.name).toBe('motion-rise-in');
-	expect(arrowMid.duration).toBe('0.5s');
+	expect(arrowMid.duration).toBe('0.4s');
 	expect(arrowMid.opacity).toBeGreaterThan(0);
 	expect(arrowMid.opacity).toBeLessThan(1);
 	const controlsMidOpacity = await controls.evaluate((element) =>
@@ -289,39 +289,39 @@ test('Contrast Check entrance choreography runs, settles without layout jank, an
 		};
 	});
 	expect(motion.viewName).toBe('motion-fade-in');
-	expect(motion.viewDuration).toBe('0.5s');
+	expect(motion.viewDuration).toBe('0.4s');
 	expect(motion.previews).toEqual([
 		{
 			preview: 'title',
 			name: 'motion-slide-in-top, motion-fade-in',
-			duration: '0.6s, 0.4s',
+			duration: '0.48s, 0.32s',
 			delay: '0s, 0s'
 		},
 		{
 			preview: 'body',
 			name: 'motion-slide-in-top, motion-fade-in',
-			duration: '0.6s, 0.4s',
-			delay: '0.08s, 0.08s'
+			duration: '0.48s, 0.32s',
+			delay: '0.06s, 0.06s'
 		},
 		{
 			preview: 'ui',
 			name: 'motion-slide-in-top, motion-fade-in',
-			duration: '0.6s, 0.4s',
-			delay: '0.13s, 0.13s'
+			duration: '0.48s, 0.32s',
+			delay: '0.1s, 0.1s'
 		}
 	]);
 	expect(motion.tagCount).toBe(10);
 	expect(new Set(motion.tagNames)).toEqual(
 		new Set(['motion-fade-in, motion-tag-rise, motion-tag-scale, motion-tag-rotate'])
 	);
-	expect(motion.tagDuration).toBe('0.4s, 1s, 0.8s, 0.9s');
+	expect(motion.tagDuration).toBe('0.32s, 0.8s, 0.64s, 0.72s');
 	expect(motion.statCount).toBe(8);
 	expect(motion.statName).toBe('motion-focus-swipe');
-	expect(motion.statDelay).toBe('0.06s');
+	expect(motion.statDelay).toBe('0.05s');
 	expect(motion.codeCount).toBe(2);
 	expect(motion.codeName).toBe('motion-contrast-code-fade');
 
-	await pauseAnimationsAt(page, 260);
+	await pauseAnimationsAt(page, 210);
 	const mid = await page.evaluate(() => {
 		const tag = document.querySelector<HTMLElement>('.motion-contrast-tag')!;
 		const stat = document.querySelector<HTMLElement>('.motion-contrast-stat')!;
@@ -370,6 +370,20 @@ test('Contrast Check entrance choreography runs, settles without layout jank, an
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
 		true
 	);
+	const alignment = await page.evaluate(() => {
+		const tops = (selector: string) =>
+			Array.from(document.querySelectorAll<HTMLElement>(selector)).map(
+				(element) => element.getBoundingClientRect().top
+			);
+		return {
+			stats: tops('.motion-contrast-stats'),
+			codes: tops('.motion-contrast-color-code')
+		};
+	});
+	expect(alignment.stats).toHaveLength(2);
+	expect(alignment.codes).toHaveLength(2);
+	expect(Math.abs(alignment.stats[0] - alignment.stats[1])).toBeLessThan(1);
+	expect(Math.abs(alignment.codes[0] - alignment.codes[1])).toBeLessThan(1);
 	await expect(page.getByRole('group', { name: 'Contrast check results' })).toHaveCount(2);
 	await expect(page.locator('[title]')).toHaveCount(0);
 
@@ -379,7 +393,7 @@ test('Contrast Check entrance choreography runs, settles without layout jank, an
 	await expect(page.locator('.motion-contrast-view')).toHaveCount(0);
 	await expect(cards.nth(0)).toHaveAttribute('data-view', 'default');
 	await enterContrastPair(page);
-	await pauseAnimationsAt(page, 120);
+	await pauseAnimationsAt(page, 100);
 	expect(
 		await page
 			.locator('.motion-contrast-view')

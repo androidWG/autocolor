@@ -84,16 +84,16 @@ describe('material tokens and kit guardrails', () => {
 		expect(css).toContain('--motion-ease-fade: cubic-bezier(0.5, 0, 0.5, 1);');
 		expect(css).toContain('--motion-ease-drag: cubic-bezier(0.42, 0, 0.24, 1);');
 		expect(css).toContain('--motion-ease-overshoot: cubic-bezier(0.45, 1.45, 0.8, 1);');
-		expect(css).toContain('--motion-duration-contrast: 500ms;');
-		expect(css).toContain('--motion-duration-contrast-group: 600ms;');
-		expect(css).toContain('--motion-duration-contrast-tag: 900ms;');
+		expect(css).toContain('--motion-duration-contrast: 400ms;');
+		expect(css).toContain('--motion-duration-contrast-group: 480ms;');
+		expect(css).toContain('--motion-duration-contrast-tag: 720ms;');
 		const components = materials.slice(materials.indexOf('@layer components {'));
 		const actions = components.match(/\.material-swatch-actions \{([^}]+)\}/)?.[1] ?? '';
 		expect(actions).toContain('opacity: 0;');
-		expect(actions).toContain('opacity 450ms var(--motion-ease-out)');
-		expect(actions).toContain('transform 500ms var(--motion-ease-out)');
+		expect(actions).toContain('opacity 360ms var(--motion-ease-out)');
+		expect(actions).toContain('transform 400ms var(--motion-ease-out)');
 		expect(components).toMatch(
-			/\.material-swatch-actions\[data-actions-state='open'\] \{[^}]*opacity: 1;[^}]*motion-actions-rise 500ms var\(--motion-ease-out\) backwards,?[^}]*motion-fade-in 450ms var\(--motion-ease-out\) backwards;/
+			/\.material-swatch-actions\[data-actions-state='open'\] \{[^}]*opacity: 1;[^}]*motion-actions-rise 400ms var\(--motion-ease-out\) backwards,?[^}]*motion-fade-in 360ms var\(--motion-ease-out\) backwards;/
 		);
 		expect(components).toMatch(
 			/\.material-swatch-actions\[data-actions-state='out'\] \{[^}]*opacity: 0;[^}]*transition-delay: 0ms;/
@@ -108,7 +108,8 @@ describe('material tokens and kit guardrails', () => {
 			/\.material-swatch-actions\[data-actions-state='out'\] \.material-swatch-actions-contrast \{[^}]*opacity: 0;[^}]*transform: translate\(24px, 37px\);/
 		);
 		expect(components).toContain(".material-swatch-controls[data-controls-inactive='true']");
-		expect(components).toContain('opacity var(--motion-duration-controls) var(--motion-ease-out)');
+		expect(components).toContain('opacity 240ms var(--motion-ease-out)');
+		expect(components).toMatch(/\.material-contrast-check \{[^}]*cursor: copy;/);
 	});
 
 	it('keeps the shine peak at the top and the hue track stops exact', () => {

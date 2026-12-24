@@ -15,3 +15,15 @@ it('keeps message keys and parameters consistent across locales', () => {
 	expect(parameters(pt)).toEqual(parameters(en));
 	expect(parameters(fr)).toEqual(parameters(en));
 });
+
+it('provides pure-colour contrast target tooltips in every locale', () => {
+	expect(en.contrast_target_black).toBe('Compare with pure black');
+	expect(en.contrast_target_white).toBe('Compare with pure white');
+	expect(pt.contrast_target_black).toBe('Comparar com preto puro');
+	expect(pt.contrast_target_white).toBe('Comparar com branco puro');
+	expect(fr.contrast_target_black).toBe('Comparer avec le noir pur');
+	expect(fr.contrast_target_white).toBe('Comparer avec le blanc pur');
+	expect(en.contrast_target_result).toBe('{target}, {result}');
+	expect(pt.contrast_target_result).toBe('{target}, {result}');
+	expect(fr.contrast_target_result).toBe('{target}, {result}');
+});

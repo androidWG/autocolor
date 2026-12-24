@@ -144,7 +144,7 @@
 	"contrast_preview_result_aa_aaa": "{preview}: AA {aa}, AAA {aaa}. Rácio de contraste {ratio}.",
 	"contrast_preview_result_aa": "{preview}: AA {aa}. Rácio de contraste {ratio}.",
 	"contrast_pill_label": "Verificação básica de contraste",
-	"contrast_target_black": "Comparar com preto",
-	"contrast_target_white": "Comparar com branco",
+	"contrast_target_black": "Comparar com preto puro",
+	"contrast_target_white": "Comparar com branco puro",
 	"contrast_target_result": "{target}, {result}"
 }

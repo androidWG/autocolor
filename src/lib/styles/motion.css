@@ -358,43 +358,43 @@
 @utility motion-contrast-preview {
 	animation:
 		motion-slide-in-top var(--motion-duration-contrast-group) var(--motion-ease-content) backwards,
-		motion-fade-in 400ms var(--motion-ease-fade) backwards;
+		motion-fade-in 320ms var(--motion-ease-fade) backwards;
 
 	&[data-preview='body'] {
-		animation-delay: 80ms, 80ms;
+		animation-delay: 60ms, 60ms;
 	}
 
 	&[data-preview='ui'] {
-		animation-delay: 130ms, 130ms;
+		animation-delay: 100ms, 100ms;
 	}
 }
 
 @utility motion-contrast-tag {
 	animation:
-		motion-fade-in 400ms var(--motion-ease-fade) 120ms backwards,
-		motion-tag-rise 1000ms var(--motion-ease-content) 120ms backwards,
-		motion-tag-scale 800ms var(--motion-ease-content) 120ms backwards,
-		motion-tag-rotate var(--motion-duration-contrast-tag) var(--motion-ease-content) 120ms backwards;
+		motion-fade-in 320ms var(--motion-ease-fade) 100ms backwards,
+		motion-tag-rise 800ms var(--motion-ease-content) 100ms backwards,
+		motion-tag-scale 640ms var(--motion-ease-content) 100ms backwards,
+		motion-tag-rotate var(--motion-duration-contrast-tag) var(--motion-ease-content) 100ms backwards;
 }
 
 @utility motion-contrast-stats {
-	animation: motion-fade-in var(--motion-duration-contrast) var(--motion-ease-out) 40ms backwards;
+	animation: motion-fade-in var(--motion-duration-contrast) var(--motion-ease-out) 30ms backwards;
 }
 
 @utility motion-contrast-stat {
-	animation: motion-focus-swipe var(--motion-duration-contrast) var(--motion-ease-out) 60ms
+	animation: motion-focus-swipe var(--motion-duration-contrast) var(--motion-ease-out) 50ms
 		backwards;
 
 	&:nth-child(2) {
-		animation-delay: 80ms;
+		animation-delay: 60ms;
 	}
 
 	&:nth-child(3) {
-		animation-delay: 100ms;
+		animation-delay: 80ms;
 	}
 
 	&:nth-child(4) {
-		animation-delay: 120ms;
+		animation-delay: 100ms;
 	}
 }
 
@@ -404,11 +404,11 @@
 }
 
 @utility motion-contrast-arrow-in {
-	animation: motion-rise-in 500ms var(--motion-ease-out) backwards;
+	animation: motion-rise-in 400ms var(--motion-ease-out) backwards;
 }
 
 @utility motion-swatch-surface {
-	transition: opacity 500ms var(--motion-ease-out);
+	transition: opacity 400ms var(--motion-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -199,9 +199,9 @@
 	/* Motion tokens. */
 	--motion-duration-fast: 150ms;
 	--motion-duration-controls: 300ms;
-	--motion-duration-contrast: 500ms;
-	--motion-duration-contrast-group: 600ms;
-	--motion-duration-contrast-tag: 900ms;
+	--motion-duration-contrast: 400ms;
+	--motion-duration-contrast-group: 480ms;
+	--motion-duration-contrast-tag: 720ms;
 	--motion-ease-out: cubic-bezier(0, 0, 0.58, 1);
 	--motion-ease-swift: cubic-bezier(0.514, -0.002, 0.251, 1);
 	--motion-ease-settle: cubic-bezier(0, 0, 0.58, 1);

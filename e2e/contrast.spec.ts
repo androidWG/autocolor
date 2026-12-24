@@ -74,10 +74,10 @@ test('keyboard contrast selection picks a pair, persists across reload, cancels 
 	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'contrast-drag-out');
 	await expect(swatches.nth(0).getByRole('group', { name: 'Basic contrast check' })).toBeVisible();
 	await expect(
-		swatches.nth(0).getByRole('button', { name: 'Compare with black, Pass' })
+		swatches.nth(0).getByRole('button', { name: 'Compare with pure black, Pass' })
 	).toBeVisible();
 	await expect(
-		swatches.nth(0).getByRole('button', { name: 'Compare with white, Fail' })
+		swatches.nth(0).getByRole('button', { name: 'Compare with pure white, Fail' })
 	).toBeVisible();
 	await expect(swatches.nth(0)).toHaveAttribute('data-locked', 'true');
 	expect((await readStored(page)).activeView).toBe('default');
@@ -163,6 +163,34 @@ test('keyboard contrast selection picks a pair, persists across reload, cancels 
 	expect(stored.contrastPair).toEqual([0, 2]);
 	expect(stored.colours).toEqual(before.colours);
 	expect(stored.locked).toEqual(before.locked);
+});
+
+test('pill targets show a copy cursor and pure-colour tooltips without native titles', async ({
+	page
+}) => {
+	await seedAndReload(page, {
+		colours: ['e7eb90', '632b30', '8fd0c0'],
+		locked: [false, false, false]
+	});
+	const swatches = page.locator('#palette [role="listitem"]');
+	await page.keyboard.press('Shift+C');
+	await page.keyboard.press('1');
+	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'contrast-drag-out');
+	const black = swatches.nth(0).getByRole('button', { name: 'Compare with pure black, Pass' });
+	const white = swatches.nth(0).getByRole('button', { name: 'Compare with pure white, Fail' });
+	await expect(black).toBeVisible();
+	await expect(white).toBeVisible();
+	expect(await black.evaluate((element) => getComputedStyle(element).cursor)).toBe('copy');
+	expect(await white.evaluate((element) => getComputedStyle(element).cursor)).toBe('copy');
+	await black.hover();
+	const tooltip = page.getByRole('tooltip');
+	await expect(tooltip).toHaveText('Compare with pure black');
+	await white.hover();
+	await expect(tooltip).toHaveText('Compare with pure white');
+	await expect(swatches.nth(0).locator('[title]')).toHaveCount(0);
+	await expect(page.locator('[title]')).toHaveCount(0);
+	await expect(black).toHaveAttribute('aria-keyshortcuts', 'B');
+	await expect(white).toHaveAttribute('aria-keyshortcuts', 'W');
 });
 
 test('pointer drag from the contrast button onto another swatch enters Contrast Check without mutating palette state', async ({

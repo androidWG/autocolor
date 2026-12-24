@@ -69,13 +69,22 @@ describe('overlay and dropdown motion', () => {
 		]) {
 			expect(css).toContain(`@utility ${utility}`);
 		}
-		expect(css).toContain('animation-delay: 80ms, 80ms;');
-		expect(css).toContain('animation-delay: 130ms, 130ms;');
-		expect(css).toContain('motion-tag-rise 1000ms var(--motion-ease-content) 120ms backwards');
-		expect(css).toContain('motion-tag-scale 800ms var(--motion-ease-content) 120ms backwards');
+		expect(css).toContain('animation-delay: 60ms, 60ms;');
+		expect(css).toContain('animation-delay: 100ms, 100ms;');
+		expect(css).toContain('motion-tag-rise 800ms var(--motion-ease-content) 100ms backwards');
+		expect(css).toContain('motion-tag-scale 640ms var(--motion-ease-content) 100ms backwards');
 		expect(css).toContain(
-			'motion-tag-rotate var(--motion-duration-contrast-tag) var(--motion-ease-content) 120ms'
+			'motion-tag-rotate var(--motion-duration-contrast-tag) var(--motion-ease-content) 100ms'
 		);
+		expect(css).toContain('motion-fade-in 320ms var(--motion-ease-fade) 100ms backwards');
+		expect(css).toContain(
+			'motion-focus-swipe var(--motion-duration-contrast) var(--motion-ease-out) 50ms'
+		);
+		expect(css).toContain('animation-delay: 60ms;');
+		expect(css).toContain('animation-delay: 80ms;');
+		expect(css).toContain('animation-delay: 100ms;');
+		expect(css).toContain('motion-rise-in 400ms var(--motion-ease-out) backwards');
+		expect(css).toContain('transition: opacity 400ms var(--motion-ease-out);');
 		expect(css).toContain('backwards');
 		expect(css).toContain('clip-path: inset(0 100% 0 0)');
 		expect(css).toContain('background-color: var(--scheme-fill);');

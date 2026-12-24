@@ -193,18 +193,18 @@ describe('ContrastView', () => {
 		)!;
 		expect(root.classList.contains('motion-contrast-view')).toBe(true);
 		expect(getComputedStyle(root).animationName).toContain('motion-fade-in');
-		expect(getComputedStyle(root).animationDuration).toBe('0.5s');
+		expect(getComputedStyle(root).animationDuration).toBe('0.4s');
 
 		for (const [preview, delay] of [
 			['title', '0s, 0s'],
-			['body', '0.08s, 0.08s'],
-			['ui', '0.13s, 0.13s']
+			['body', '0.06s, 0.06s'],
+			['ui', '0.1s, 0.1s']
 		] as const) {
 			const group = root.querySelector<HTMLElement>(`[data-preview='${preview}']`)!;
 			expect(group.classList.contains('motion-contrast-preview')).toBe(true);
 			const style = getComputedStyle(group);
 			expect(style.animationName).toBe('motion-slide-in-top, motion-fade-in');
-			expect(style.animationDuration).toBe('0.6s, 0.4s');
+			expect(style.animationDuration).toBe('0.48s, 0.32s');
 			expect(style.animationDelay).toBe(delay);
 		}
 
@@ -215,14 +215,14 @@ describe('ContrastView', () => {
 			expect(style.animationName).toBe(
 				'motion-fade-in, motion-tag-rise, motion-tag-scale, motion-tag-rotate'
 			);
-			expect(style.animationDuration).toBe('0.4s, 1s, 0.8s, 0.9s');
-			expect(style.animationDelay).toBe('0.12s, 0.12s, 0.12s, 0.12s');
+			expect(style.animationDuration).toBe('0.32s, 0.8s, 0.64s, 0.72s');
+			expect(style.animationDelay).toBe('0.1s, 0.1s, 0.1s, 0.1s');
 		}
 
 		const stats = root.querySelector<HTMLElement>('.motion-contrast-stats')!;
 		expect(getComputedStyle(stats).animationName).toBe('motion-fade-in');
-		expect(getComputedStyle(stats).animationDuration).toBe('0.5s');
-		expect(getComputedStyle(stats).animationDelay).toBe('0.04s');
+		expect(getComputedStyle(stats).animationDuration).toBe('0.4s');
+		expect(getComputedStyle(stats).animationDelay).toBe('0.03s');
 		const statRows = Array.from(root.querySelectorAll<HTMLElement>('.motion-contrast-stat'));
 		expect(statRows).toHaveLength(4);
 		expect(statRows.map((stat) => getComputedStyle(stat).animationName)).toEqual([
@@ -232,15 +232,15 @@ describe('ContrastView', () => {
 			'motion-focus-swipe'
 		]);
 		expect(statRows.map((stat) => getComputedStyle(stat).animationDelay)).toEqual([
+			'0.05s',
 			'0.06s',
 			'0.08s',
-			'0.1s',
-			'0.12s'
+			'0.1s'
 		]);
 
 		const code = root.querySelector<HTMLElement>('.motion-contrast-color-code')!;
 		expect(getComputedStyle(code).animationName).toBe('motion-contrast-code-fade');
-		expect(getComputedStyle(code).animationDuration).toBe('0.5s');
+		expect(getComputedStyle(code).animationDuration).toBe('0.4s');
 	});
 
 	it('renders ratio and directional stats in the standardized Stats column', async () => {
@@ -268,11 +268,13 @@ describe('ContrastView', () => {
 		const stats = ratioStat.parentElement!;
 		expect(Math.round(stats.getBoundingClientRect().width)).toBe(150);
 		expect(getComputedStyle(stats).rowGap).toBe('6px');
-		expect(getComputedStyle(stats).paddingBottom).toBe('32px');
+		expect(getComputedStyle(stats).paddingBottom).toBe('26px');
 		expect(stats.children).toHaveLength(4);
 		for (const child of Array.from(stats.children)) {
 			expect(getComputedStyle(child).height).toBe('20px');
 		}
+		const information = stats.parentElement!;
+		expect(getComputedStyle(information).rowGap).toBe('8px');
 
 		expect(screen.getByText('ΔH').element()).toBeVisible();
 		expect(screen.getByText('89.2', { exact: true }).element()).toBeVisible();
@@ -295,6 +297,11 @@ describe('ContrastView', () => {
 		expect(getComputedStyle(code, '::before').backgroundImage).toBe('none');
 		await expect.poll(() => getComputedStyle(code).boxShadow).toBe('none');
 		expect(getComputedStyle(code).color).toBe('rgb(25, 25, 25)');
+		expect(
+			Math.round(
+				copyButton.element().getBoundingClientRect().top - stats.getBoundingClientRect().bottom
+			)
+		).toBe(8);
 		await page.elementLocator(copyButton.element()).hover();
 		const tooltip = page.getByRole('tooltip');
 		await expect.element(tooltip).toBeVisible();
@@ -305,6 +312,11 @@ describe('ContrastView', () => {
 		expect(getComputedStyle(name).fontSize).toBe('14px');
 		expect(getComputedStyle(name).lineHeight).toBe('16px');
 		expect(getComputedStyle(name).opacity).toBe('0.6');
+		expect(
+			Math.round(
+				name.getBoundingClientRect().top - copyButton.element().getBoundingClientRect().bottom
+			)
+		).toBe(8);
 		expect(screen.container.querySelectorAll('[title]')).toHaveLength(0);
 
 		await screen.rerender({
