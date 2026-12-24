@@ -37,7 +37,15 @@ export function effectiveDuration(durationMs: number, reducedMotion: boolean): n
 	return reducedMotion ? 0 : durationMs;
 }
 
+/** App-level reduced-motion override (manual setting, independent of the OS query). */
+export function forcedReducedMotion(): boolean {
+	return (
+		typeof document !== 'undefined' && document.documentElement.dataset.reduceMotion === 'true'
+	);
+}
+
 export function prefersReducedMotion(): boolean {
+	if (forcedReducedMotion()) return true;
 	if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
 	return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

@@ -28,4 +28,23 @@ describe('reduced motion', () => {
 			await session.send('Emulation.setEmulatedMedia', { features: [] });
 		}
 	});
+
+	it('disables animations and transitions when the manual reduce-motion attribute is forced', async () => {
+		await render(Button, {
+			children: createRawSnippet(() => ({ render: () => '<span>Button</span>' }))
+		});
+		document.documentElement.dataset.reduceMotion = 'true';
+		try {
+			const button = document.querySelector('.material-button') as HTMLElement;
+			const style = getComputedStyle(button);
+			expect(style.transitionDuration.split(',').every((part) => part.trim() === '0s')).toBe(true);
+			const tag = document.createElement('span');
+			tag.className = 'motion-contrast-tag';
+			document.body.appendChild(tag);
+			expect(getComputedStyle(tag).animationName).toBe('none');
+			tag.remove();
+		} finally {
+			delete document.documentElement.dataset.reduceMotion;
+		}
+	});
 });

@@ -52,7 +52,7 @@
 		target: targetLabel,
 		result: pass ? m.contrast_pass() : m.contrast_fail()
 	})}
-	<GlassTooltip {label} {tether}>
+	<GlassTooltip label={targetLabel} {tether}>
 		{#snippet trigger(triggerProps)}
 			<button
 				{...triggerProps}

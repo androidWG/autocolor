@@ -144,7 +144,7 @@
 	"contrast_preview_result_aa_aaa": "{preview}: AA {aa}, AAA {aaa}. Contrast ratio {ratio}.",
 	"contrast_preview_result_aa": "{preview}: AA {aa}. Contrast ratio {ratio}.",
 	"contrast_pill_label": "Basic contrast check",
-	"contrast_target_black": "Compare with black",
-	"contrast_target_white": "Compare with white",
+	"contrast_target_black": "Compare with pure black",
+	"contrast_target_white": "Compare with pure white",
 	"contrast_target_result": "{target}, {result}"
 }

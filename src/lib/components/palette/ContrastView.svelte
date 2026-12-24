@@ -79,7 +79,7 @@
 {#snippet previewTags(preview: ContrastPreview)}
 	<div class="flex items-center justify-center gap-1" aria-hidden="true">
 		{#each preview.outcomes as outcome (outcome.level)}
-			<Tag tone={outcome.pass ? 'pass' : 'fail'}>
+			<Tag tone={outcome.pass ? 'pass' : 'fail'} class="motion-contrast-tag">
 				{outcome.level === 'AA' ? m.contrast_level_aa() : m.contrast_level_aaa()}
 			</Tag>
 		{/each}
@@ -87,12 +87,20 @@
 {/snippet}
 
 <div
-	class={cn('flex size-full min-h-0 flex-col items-center gap-2 py-[76px]', className)}
+	class={cn(
+		'flex size-full min-h-0 motion-contrast-view flex-col items-center gap-2 py-[76px]',
+		className
+	)}
 	role="group"
 	aria-label={m.contrast_view_label()}
 >
 	<div class="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-[42px] px-8">
-		<div class="flex w-full flex-col gap-4" role="group" aria-label={resultLabel(titlePreview)}>
+		<div
+			class="flex w-full motion-contrast-preview flex-col gap-4"
+			data-preview="title"
+			role="group"
+			aria-label={resultLabel(titlePreview)}
+		>
 			<p
 				class="m-0 text-center font-display text-[44px] leading-[48px] font-bold"
 				style:color={foregroundColor}
@@ -103,7 +111,12 @@
 			{@render previewTags(titlePreview)}
 		</div>
 
-		<div class="flex w-full flex-col gap-4" role="group" aria-label={resultLabel(bodyPreview)}>
+		<div
+			class="flex w-full motion-contrast-preview flex-col gap-4"
+			data-preview="body"
+			role="group"
+			aria-label={resultLabel(bodyPreview)}
+		>
 			<div class="flex w-full flex-col gap-1.5" aria-hidden="true">
 				<p
 					class="m-0 text-center font-sans text-[20px] leading-[24px] font-medium"
@@ -122,7 +135,8 @@
 		</div>
 
 		<div
-			class="flex w-full flex-col items-center justify-center gap-4"
+			class="flex w-full motion-contrast-preview flex-col items-center justify-center gap-4"
+			data-preview="ui"
 			role="group"
 			aria-label={resultLabel(uiPreview)}
 		>
@@ -149,12 +163,28 @@
 		</div>
 	</div>
 
-	<div class="flex flex-col items-center">
-		<div class="flex w-[150px] flex-col items-stretch gap-1.5 pb-8">
-			<Stat variant="icon" icon={ContrastIcon} label={m.contrast_stat_ratio()} value={ratioText} />
-			<Stat label={m.contrast_stat_hue()} value={hue.value} suffix={hue.suffix} />
-			<Stat label={m.contrast_stat_lightness()} value={lightness} />
-			<Stat label={m.contrast_stat_apca()} prefix={lc.prefix} value={lc.value} />
+	<div class="flex flex-col items-center gap-2">
+		<div class="flex w-[150px] motion-contrast-stats flex-col items-stretch gap-1.5 pb-[26px]">
+			<Stat
+				variant="icon"
+				icon={ContrastIcon}
+				label={m.contrast_stat_ratio()}
+				value={ratioText}
+				class="motion-contrast-stat"
+			/>
+			<Stat
+				label={m.contrast_stat_hue()}
+				value={hue.value}
+				suffix={hue.suffix}
+				class="motion-contrast-stat"
+			/>
+			<Stat label={m.contrast_stat_lightness()} value={lightness} class="motion-contrast-stat" />
+			<Stat
+				label={m.contrast_stat_apca()}
+				prefix={lc.prefix}
+				value={lc.value}
+				class="motion-contrast-stat"
+			/>
 		</div>
 		<GlassTooltip label={m.tool_copy_hex()}>
 			{#snippet trigger(triggerProps)}
@@ -165,7 +195,7 @@
 					aria-label={m.copy_hex({ hex: hexLabel })}
 					onclick={() => onCopyHex(hexLabel)}
 				>
-					<ColorCode {hex} variant="transparent" />
+					<ColorCode {hex} variant="transparent" class="motion-contrast-color-code" />
 				</button>
 			{/snippet}
 		</GlassTooltip>
