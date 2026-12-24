@@ -7,6 +7,12 @@ bun.lockb
 
 # Miscellaneous
 /static/
+/build/
+/.svelte-kit/
+/test-results/
+/playwright-report/
+/src/lib/paraglide/
+/TODO.md
 
 # NeedToKnow index (tool-managed)
 /.ntk/

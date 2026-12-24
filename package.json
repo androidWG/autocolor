@@ -12,15 +12,15 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --incremental",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"lint": "prettier --check . && eslint .",
+		"lint": "prettier --check . --cache --cache-location node_modules/.cache/prettier && eslint . --cache --cache-location node_modules/.cache/eslint",
 		"format": "prettier --write .",
 		"prior": "node --import ./scripts/loader.mjs scripts/build-prior.ts",
 		"check:prior": "node --import ./scripts/loader.mjs scripts/build-prior.ts --check",
 		"eval:prior": "node --import ./scripts/loader.mjs scripts/evaluate-prior.ts",
 		"test:unit": "vitest",
-		"test": "npm run test:unit -- --run",
+		"test": "vitest --run",
 		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
