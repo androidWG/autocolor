@@ -43,7 +43,7 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. Written fo
 ## Current position
 
 - Branch: `redesign`
-- Current step: **Phase 2 complete (Step 2.4 Contrast motion and polish done).** Next up: **Phase 3, Step 3.1 Colorblind simulation module**. Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
+- Current step: **Phase 3, Step 3.1 Colorblind simulation module complete.** Next up: **Step 3.2 Colorblind navigation and filter dropdown**. Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
 - Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 3.3, 4.2, 5.1, 5.3, 6.2, 6.2a (2.2 done at `docs/plans/2.2-contrast-view.md`; 1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
 - Module structure: **Step 1.6 completed**; new modules go in their concern folders (`color/`, `palette/`, `generate/`, `labels/`, `state/`, `ui/`, `browser/`, `data/`) per the 2026-12-21 module-structure decisions.
 - Pre-existing unrelated user changes on branch: `TODO.md`, `.idea/` files. Leave them alone unless asked.
@@ -104,6 +104,13 @@ Theme default/control placement, settings placement, and Shades/Split semantics 
 ## Design notes
 
 - **Tokens and materials:** `src/lib/styles/tokens.css` and `materials.css` are the source of truth for the implemented Figma Style tokens; the superseded 2026-12-17 provisional audit is archived in `docs/history/roadmap-2026-12-21.md`.
+
+### Colorblind simulation (Step 3.1, 2026-12-24)
+
+- **Modes:** The user confirmed Protanopia, Deuteranopia, Tritanopia and Achromatopsia. The supplied Figma App audit of `Generator/Colorblind` (`176:1026`) found Protanopia visible; the other options were not visible. No Animation-page visuals were used.
+- **Method:** Culori 4.0.2's `filterDeficiencyProt(1)`, `filterDeficiencyDeuter(1)` and `filterDeficiencyTrit(1)` use the full-deficiency Machado, Oliveira and Fernandes model ([Culori filters](https://github.com/danburzo/culori/blob/v4.0.2/docs/api.md#filters); [authors' model and matrices](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)). Achromatopsia uses `filterGrayscale(1, 'rgb')`, a full [CSS grayscale](https://www.w3.org/TR/filter-effects-1/#funcdef-filter-grayscale) approximation, not a clinical reproduction.
+- **Boundary:** `simulateColorblind` accepts project hex and returns bare lowercase six-digit sRGB hex, clipping out-of-gamut filter channels through `rgbToHex`. It only returns a derived colour; the original palette is unchanged. No severity control, UI, persistence or schema was added.
+- **Supersedes/delete-after:** New module only; no prior module, control, persisted key or path is replaced or removed. There are no parallel implementations.
 
 ### Contrast view (Step 2.2, verified 2026-12-24)
 
@@ -352,11 +359,10 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 
 ### Phase 3 — Colorblind Test
 
-- [ ] **3.1 Colorblind simulation module**
-  - Add `src/lib/color/colorblind.ts`: simulation matrices (inspect Figma dropdown for full set; at least Protanopia, Deuteranopia, Tritanopia, likely Achromatopsia), sRGB clamping/gamut handling, display-safe output.
-  - Add Vitest fixtures for each simulation mode and gray/primary edge cases.
-  - **Tests:** TDD — write simulation fixtures (each mode, grays, primaries, gamut clamping) before implementing.
-  - Acceptance: pure conversion functions tested; original palette never mutated.
+- [x] **3.1 Colorblind simulation module**
+  - Added `src/lib/color/colorblind.ts` with user-confirmed Protanopia, Deuteranopia, Tritanopia and Achromatopsia. Use Culori's existing full-strength filters rather than duplicating matrices; grayscale is an approximation.
+  - **Checkpoints:** TDD fixtures cover each mode, grays, primaries, a mixed colour and sRGB clipping; the pure conversion emits project hex without mutating the source palette.
+  - **Supersedes/delete-after:** New module; no earlier implementation or path is replaced or deleted. Navigation, persistence and split views remain for later steps.
 
 - [ ] **3.2 Colorblind navigation and filter dropdown**
   - Implement Navigation `Colorblindness` state and icon dropdown/option list for simulation choice; show selected state, hover/open states, keyboard navigation, aria labels.
@@ -501,6 +507,8 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 ## Progress log
 
 Recent entries only; full log: `docs/history/progress-log.md`.
+
+- **2026-12-24 — Step 3.1 Colorblind simulation module complete:** Added `src/lib/color/colorblind.ts`, `tests/colorblind.spec.ts`, the `tests/structure.spec.ts` module guard, and the `AGENTS.md` architecture row. The user confirmed four modes; the supplied App-page audit saw Protanopia while other options were not visible. Used Culori 4.0.2's full-strength Machado deficiency filters and CSS grayscale approximation; shared hex conversion clips each sRGB channel. Fixture tests were written and failed before implementation, then passed. No UI, state, dependencies, or palette mutations. Supersedes/delete-after: new module only; nothing replaced or removed. Verification: focused Vitest 21 passed; `pnpm check` 0 errors/0 warnings after fixing the grayscale type; `pnpm lint` clean; `pnpm test` 43 files / 383 passed; `pnpm build` passed. E2E and prior checks not run: no UI/flow/CSS or prior changes.
 
 - **2026-12-24 — Step 2.4 review fixes (verified):** Re-audited updated Figma `Generator/Contrast Check` (`32:1579` instances `I32:1583;131:2291`, `I32:1586;21:501`): Information gap 8px, Stats bottom padding 26px; updated `ContrastView.svelte` (`gap-2`, `pb-[26px]`), component assertions (gap/padding/spacing), E2E aligned Stats/Color Code tops, and refreshed `contrast-{pass,fail}-{light,dark}` plus `contrast-enter-mid-{light,dark}` snapshots (6 files, separate commit; drag snapshots unchanged). Reduced all Step 2.4 motion timings ~20% rounded to 10ms across `tokens.css`/`motion.css`/`materials.css`: contrast tokens 400/480/720ms; preview fade 320ms delays 60/100ms; tag fade 320/rise 800/scale 640/rotate 720 delay 100ms; stats fade 400ms delay 30ms; Focus Swipe 400ms delays 50/60/80/100ms; Color Code fade 400ms; arrows 400ms; Actions fade 360/transform 400/open 400/360ms; contrast icon 300/120ms, out 310/120ms, open delay 60ms; Controls opacity 240ms; surface dim 400ms; existing fast 150ms/lock 300ms/dialog/dropdown/tooltip timings untouched. Updated timing tests and motion pause times (120/210/100ms); visual mid snapshot pause 210ms. Basic Contrast Pill target feedback: `.material-contrast-check` `cursor: copy` (disabled keeps `not-allowed`), `GlassTooltip` copy “Compare with pure black/white” with accessible names retaining pass/fail result; updated `contrast_target_black`/`contrast_target_white` in `messages/{en,pt,fr}.json` and added locale/tooltip/cursor/E2E regression tests; B/W shortcuts, drop/cap semantics and result icons unchanged; no native `title`. Files: `src/lib/styles/{tokens,motion,materials}.css`, `src/lib/components/palette/{ContrastView,BasicContrastPill}.svelte`, `messages/{en,pt,fr}.json`, `tests/{contrast-view,contrast-interactions,design-tokens,motion,messages}.spec.ts`, `e2e/{contrast,contrast-motion,visual}.spec.ts`, 6 refreshed snapshots, roadmap docs. Verification: `pnpm check` 0/0; `pnpm lint` clean; `pnpm test` 42 files / 364 passed; `pnpm build`; `pnpm test:e2e` 68 passed + 1 skipped; `BASE_PATH=/autocolor pnpm test:e2e` 69 passed. Supersedes: Step 2.2 32px Stats padding/no-gap Information, initial Step 2.4 motion timings, and prior target label copy; no components/keys/files removed; no dual implementation.
 

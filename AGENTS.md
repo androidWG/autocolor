@@ -104,6 +104,7 @@ Keep this table current: when adding, moving, or deleting a module, component, r
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `src/lib/color/color.ts`                | Culori-backed colour conversions/formatting/parsing, CIEDE2000 distance, mix, luminance, gamut mapping              |
 | `src/lib/color/color-names.ts`          | Nearest colour name via bundled `color-name-list/bestof` table (CIEDE2000, memoised)                                |
+| `src/lib/color/colorblind.ts`           | Pure display-only colorblind simulations, sRGB clipping and project hex formatting                                  |
 | `src/lib/color/contrast.ts`             | WCAG ratio/thresholds, foreground choice, ΔH/ΔL/APCA Lc stats (overlay + Contrast)                                  |
 | `src/lib/color/picker.ts`               | Picker channel specs, D50/device-CMYK conversions, track stops, pad/key helpers                                     |
 | `src/lib/color/picker-session.ts`       | Ephemeral picker session: drafts, retention, caches, sync, copy strings                                             |

@@ -21,6 +21,7 @@ describe('module structure', () => {
 		for (const path of [
 			'color/color.ts',
 			'color/color-names.ts',
+			'color/colorblind.ts',
 			'color/contrast.ts',
 			'color/picker.ts',
 			'color/picker-session.ts',
