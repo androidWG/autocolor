@@ -43,6 +43,11 @@ function isContrastAction(action: ShortcutAction): boolean {
 export function shortcutFor(input: ShortcutInput): ShortcutAction | null {
 	if (input.metaKey || input.ctrlKey || input.altKey) return null;
 	if (input.target?.closest?.(SUPPRESS_SELECTOR)) return null;
+	if (
+		(input.code === 'Space' || input.key === ' ') &&
+		input.target?.closest?.('[aria-haspopup="menu"]')
+	)
+		return null;
 
 	const selection = input.contrast ?? null;
 	if (selection) {

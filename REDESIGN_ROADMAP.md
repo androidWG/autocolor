@@ -43,7 +43,7 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. Written fo
 ## Current position
 
 - Branch: `redesign`
-- Current step: **Phase 3, Step 3.1 Colorblind simulation module complete.** Next up: **Step 3.2 Colorblind navigation and filter dropdown**. Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
+- Current step: **Phase 3, Step 3.2 Colorblind navigation and filter dropdown complete.** Next up: **Step 3.3 Split original/simulated swatch view**. Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
 - Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 3.3, 4.2, 5.1, 5.3, 6.2, 6.2a (2.2 done at `docs/plans/2.2-contrast-view.md`; 1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
 - Module structure: **Step 1.6 completed**; new modules go in their concern folders (`color/`, `palette/`, `generate/`, `labels/`, `state/`, `ui/`, `browser/`, `data/`) per the 2026-12-21 module-structure decisions.
 - Pre-existing unrelated user changes on branch: `TODO.md`, `.idea/` files. Leave them alone unless asked.
@@ -111,6 +111,12 @@ Theme default/control placement, settings placement, and Shades/Split semantics 
 - **Method:** Culori 4.0.2's `filterDeficiencyProt(1)`, `filterDeficiencyDeuter(1)` and `filterDeficiencyTrit(1)` use the full-deficiency Machado, Oliveira and Fernandes model ([Culori filters](https://github.com/danburzo/culori/blob/v4.0.2/docs/api.md#filters); [authors' model and matrices](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)). Achromatopsia uses `filterGrayscale(1, 'rgb')`, a full [CSS grayscale](https://www.w3.org/TR/filter-effects-1/#funcdef-filter-grayscale) approximation, not a clinical reproduction.
 - **Boundary:** `simulateColorblind` accepts project hex and returns bare lowercase six-digit sRGB hex, clipping out-of-gamut filter channels through `rgbToHex`. It only returns a derived colour; the original palette is unchanged. No severity control, UI, persistence or schema was added.
 - **Supersedes/delete-after:** New module only; no prior module, control, persisted key or path is replaced or removed. There are no parallel implementations.
+
+### Colorblind navigation (Step 3.2, 2026-12-24)
+
+- **App audit:** Control inspected `Generator/Colorblind` (`176:1026`), Navigation `Colorblindness` (`184:3968`), and transparent Dropdown/Medium light/dark hover/open variants (`102:913`, `101:883`, `102:918`, `101:888`). The center is a 180×46 text dropdown, not a separate icon dropdown. Its list aligns left, 10px below the trigger. Existing medium rows and theme material recipes match the supplied audit; the colorblind list uses the existing 179px width. No Animation-page visuals were used. No open or resolved comments matched the audited frame, navigation, or open dropdown nodes.
+- **Interaction:** Protanopia, Deuteranopia, Tritanopia, Achromatopsia in that order. Selection applies immediately and closes; Escape/outside dismiss without changing it. Back returns to default while retaining the selected filter. Reload restores both filter and active Colorblind mode. Fresh, missing, and invalid filters default to Protanopia. Until 3.3, swatches remain unsimulated and retain normal palette and Contrast interactions.
+- **Supersedes/delete-after:** Existing Navigation/SelectMenu and `colorblindType` v2 field remain the sole live control and persisted key. The duplicated schema-owned `COLORBLIND_TYPES`/`ColorblindType` definitions are removed in 3.2; the simulation module's `COLORBLIND_MODES`/`ColorblindMode` own the shared choices. Colorblind list alignment and gap replace its prior centered, 6px placement only. Space on a focused menu trigger no longer regenerates the palette.
 
 ### Contrast view (Step 2.2, verified 2026-12-24)
 
@@ -364,10 +370,12 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
   - **Checkpoints:** TDD fixtures cover each mode, grays, primaries, a mixed colour and sRGB clipping; the pure conversion emits project hex without mutating the source palette.
   - **Supersedes/delete-after:** New module; no earlier implementation or path is replaced or deleted. Navigation, persistence and split views remain for later steps.
 
-- [ ] **3.2 Colorblind navigation and filter dropdown**
+- [x] **3.2 Colorblind navigation and filter dropdown**
   - Implement Navigation `Colorblindness` state and icon dropdown/option list for simulation choice; show selected state, hover/open states, keyboard navigation, aria labels.
   - Persist selected filter in state v2.
   - Acceptance: filter selection works by mouse and keyboard; dropdown closes on Escape/outside click.
+  - **Checkpoints:** Reuse the existing text selector and v2 field; unify options with the 3.1 simulation type. Match the audited list placement without changing unrelated selectors. Verify selection, dismissal, reload, palette invariants and keyboard conflict; keep split swatches for 3.3.
+  - **Supersedes/delete-after:** Remove duplicated schema mode list/type now; no duplicate selector or storage key. The colorblind list's former centered 6px placement is replaced by left-aligned 10px placement.
 
 - [ ] **3.3 Split original/simulated swatch view**
   - **Plan: pending** (L) — `docs/plans/3.3-colorblind-split.md`
@@ -507,6 +515,8 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 ## Progress log
 
 Recent entries only; full log: `docs/history/progress-log.md`.
+
+- **2026-12-24 — Step 3.2 Colorblind navigation and filter dropdown complete:** Reused existing navigation, translated labels, v2 field and bits-ui menu; unified the schema and navigation with `color/colorblind.ts` mode definitions. Applied audited left alignment and 10px gap only to the Colorblind dropdown via `SelectMenu`'s side-offset prop. Fixed Space on a focused menu trigger also regenerating the palette. Added validation, storage, shortcut and four E2E regressions covering mouse/keyboard, dismissal, mode/filter persistence, theme placement, reduced motion and retained palette/Contrast interactions. User confirmed flow and supplied the App audit; see Design notes. Supersedes/delete-after: removed duplicate schema mode list/type and replaced colorblind list alignment/gap; no duplicate control or storage key. Verification: `pnpm check` 0 errors/0 warnings; `pnpm lint` clean; `pnpm test` 43 files / 386 passed; `pnpm build` passed; `pnpm test:e2e` 72 passed / 1 base-path test skipped. `check:prior` not applicable; prior/trainer/corpus unchanged. Split swatches and colorblind motion remain for 3.3/3.4.
 
 - **2026-12-24 — Step 3.1 Colorblind simulation module complete:** Added `src/lib/color/colorblind.ts`, `tests/colorblind.spec.ts`, the `tests/structure.spec.ts` module guard, and the `AGENTS.md` architecture row. The user confirmed four modes; the supplied App-page audit saw Protanopia while other options were not visible. Used Culori 4.0.2's full-strength Machado deficiency filters and CSS grayscale approximation; shared hex conversion clips each sRGB channel. Fixture tests were written and failed before implementation, then passed. No UI, state, dependencies, or palette mutations. Supersedes/delete-after: new module only; nothing replaced or removed. Verification: focused Vitest 21 passed; `pnpm check` 0 errors/0 warnings after fixing the grayscale type; `pnpm lint` clean; `pnpm test` 43 files / 383 passed; `pnpm build` passed. E2E and prior checks not run: no UI/flow/CSS or prior changes.
 

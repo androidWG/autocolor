@@ -1,5 +1,6 @@
 import { DEFAULT_PALETTE } from '../generate/auto/defaults';
 import { COLOR_FORMATS, isHex, normaliseHex, type PickerColorFormat } from '../color/color';
+import { COLORBLIND_MODES, type ColorblindMode } from '../color/colorblind';
 import { METHODS } from '../generate/generator';
 import type { Method } from '../generate/generator';
 import { clamp } from '../generate/stats';
@@ -35,14 +36,6 @@ export function normaliseContrastPair(value: unknown, slotCount: number): Contra
 	return [DEFAULT_CONTRAST_PAIR[0], DEFAULT_CONTRAST_PAIR[1]];
 }
 
-export const COLORBLIND_TYPES = [
-	'protanopia',
-	'deuteranopia',
-	'tritanopia',
-	'achromatopsia'
-] as const;
-export type ColorblindType = (typeof COLORBLIND_TYPES)[number];
-
 export interface TweakDraft {
 	hue: number;
 	saturation: number;
@@ -74,7 +67,7 @@ export interface PersistedState {
 	method: Method;
 	theme: ThemePreference;
 	activeView: SwatchView;
-	colorblindType: ColorblindType;
+	colorblindType: ColorblindMode;
 	tweakActive: boolean;
 	colorFormat: PickerColorFormat;
 	contrastPair: ContrastPair;
@@ -108,8 +101,8 @@ function isSwatchView(value: unknown): value is SwatchView {
 	return oneOf(SWATCH_VIEWS, value);
 }
 
-function isColorblindType(value: unknown): value is ColorblindType {
-	return oneOf(COLORBLIND_TYPES, value);
+function isColorblindType(value: unknown): value is ColorblindMode {
+	return oneOf(COLORBLIND_MODES, value);
 }
 
 function parseColours(value: unknown): string[] | null {

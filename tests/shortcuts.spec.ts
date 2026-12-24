@@ -20,6 +20,13 @@ describe('palette keyboard shortcuts', () => {
 		expect(shortcutFor({ key: 'u', code: 'KeyU', slotCount: 5, altKey: true })).toBeNull();
 	});
 
+	it('lets Space activate a menu trigger without generating', () => {
+		const target = {
+			closest: (query: string) => (query === '[aria-haspopup="menu"]' ? ({} as Element) : null)
+		};
+		expect(shortcutFor({ key: ' ', code: 'Space', slotCount: 5, target })).toBeNull();
+	});
+
 	it('suppresses shortcuts inside inputs, menus and dialogs', () => {
 		const targetFor = (selector: string) => ({
 			closest: (query: string) => (query.includes(selector) ? ({} as Element) : null)
