@@ -232,6 +232,9 @@ describe('ContrastView', () => {
 		expect(code.dataset.variant).toBe('transparent');
 		expect(code.textContent?.trim()).toBe('E7EB90');
 		expect(getComputedStyle(code).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+		expect(getComputedStyle(code).borderTopWidth).toBe('0px');
+		expect(getComputedStyle(code, '::before').backgroundColor).toBe('rgba(0, 0, 0, 0)');
+		expect(getComputedStyle(code, '::before').backgroundImage).toBe('none');
 		expect(getComputedStyle(code).boxShadow).toBe('none');
 		expect(getComputedStyle(code).color).toBe('rgb(25, 25, 25)');
 		await page.elementLocator(copyButton.element()).hover();
