@@ -8,7 +8,8 @@ export type ShortcutAction =
 	| { type: 'contrast-start' }
 	| { type: 'contrast-pick'; index: number }
 	| { type: 'contrast-target'; target: ContrastTarget }
-	| { type: 'contrast-cancel' };
+	| { type: 'contrast-cancel' }
+	| { type: 'tweak-cancel' };
 
 const SUPPRESS_SELECTOR =
 	'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]';
@@ -23,6 +24,7 @@ export interface ShortcutInput {
 	target?: { closest?: (selector: string) => Element | null } | null;
 	slotCount: number;
 	contrast?: ContrastSelection | null;
+	tweakActive?: boolean;
 }
 
 function contrastDigitIndex(key: string): number | null {
@@ -34,11 +36,26 @@ function isContrastAction(action: ShortcutAction): boolean {
 	return action.type.startsWith('contrast-');
 }
 
+function paletteShortcutFor(input: ShortcutInput): ShortcutAction | null {
+	if (input.code === 'Space' || input.key === ' ') return { type: 'regenerate' };
+	if (/^\d$/.test(input.key)) {
+		const index = Number(input.key) - 1;
+		if (index >= 0 && index < input.slotCount) return { type: 'toggle-lock', index };
+		return null;
+	}
+	const key = input.key.toLowerCase();
+	if (key === 'l') return { type: 'lock-all' };
+	if (key === 'u') return { type: 'unlock-all' };
+	return null;
+}
+
 /**
  * Resolve a keyboard event into a palette or contrast-selection action.
  * Shortcuts never fire with modifiers or while typing in inputs, menus, or
  * dialogs. Digits and B/W belong to contrast selection while it is active;
  * all other palette shortcuts stay suppressed until it ends or cancels.
+ * In Tweak mode palette shortcuts stay live on committed state, contrast is
+ * suppressed, and Escape requests the Tweak cancel/discard flow.
  */
 export function shortcutFor(input: ShortcutInput): ShortcutAction | null {
 	if (input.metaKey || input.ctrlKey || input.altKey) return null;
@@ -48,6 +65,12 @@ export function shortcutFor(input: ShortcutInput): ShortcutAction | null {
 		input.target?.closest?.('[aria-haspopup="menu"]')
 	)
 		return null;
+
+	if (input.tweakActive) {
+		if (input.key === 'Escape') return { type: 'tweak-cancel' };
+		if (input.shiftKey && input.key.toLowerCase() === 'c') return null;
+		return paletteShortcutFor(input);
+	}
 
 	const selection = input.contrast ?? null;
 	if (selection) {
@@ -66,16 +89,7 @@ export function shortcutFor(input: ShortcutInput): ShortcutAction | null {
 	}
 
 	if (input.shiftKey && input.key.toLowerCase() === 'c') return { type: 'contrast-start' };
-	if (input.code === 'Space' || input.key === ' ') return { type: 'regenerate' };
-	if (/^\d$/.test(input.key)) {
-		const index = Number(input.key) - 1;
-		if (index >= 0 && index < input.slotCount) return { type: 'toggle-lock', index };
-		return null;
-	}
-	const key = input.key.toLowerCase();
-	if (key === 'l') return { type: 'lock-all' };
-	if (key === 'u') return { type: 'unlock-all' };
-	return null;
+	return paletteShortcutFor(input);
 }
 
 /** Handle a DOM keyboard event with `action` and report whether it was consumed. */
@@ -83,7 +97,8 @@ export function handleShortcutEvent(
 	event: KeyboardEvent,
 	slotCount: number,
 	action: (resolved: ShortcutAction) => void,
-	contrast: ContrastSelection | null = null
+	contrast: ContrastSelection | null = null,
+	tweakActive = false
 ): boolean {
 	const resolved = shortcutFor({
 		key: event.key,
@@ -94,10 +109,16 @@ export function handleShortcutEvent(
 		shiftKey: event.shiftKey,
 		target: event.target as Element | null,
 		slotCount,
-		contrast
+		contrast,
+		tweakActive
 	});
 	if (!resolved) return false;
-	if (resolved.type === 'regenerate' || isContrastAction(resolved)) event.preventDefault();
+	if (
+		resolved.type === 'regenerate' ||
+		resolved.type === 'tweak-cancel' ||
+		isContrastAction(resolved)
+	)
+		event.preventDefault();
 	action(resolved);
 	return true;
 }

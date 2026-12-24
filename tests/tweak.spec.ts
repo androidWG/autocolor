@@ -3,6 +3,7 @@ import { hexToHsv, hexToLab, isHex } from '#lib/color/color';
 import {
 	DEFAULT_TWEAK,
 	TWEAK_LIMITS,
+	isNeutralTweak,
 	tweakColour,
 	tweakPalette,
 	type TweakValues
@@ -22,6 +23,36 @@ describe('tweak limits', () => {
 			temperature: { min: -100, max: 100 }
 		});
 		expect(DEFAULT_TWEAK).toEqual({ hue: 0, saturation: 0, brightness: 0, temperature: 0 });
+	});
+});
+
+describe('tweak neutrality', () => {
+	it('treats all-zero and non-finite deltas as neutral', () => {
+		expect(isNeutralTweak(DEFAULT_TWEAK)).toBe(true);
+		expect(
+			isNeutralTweak({
+				hue: Number.NaN,
+				saturation: Number.POSITIVE_INFINITY,
+				brightness: Number.NEGATIVE_INFINITY,
+				temperature: Number.NaN
+			})
+		).toBe(true);
+		expect(isNeutralTweak({ hue: -0, saturation: 0, brightness: 0, temperature: 0 })).toBe(true);
+	});
+
+	it('treats any clamped non-zero delta as non-neutral', () => {
+		for (const partial of [
+			{ hue: 1 },
+			{ saturation: -1 },
+			{ brightness: 2 },
+			{ temperature: -3 },
+			{ hue: 540 },
+			{ saturation: 999 },
+			{ brightness: -999 },
+			{ temperature: 0.5 }
+		]) {
+			expect(isNeutralTweak(neutral(partial))).toBe(false);
+		}
 	});
 });
 

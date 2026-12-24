@@ -114,6 +114,7 @@ Keep this table current: when adding, moving, or deleting a module, component, r
 | `src/lib/palette/contrast.ts`           | Contrast Check paired view model, WCAG preview outcomes, basic contrast check, ratio/stat formatters                                    |
 | `src/lib/palette/contrast-selection.ts` | Ephemeral Contrast selection state, black/white target hexes, drag MIME helper                                                          |
 | `src/lib/palette/colorblind.ts`         | Pure colorblind split view model: normalise original colours and derive display-only simulated views                                    |
+| `src/lib/palette/tweak.ts`              | Pure Tweak split preview model: normalise committed colours and derive display-only preview views via `tweakPalette`                   |
 | `src/lib/generate/stats.ts`             | Seeded PRNG (mulberry32), Gaussian/Gamma/Dirichlet samplers, quantiles                                                                  |
 | `src/lib/generate/generator.ts`         | Method constants, tuning defaults, Auto dispatch, harmony generation                                                                    |
 | `src/lib/generate/auto/`                | Runtime Auto generator: prior loader, recipe sampler, energy, annealing, tuning, defaults                                               |

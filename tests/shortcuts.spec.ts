@@ -1,5 +1,131 @@
-import { describe, expect, it } from 'vitest';
-import { shortcutFor } from '#lib/browser/shortcuts';
+import { describe, expect, it, vi } from 'vitest';
+import { handleShortcutEvent, shortcutFor } from '#lib/browser/shortcuts';
+
+describe('tweak mode keyboard shortcuts', () => {
+	it('maps Escape to tweak cancel while keeping palette shortcuts live on committed state', () => {
+		expect(
+			shortcutFor({ key: 'Escape', code: 'Escape', slotCount: 5, tweakActive: true })
+		).toEqual({ type: 'tweak-cancel' });
+		expect(shortcutFor({ key: ' ', code: 'Space', slotCount: 5, tweakActive: true })).toEqual({
+			type: 'regenerate'
+		});
+		expect(shortcutFor({ key: '3', code: 'Digit3', slotCount: 5, tweakActive: true })).toEqual({
+			type: 'toggle-lock',
+			index: 2
+		});
+		expect(shortcutFor({ key: '9', code: 'Digit9', slotCount: 5, tweakActive: true })).toBeNull();
+		expect(shortcutFor({ key: 'l', code: 'KeyL', slotCount: 5, tweakActive: true })).toEqual({
+			type: 'lock-all'
+		});
+		expect(shortcutFor({ key: 'U', code: 'KeyU', slotCount: 5, tweakActive: true })).toEqual({
+			type: 'unlock-all'
+		});
+	});
+
+	it('suppresses Shift+C and never emits contrast actions while tweak is active', () => {
+		expect(
+			shortcutFor({
+				key: 'C',
+				code: 'KeyC',
+				shiftKey: true,
+				slotCount: 5,
+				tweakActive: true
+			})
+		).toBeNull();
+		const source = { phase: 'awaiting-target', sourceIndex: 1 } as const;
+		expect(
+			shortcutFor({ key: '2', code: 'Digit2', slotCount: 5, contrast: source, tweakActive: true })
+		).toEqual({ type: 'toggle-lock', index: 1 });
+		expect(
+			shortcutFor({ key: 'b', code: 'KeyB', slotCount: 5, contrast: source, tweakActive: true })
+		).toBeNull();
+		expect(
+			shortcutFor({
+				key: 'Escape',
+				code: 'Escape',
+				slotCount: 5,
+				contrast: source,
+				tweakActive: true
+			})
+		).toEqual({ type: 'tweak-cancel' });
+	});
+
+	it('routes the optional tweak flag through handleShortcutEvent and prevents default', () => {
+		const preventDefault = vi.fn();
+		const event = {
+			key: 'Escape',
+			code: 'Escape',
+			metaKey: false,
+			ctrlKey: false,
+			altKey: false,
+			shiftKey: false,
+			target: null,
+			preventDefault
+		} as unknown as KeyboardEvent;
+		const action = vi.fn();
+		expect(handleShortcutEvent(event, 5, action, null, true)).toBe(true);
+		expect(action).toHaveBeenCalledWith({ type: 'tweak-cancel' });
+		expect(preventDefault).toHaveBeenCalledOnce();
+		// Existing callers omit the fifth argument and keep their non-tweak behavior.
+		expect(handleShortcutEvent(event, 5, action)).toBe(false);
+
+		const space = {
+			...event,
+			key: ' ',
+			code: 'Space',
+			preventDefault: vi.fn()
+		} as unknown as KeyboardEvent;
+		expect(handleShortcutEvent(space, 5, action, null, true)).toBe(true);
+		expect(action).toHaveBeenLastCalledWith({ type: 'regenerate' });
+		expect(space.preventDefault).toHaveBeenCalledOnce();
+	});
+
+	it('keeps modifier, menu-space and input/menu/dialog suppression first', () => {
+		expect(
+			shortcutFor({
+				key: 'Escape',
+				code: 'Escape',
+				slotCount: 5,
+				tweakActive: true,
+				ctrlKey: true
+			})
+		).toBeNull();
+		const menuTrigger = {
+			closest: (query: string) => (query === '[aria-haspopup="menu"]' ? ({} as Element) : null)
+		};
+		expect(
+			shortcutFor({
+				key: ' ',
+				code: 'Space',
+				slotCount: 5,
+				tweakActive: true,
+				target: menuTrigger
+			})
+		).toBeNull();
+		const targetFor = (selector: string) => ({
+			closest: (query: string) => (query.includes(selector) ? ({} as Element) : null)
+		});
+		for (const selector of [
+			'input',
+			'textarea',
+			'select',
+			'[contenteditable="true"]',
+			'[role="menu"]',
+			'[role="dialog"]'
+		]) {
+			for (const input of [
+				{ key: 'Escape', code: 'Escape' },
+				{ key: ' ', code: 'Space' },
+				{ key: '2', code: 'Digit2' },
+				{ key: 'C', code: 'KeyC', shiftKey: true }
+			] as const) {
+				expect(
+					shortcutFor({ ...input, slotCount: 5, tweakActive: true, target: targetFor(selector) })
+				).toBeNull();
+			}
+		}
+	});
+});
 
 describe('palette keyboard shortcuts', () => {
 	it('maps space, digits, L and U', () => {

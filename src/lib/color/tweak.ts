@@ -63,6 +63,14 @@ function isNeutral(tweak: TweakValues): boolean {
 }
 
 /**
+ * Whether a Tweak draft is neutral after the same normalisation the transform
+ * uses: non-finite deltas become zero and out-of-range deltas clamp.
+ */
+export function isNeutralTweak(value: TweakValues): boolean {
+	return isNeutral(normaliseTweak(value));
+}
+
+/**
  * Apply one normalised tweak to one project hex colour.
  * Hue/saturation/brightness are additive HSV/HSB deltas (hue wraps degrees,
  * saturation/value are percentage points clamped to 0..100 by hsvToHex); the
