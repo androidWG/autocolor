@@ -20,6 +20,7 @@
 	import SwatchSurface from '#lib/components/palette/SwatchSurface.svelte';
 	import BasicContrastPill from '#lib/components/palette/BasicContrastPill.svelte';
 	import ContrastView from '#lib/components/palette/ContrastView.svelte';
+	import SplitView from '#lib/components/palette/SplitView.svelte';
 	import ColorPicker from '#lib/components/kit/ColorPicker.svelte';
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';
 	import ColorName from '#lib/components/kit/ColorName.svelte';
@@ -29,6 +30,7 @@
 	import SwatchOverlay from '#lib/components/kit/SwatchOverlay.svelte';
 	import type { GlassTooltipPayload } from '#lib/ui/tooltip';
 	import type { ContrastSwatchView } from '#lib/palette/contrast';
+	import type { ColorblindSplitView } from '#lib/palette/colorblind';
 	import {
 		CONTRAST_DRAG_MIME,
 		hasContrastDragType,
@@ -43,6 +45,7 @@
 		disabled?: boolean;
 		contrast?: ContrastSwatchView | null;
 		contrastDrag?: 'out' | 'in' | null;
+		split?: ColorblindSplitView | null;
 		contrastTargetDisabled?: boolean;
 		onRemove: () => void;
 		onToggleLock: () => void;
@@ -71,6 +74,7 @@
 		disabled = false,
 		contrast = null,
 		contrastDrag = null,
+		split = null,
 		contrastTargetDisabled = false,
 		onRemove,
 		onToggleLock,
@@ -108,19 +112,22 @@
 	let hexLabel = $derived(formatHex(hex));
 	let colourName = $derived(nearestColorName(hexLabel) ?? hexLabel.slice(1).toUpperCase());
 	let isContrast = $derived(!disabled && contrast !== null);
-	let isContrastDragOut = $derived(!disabled && !isContrast && contrastDrag === 'out');
-	let isContrastDragIn = $derived(!disabled && !isContrast && contrastDrag === 'in');
+	let isSplit = $derived(!disabled && !isContrast && split !== null);
+	let isContrastDragOut = $derived(!disabled && !isContrast && !isSplit && contrastDrag === 'out');
+	let isContrastDragIn = $derived(!disabled && !isContrast && !isSplit && contrastDrag === 'in');
 	let isContrastDrag = $derived(isContrastDragOut || isContrastDragIn);
 	let view = $derived(
 		disabled
 			? 'disabled'
 			: isContrast
 				? 'contrast'
-				: isContrastDragOut
-					? 'contrast-drag-out'
-					: isContrastDragIn
-						? 'contrast-drag-in'
-						: 'default'
+				: isSplit
+					? 'split'
+					: isContrastDragOut
+						? 'contrast-drag-out'
+						: isContrastDragIn
+							? 'contrast-drag-in'
+							: 'default'
 	);
 	let interactive = $derived(!disabled && !isContrast && !isContrastDrag);
 	let active = $derived(
@@ -132,6 +139,7 @@
 	let notchWidth = $derived(isContrastDrag ? 49 : 87);
 	let controls = $derived(controlsState({ active, locked }));
 	let controlsCollapsed = $derived(controls === 'locked-rest');
+	let splitControlsOpen = $derived(isSplit && !pickerOpen && controls === 'open');
 	let overlayTone = $derived(overlayToneFor(hex));
 
 	const controlsTether = Tooltip.createTether<GlassTooltipPayload>();
@@ -266,6 +274,7 @@
 	}
 
 	function startContrastDrag(event: DragEvent) {
+		if (isSplit) return;
 		event.dataTransfer?.setData('text/plain', String(index));
 		event.dataTransfer?.setData(CONTRAST_DRAG_MIME, String(index));
 		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
@@ -279,6 +288,7 @@
 	}
 
 	function contrastButtonKeydown(event: KeyboardEvent) {
+		if (isSplit) return;
 		if (event.key !== 'Enter' && event.key !== ' ') return;
 		event.preventDefault();
 		event.stopPropagation();
@@ -288,6 +298,7 @@
 
 	function handleDragOver(event: DragEvent) {
 		if (isContrastDragEvent(event)) {
+			if (isSplit) return;
 			if (!isContrastDragOut) {
 				event.preventDefault();
 				if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
@@ -301,6 +312,7 @@
 
 	function handleDragLeave(event: DragEvent) {
 		if (isContrastDragEvent(event)) {
+			if (isSplit) return;
 			onContrastDragLeave?.();
 			return;
 		}
@@ -310,6 +322,7 @@
 
 	function handleDrop(event: DragEvent) {
 		if (isContrastDragEvent(event)) {
+			if (isSplit) return;
 			if (isContrastDragOut) return;
 			event.preventDefault();
 			event.stopPropagation();
@@ -334,6 +347,7 @@
 	role="listitem"
 	data-view={view}
 	data-contrast-drag={isContrastDragOut ? 'out' : isContrastDragIn ? 'in' : undefined}
+	data-split-controls-open={splitControlsOpen ? 'true' : undefined}
 	data-locked={locked ? 'true' : 'false'}
 	data-shades-open={interactive && shadesOpen ? 'true' : undefined}
 	data-picker-open={interactive && pickerOpen ? 'true' : undefined}
@@ -354,6 +368,7 @@
 	<SwatchOverlay {hex} class="relative size-full">
 		<SwatchSurface
 			{hex}
+			splitHex={isSplit && split ? split.simulatedHex : null}
 			notchOpen={notchActive}
 			{notchWidth}
 			notchDepth={43}
@@ -467,6 +482,18 @@
 						<ColorName name={colourName} />
 					</div>
 				</div>
+			{:else if isSplit && split && !pickerOpen}
+				<div class="relative flex size-full min-h-0 flex-col items-center">
+					{#if interactive && dropSide === 'before'}
+						<span class="pointer-events-none absolute inset-y-0 left-0 z-[20] w-[3px] bg-app-accent"
+						></span>
+					{:else if interactive && dropSide === 'after'}
+						<span
+							class="pointer-events-none absolute inset-y-0 right-0 z-[20] w-[3px] bg-app-accent"
+						></span>
+					{/if}
+					<SplitView model={split} {onCopyHex} />
+				</div>
 			{:else}
 				<div class="relative flex size-full min-h-0 flex-col items-center">
 					{#if interactive && dropSide === 'before'}
@@ -529,13 +556,33 @@
 							{:else}
 								<ColorCode {hex} />
 							{/if}
-							<ColorName name={colourName} />
+							{#if !isSplit}
+								<ColorName name={colourName} />
+							{/if}
 						</div>
 					</div>
 				</div>
 			{/if}
 		</SwatchSurface>
 	</SwatchOverlay>
+
+	{#if isSplit && !pickerOpen}
+		<svg
+			class="pointer-events-none absolute top-1/2 left-1/2 z-10 h-9 w-4 -translate-x-1/2 -translate-y-1/2 text-scheme-ink-muted"
+			viewBox="0 0 16 36"
+			width="16"
+			height="36"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<path d="M8 1V35M1 28L8 35L15 28" />
+		</svg>
+	{/if}
 
 	{#if isContrastDrag}
 		<div
@@ -590,7 +637,7 @@
 					</div>
 				{/snippet}
 			</GlassTooltip>
-			<GlassTooltip label={m.tool_contrast()} tether={actionsTether}>
+			<GlassTooltip label={m.tool_contrast()} tether={actionsTether} disabled={isSplit}>
 				{#snippet trigger(triggerProps)}
 					<button
 						{...triggerProps}
@@ -598,14 +645,26 @@
 						class={cn(actionButtonClass, 'material-swatch-actions-contrast')}
 						data-size="sm"
 						aria-label={m.tool_contrast()}
-						aria-keyshortcuts="Shift+C"
-						draggable="true"
+						aria-keyshortcuts={isSplit ? undefined : 'Shift+C'}
+						aria-disabled={isSplit ? 'true' : undefined}
+						disabled={isSplit}
+						draggable={isSplit ? 'false' : 'true'}
 						onclick={(event) => {
+							if (isSplit) return;
 							if (event.detail === 0) onContrastSelect?.();
 						}}
-						onkeydown={contrastButtonKeydown}
-						ondragstart={startContrastDrag}
-						ondragend={endContrastDrag}
+						onkeydown={(event) => {
+							if (isSplit) return;
+							contrastButtonKeydown(event);
+						}}
+						ondragstart={(event) => {
+							if (isSplit) return;
+							startContrastDrag(event);
+						}}
+						ondragend={() => {
+							if (isSplit) return;
+							endContrastDrag();
+						}}
 					>
 						<ContrastIcon size={18} strokeWidth={2} aria-hidden="true" />
 					</button>

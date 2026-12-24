@@ -586,6 +586,18 @@
 		border-radius: 22px;
 	}
 
+	[data-view='split'] .material-swatch-controls {
+		top: calc(25% - 108px);
+	}
+
+	[data-view='split'] .material-swatch-controls[data-controls-state='locked-rest'] {
+		top: calc(50% - 112px);
+	}
+
+	[data-view='split'][data-split-controls-open='true'] [data-split-part='original'] {
+		visibility: hidden;
+	}
+
 	.material-swatch-controls-group {
 		display: flex;
 		flex-direction: column;
@@ -615,6 +627,7 @@
 	.material-swatch-button {
 		@apply material;
 		--material-ink: var(--scheme-ink);
+		--material-ink-disabled: var(--scheme-ink-disabled);
 		--material-fill: transparent;
 		--material-fill-hover: var(--scheme-overlay-fill);
 		--material-shine-hover: var(--scheme-shine);

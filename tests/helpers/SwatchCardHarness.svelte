@@ -5,6 +5,7 @@
 	import type { PickerColorFormat } from '#lib/color/color';
 	import type { ContrastSwatchView } from '#lib/palette/contrast';
 	import type { ContrastTarget } from '#lib/palette/contrast-selection';
+	import type { ColorblindSplitView } from '#lib/palette/colorblind';
 
 	type Props = {
 		hex?: string;
@@ -12,6 +13,7 @@
 		disabled?: boolean;
 		contrast?: ContrastSwatchView | null;
 		contrastDrag?: 'out' | 'in' | null;
+		split?: ColorblindSplitView | null;
 		contrastTargetDisabled?: boolean;
 		theme?: 'light' | 'dark';
 		pair?: boolean;
@@ -41,6 +43,7 @@
 		disabled = false,
 		contrast = null,
 		contrastDrag = null,
+		split = null,
 		contrastTargetDisabled = false,
 		theme = 'light',
 		pair = false,
@@ -80,6 +83,7 @@
 			{disabled}
 			{contrast}
 			{contrastDrag}
+			{split}
 			{contrastTargetDisabled}
 			{onRemove}
 			onToggleLock={() => {

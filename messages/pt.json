@@ -86,6 +86,8 @@
 	"colorblind_deuteranopia": "Deuteranopia",
 	"colorblind_tritanopia": "Tritanopia",
 	"colorblind_achromatopsia": "Acromatopsia",
+	"colorblind_split_original": "Original",
+	"colorblind_split_simulated": "Simulado: {filter}",
 	"slider_hue": "Matiz",
 	"slider_saturation": "Saturação",
 	"slider_brightness": "Luminosidade",

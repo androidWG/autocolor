@@ -5,17 +5,20 @@
 	import { formatHex } from '#lib/color/color';
 	import { forcedReducedMotion, springOptions } from '#lib/ui/motion';
 	import {
+		SPLIT_SWATCH_GAP,
 		SWATCH_BOTTOM_RADIUS,
 		SWATCH_NOTCH_DEPTH,
 		SWATCH_NOTCH_RADIUS,
 		SWATCH_NOTCH_WIDTH,
 		SWATCH_TOP_RADIUS,
+		splitSwatchPath,
 		swatchPath
 	} from '#lib/ui/notch';
 	import type { Snippet } from 'svelte';
 
 	type Props = {
 		hex: string;
+		splitHex?: string | null;
 		notchOpen?: boolean;
 		notchWidth?: number;
 		notchDepth?: number;
@@ -29,6 +32,7 @@
 
 	let {
 		hex,
+		splitHex = null,
 		notchOpen = false,
 		notchWidth = SWATCH_NOTCH_WIDTH.medium,
 		notchDepth = SWATCH_NOTCH_DEPTH,
@@ -80,6 +84,29 @@
 			notchRadius
 		})
 	);
+	let splitFill = $derived(splitHex !== null ? formatHex(splitHex) : null);
+	let splitGeometry = $derived.by(() => {
+		if (splitHex === null) return null;
+		const halfHeight = Math.max(0, (boxHeight - SPLIT_SWATCH_GAP) / 2);
+		return {
+			top: splitSwatchPath({
+				width: boxWidth,
+				height: halfHeight,
+				side: 'top',
+				notch: {
+					width: widthSpring.current,
+					depth: depthSpring.current,
+					radius: notchRadius
+				}
+			}),
+			bottom: splitSwatchPath({
+				width: boxWidth,
+				height: halfHeight,
+				side: 'bottom'
+			}),
+			bottomY: halfHeight + SPLIT_SWATCH_GAP
+		};
+	});
 	let rootClass = $derived(cn('relative', className));
 </script>
 
@@ -90,7 +117,14 @@
 		aria-hidden="true"
 		focusable="false"
 	>
-		<path d={path} {fill} />
+		{#if splitGeometry && splitFill !== null}
+			<path d={splitGeometry.top} {fill} />
+			<g transform="translate(0 {splitGeometry.bottomY})">
+				<path d={splitGeometry.bottom} fill={splitFill} />
+			</g>
+		{:else}
+			<path d={path} {fill} />
+		{/if}
 	</svg>
 	{#if children}
 		<div class="relative z-10 size-full">

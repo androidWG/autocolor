@@ -26,6 +26,7 @@ describe('module structure', () => {
 			'color/picker.ts',
 			'color/picker-session.ts',
 			'palette/index.ts',
+			'palette/colorblind.ts',
 			'palette/operations.ts',
 			'palette/contrast.ts',
 			'palette/contrast-selection.ts',
@@ -55,6 +56,7 @@ describe('module structure', () => {
 			expect(existsSync(join(srcLib, path)), path).toBe(true);
 		}
 		expect(existsSync(join(root, 'src/lib/components/palette/SwatchSurface.svelte'))).toBe(true);
+		expect(existsSync(join(root, 'src/lib/components/palette/SplitView.svelte'))).toBe(true);
 		expect(existsSync(join(root, 'src/lib/components/palette/BasicContrastPill.svelte'))).toBe(
 			true
 		);

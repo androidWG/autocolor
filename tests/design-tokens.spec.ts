@@ -210,6 +210,43 @@ describe('material tokens and kit guardrails', () => {
 		expect(lockIcon).toContain('scale var(--motion-duration-controls) var(--motion-ease-swift)');
 	});
 
+	it('anchors split controls in the top half and hides the original label while controls are open', () => {
+		const components = materials.slice(materials.indexOf('@layer components {'));
+		const controls = components.match(/\.material-swatch-controls \{([^}]+)\}/)?.[1] ?? '';
+		expect(controls).toContain('top: calc(50% - 106px);');
+		const lockedRest =
+			components.match(
+				/\.material-swatch-controls\[data-controls-state='locked-rest'\] \{([^}]+)\}/
+			)?.[1] ?? '';
+		expect(lockedRest).toContain('top: calc(100% - 246px);');
+
+		const splitControls =
+			components.match(/\[data-view='split'\] \.material-swatch-controls \{([^}]+)\}/)?.[1] ?? '';
+		expect(splitControls).toContain('top: calc(25% - 108px);');
+		expect(splitControls).not.toContain('transition');
+
+		const splitLocked =
+			components.match(
+				/\[data-view='split'\] \.material-swatch-controls\[data-controls-state='locked-rest'\] \{([^}]+)\}/
+			)?.[1] ?? '';
+		expect(splitLocked).toContain('top: calc(50% - 112px);');
+		expect(splitLocked).not.toContain('transition');
+
+		const splitHide =
+			components.match(
+				/\[data-view='split'\]\[data-split-controls-open='true'\] \[data-split-part='original'\] \{([^}]+)\}/
+			)?.[1] ?? '';
+		expect(splitHide.trim()).toBe('visibility: hidden;');
+		expect(splitHide).not.toContain('transition');
+
+		expect(components.indexOf("[data-view='split'] .material-swatch-controls")).toBeGreaterThan(
+			components.indexOf(".material-swatch-controls[data-controls-state='locked-rest']")
+		);
+		const swatchButton = components.match(/\.material-swatch-button \{([^}]+)\}/)?.[1] ?? '';
+		expect(swatchButton).toContain('--material-ink-disabled: var(--scheme-ink-disabled);');
+		expect(materials).not.toMatch(/\[--material-/);
+	});
+
 	it('uses fixed light ink on the compact trigger and glass recipes for picker controls', () => {
 		const trigger = materials.match(/\.material-dropdown-small-trigger \{([^}]+)\}/)?.[1];
 		expect(trigger).toContain('height: 23px;');

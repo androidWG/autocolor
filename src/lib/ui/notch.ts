@@ -22,6 +22,31 @@ export const SWATCH_NOTCH_WIDTH = {
 	wide: 150
 } as const;
 
+export const SPLIT_SWATCH_GAP = 8;
+export const SPLIT_SWATCH_RADIUS = 24;
+export const SPLIT_NOTCH_WIDTH = 49;
+export const SPLIT_NOTCH_DEPTH = 39;
+export const SPLIT_NOTCH_MOUTH_RADIUS = 18;
+export const SPLIT_NOTCH_TIP_RADIUS = 24.5;
+
+export interface SplitOuterNotch {
+	width?: number;
+	depth?: number;
+	radius?: number;
+}
+
+export interface SplitSwatchShape {
+	width: number;
+	height: number;
+	side: 'top' | 'bottom';
+	radius?: number;
+	notchWidth?: number;
+	notchDepth?: number;
+	mouthRadius?: number;
+	tipRadius?: number;
+	notch?: SplitOuterNotch | null;
+}
+
 function round(value: number): number {
 	return Math.round(value * 1000) / 1000;
 }
@@ -92,6 +117,134 @@ export function swatchPath({
 		curve(rb - bottomCurveLeft, h, 0, bottomRightStart + bottomCurveLeft, 0, bottomRightStart),
 		`V ${round(rt)}`,
 		curve(0, rt - topCurveLeft, rt - topCurveLeft, 0, rt, 0),
+		'Z'
+	);
+
+	return commands.join(' ');
+}
+
+/**
+ * Build one half of the split swatch silhouette. Both halves are rounded
+ * rectangles with a facing-edge Figma notch (49px core, 39px depth, 18px mouth
+ * fillets, 24.5px semicircular tip). The top side also accepts the existing
+ * hover/focus top-edge notch; the bottom side ignores it.
+ */
+export function splitSwatchPath({
+	width,
+	height,
+	side,
+	radius = SPLIT_SWATCH_RADIUS,
+	notchWidth = SPLIT_NOTCH_WIDTH,
+	notchDepth = SPLIT_NOTCH_DEPTH,
+	mouthRadius = SPLIT_NOTCH_MOUTH_RADIUS,
+	tipRadius = SPLIT_NOTCH_TIP_RADIUS,
+	notch = null
+}: SplitSwatchShape): string {
+	const w = Math.max(width, 0);
+	const h = Math.max(height, 0);
+	const r = clamp(radius, 0, Math.min(w, h) / 2);
+	const k = r * KAPPA;
+
+	const p = (x: number, y: number) => `${round(x)} ${round(y)}`;
+	const curve = (c1x: number, c1y: number, c2x: number, c2y: number, x: number, y: number) =>
+		`C ${p(c1x, c1y)} ${p(c2x, c2y)} ${p(x, y)}`;
+
+	const commands = [`M ${p(r, 0)}`];
+
+	// Facing-notch geometry shared by both sides.
+	const half = clamp(notchWidth / 2, 0, Math.max(0, w / 2 - r));
+	const coreWidth = half * 2;
+	const left = Math.floor((w - coreWidth) / 2);
+	const centerX = left + half;
+	const right = left + coreWidth;
+	const depth = clamp(notchDepth, 0, h);
+	const tip = clamp(tipRadius, 0, Math.min(half, depth));
+	const mouth = clamp(mouthRadius, 0, Math.max(0, Math.min(left - r, w - r - right, depth)));
+	const hasFacingNotch = half > 0 && depth > 0 && tip > 0;
+	const kMouth = mouth * KAPPA;
+	const kTip = tip * KAPPA;
+	const flareLeft = left - mouth;
+	const flareRight = right + mouth;
+
+	const outerHalf = clamp((notch?.width ?? 0) / 2, 0, Math.max(0, w / 2 - r));
+	const outerDepth = clamp(notch?.depth ?? 0, 0, Math.max(0, h - r));
+	const outerRadius = Math.min(notch?.radius ?? SWATCH_NOTCH_RADIUS, outerHalf, outerDepth / 2);
+	const hasOuterNotch = side === 'top' && outerHalf > 0 && outerDepth > 0 && outerRadius > 0;
+
+	// Top edge.
+	if (side === 'bottom' && hasFacingNotch) {
+		const tipY = depth;
+		const centerY = depth - tip;
+		commands.push(
+			`H ${round(flareLeft)}`,
+			curve(flareLeft + kMouth, 0, left, mouth - kMouth, left, mouth),
+			`V ${round(centerY)}`,
+			curve(left, centerY + kTip, centerX - kTip, tipY, centerX, tipY),
+			curve(centerX + kTip, tipY, right, centerY + kTip, right, centerY),
+			`V ${round(mouth)}`,
+			curve(right, mouth - kMouth, flareRight - kMouth, 0, flareRight, 0)
+		);
+	} else if (hasOuterNotch) {
+		const outerLeft = w / 2 - outerHalf;
+		const outerRight = w / 2 + outerHalf;
+		const topLeft = outerLeft - outerRadius;
+		const topRight = outerRight + outerRadius;
+		const kOuter = outerRadius * KAPPA;
+		commands.push(
+			`H ${round(topLeft)}`,
+			curve(topLeft + kOuter, 0, outerLeft, outerRadius - kOuter, outerLeft, outerRadius),
+			`V ${round(outerDepth - outerRadius)}`,
+			curve(
+				outerLeft,
+				outerDepth - outerRadius + kOuter,
+				outerLeft + outerRadius - kOuter,
+				outerDepth,
+				outerLeft + outerRadius,
+				outerDepth
+			),
+			`H ${round(outerRight - outerRadius)}`,
+			curve(
+				outerRight - outerRadius + kOuter,
+				outerDepth,
+				outerRight,
+				outerDepth - outerRadius + kOuter,
+				outerRight,
+				outerDepth - outerRadius
+			),
+			`V ${round(outerRadius)}`,
+			curve(outerRight, outerRadius - kOuter, topRight - kOuter, 0, topRight, 0)
+		);
+	}
+	commands.push(`H ${round(w - r)}`);
+
+	// Top-right corner, right edge and bottom-right corner.
+	commands.push(
+		curve(w - r + k, 0, w, r - k, w, r),
+		`V ${round(h - r)}`,
+		curve(w, h - r + k, w - r + k, h, w - r, h)
+	);
+
+	// Bottom edge.
+	if (side === 'top' && hasFacingNotch) {
+		const tipY = h - depth;
+		const centerY = h - depth + tip;
+		commands.push(
+			`H ${round(flareRight)}`,
+			curve(flareRight - kMouth, h, right, h - mouth + kMouth, right, h - mouth),
+			`V ${round(centerY)}`,
+			curve(right, centerY - kTip, centerX + kTip, tipY, centerX, tipY),
+			curve(centerX - kTip, tipY, left, centerY - kTip, left, centerY),
+			`V ${round(h - mouth)}`,
+			curve(left, h - mouth + kMouth, flareLeft + kMouth, h, flareLeft, h)
+		);
+	}
+	commands.push(`H ${round(r)}`);
+
+	// Bottom-left corner, left edge, top-left corner.
+	commands.push(
+		curve(r - k, h, 0, h - r + k, 0, h - r),
+		`V ${round(r)}`,
+		curve(0, r - k, r - k, 0, r, 0),
 		'Z'
 	);
 

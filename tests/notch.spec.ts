@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { swatchPath } from '#lib/ui/notch';
+import {
+	SPLIT_NOTCH_DEPTH,
+	SPLIT_NOTCH_MOUTH_RADIUS,
+	SPLIT_NOTCH_TIP_RADIUS,
+	SPLIT_NOTCH_WIDTH,
+	SPLIT_SWATCH_GAP,
+	SPLIT_SWATCH_RADIUS,
+	splitSwatchPath,
+	swatchPath
+} from '#lib/ui/notch';
 
 describe('swatchPath', () => {
 	it('matches the Figma contrast notch silhouette', () => {
@@ -33,5 +42,109 @@ describe('swatchPath', () => {
 		});
 		expect(tiny).not.toContain('NaN');
 		expect(tiny).toContain('M 24 0');
+	});
+});
+
+describe('splitSwatchPath', () => {
+	it('defines the Figma split gap and facing notch dimensions', () => {
+		expect(SPLIT_SWATCH_GAP).toBe(8);
+		expect(SPLIT_SWATCH_RADIUS).toBe(24);
+		expect(SPLIT_NOTCH_WIDTH).toBe(49);
+		expect(SPLIT_NOTCH_DEPTH).toBe(39);
+		expect(SPLIT_NOTCH_MOUTH_RADIUS).toBe(18);
+		expect(SPLIT_NOTCH_TIP_RADIUS).toBe(24.5);
+	});
+
+	it('matches the top-half Figma coordinates at 250×383', () => {
+		expect(splitSwatchPath({ width: 250, height: 383, side: 'top' })).toBe(
+			[
+				'M 24 0',
+				'H 226',
+				'C 239.255 0 250 10.745 250 24',
+				'V 359',
+				'C 250 372.255 239.255 383 226 383',
+				'H 167',
+				'C 157.059 383 149 374.941 149 365',
+				'V 368.5',
+				'C 149 354.969 138.031 344 124.5 344',
+				'C 110.969 344 100 354.969 100 368.5',
+				'V 365',
+				'C 100 374.941 91.941 383 82 383',
+				'H 24',
+				'C 10.745 383 0 372.255 0 359',
+				'V 24',
+				'C 0 10.745 10.745 0 24 0',
+				'Z'
+			].join(' ')
+		);
+	});
+
+	it('matches the mirrored bottom-half Figma coordinates at 250×383', () => {
+		expect(splitSwatchPath({ width: 250, height: 383, side: 'bottom' })).toBe(
+			[
+				'M 24 0',
+				'H 82',
+				'C 91.941 0 100 8.059 100 18',
+				'V 14.5',
+				'C 100 28.031 110.969 39 124.5 39',
+				'C 138.031 39 149 28.031 149 14.5',
+				'V 18',
+				'C 149 8.059 157.059 0 167 0',
+				'H 226',
+				'C 239.255 0 250 10.745 250 24',
+				'V 359',
+				'C 250 372.255 239.255 383 226 383',
+				'H 24',
+				'C 10.745 383 0 372.255 0 359',
+				'V 24',
+				'C 0 10.745 10.745 0 24 0',
+				'Z'
+			].join(' ')
+		);
+	});
+
+	it('applies the optional outer top notch only to the top side', () => {
+		const top = splitSwatchPath({
+			width: 250,
+			height: 383,
+			side: 'top',
+			notch: { width: 87, depth: 43, radius: 18 }
+		});
+		expect(top).toContain(
+			'M 24 0 H 63.5 C 73.441 0 81.5 8.059 81.5 18 V 25 C 81.5 34.941 89.559 43 99.5 43 H 150.5 C 160.441 43 168.5 34.941 168.5 25 V 18 C 168.5 8.059 176.559 0 186.5 0 H 226'
+		);
+		expect(top).toContain('C 157.059 383 149 374.941 149 365');
+
+		const bottom = splitSwatchPath({
+			width: 250,
+			height: 383,
+			side: 'bottom',
+			notch: { width: 87, depth: 43, radius: 18 }
+		});
+		expect(bottom).not.toContain('81.5 18');
+		expect(bottom).toContain('M 24 0 H 82');
+
+		const closed = splitSwatchPath({
+			width: 250,
+			height: 383,
+			side: 'top',
+			notch: { width: 87, depth: 0, radius: 18 }
+		});
+		expect(closed).not.toContain('81.5 18');
+		expect(closed).toContain('M 24 0 H 226');
+	});
+
+	it('stays finite for degenerate tiny sizes', () => {
+		for (const [width, height] of [
+			[0, 0],
+			[1, 1],
+			[2, 3],
+			[8, 8]
+		]) {
+			for (const side of ['top', 'bottom'] as const) {
+				const path = splitSwatchPath({ width, height, side });
+				expect(path).not.toMatch(/NaN|undefined|Infinity/);
+			}
+		}
 	});
 });
