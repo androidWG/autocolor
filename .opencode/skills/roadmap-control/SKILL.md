@@ -162,15 +162,15 @@ On PASS:
 
 ## Mode: plan
 
-Only for L/XL steps with a pending plan. Write `docs/plans/<step>-<slug>.md`; follow the exact path recorded in the roadmap marker.
+Only for L/XL steps with a pending plan. Produce `docs/plans/<step>-<slug>.md`; follow the exact path recorded in the roadmap marker. A read-only `oracle` subagent drafts the plan content; the control session writes or updates only that plan file.
 
 ### 1. Spawn a fresh plan subagent
 
-Always spawn a fresh subagent for each plan attempt (for example `subagent` with `agent: oracle` or the available planning agent). Never reuse a previous session.
+Always spawn a fresh `oracle` subagent for each plan attempt (`subagent` with `agent: oracle`). Never reuse a previous session.
 
 Give the subagent:
 
-- Repo path, branch, base HEAD commit, dirty state, and rule that this is docs-only.
+- Repo path, branch, base HEAD commit, dirty state, and rule that this is docs-only work.
 - `AGENTS.md`, `REDESIGN_ROADMAP.md` (full relevant phase/step, design notes, active decisions, supersedes rule, implementation plan rules), `docs/plans/README.md`.
 - The exact step text and acceptance criteria.
 - Related prior plan(s) and completed-step notes.
@@ -179,9 +179,11 @@ Give the subagent:
 - Rule: re-audit the current Figma `App` page at the start. Never use the `Animation` page for layout, look, or geometry; it is timing/easing reference only.
 - Rule: put every blocking UX/design/semantics question in the plan document using Plannotator question blocks (`:::question`, `:::question-multi`, `:::question-text`) with a `Recommended:` choice where appropriate. Do not move blocking questions only into chat.
 - Rule: decision-complete, not code-complete. Resolve unknowns and Figma facts, state/schema/persistence contract, component props/seams, locale keys (en/pt/fr with matching parameter names), supersedes/delete-after table, 2–4 runnable slices with checkpoints, verification matrix, and risks/open questions.
-- Rule: no source edits, commits, or implementation.
+- Rule: `oracle` is read-only and cannot edit files. Return the complete plan markdown in the final response. Do not edit, create, or commit files.
 
-### 2. Validate the returned plan
+### 2. Write and validate the returned plan
+
+Write the subagent's returned plan markdown to the exact plan path using a native file tool. The control session may edit only that plan document; never edit source files, tests, config, or roadmap markers in this step.
 
 Before opening Plannotator:
 
@@ -193,7 +195,7 @@ Before opening Plannotator:
 - Open UX questions are in Plannotator question blocks, not only prose.
 - No source files were modified by the plan subagent.
 
-If incomplete, return to a fresh subagent with the concrete gaps and revalidate. Do not open implementation.
+If incomplete, spawn a fresh `oracle` subagent with the concrete gaps, write its returned revision, and revalidate. Do not open implementation.
 
 ### 3. Plannotator gate
 
@@ -206,7 +208,7 @@ plannotator annotate docs/plans/<step>-<slug>.md --gate --json
 Wait for the reviewer decision; use a long timeout or managed background process with logs under `/tmp/opencode/`, and clean it up. Do not stop early or scrape the browser UI. Parse the JSON decision, not prose text.
 
 - `approved`: plan is approved. Proceed to update the roadmap marker.
-- `annotated` / feedback: send all annotations and question answers to a fresh plan subagent for revision (or revise in the control session only for tiny mechanical doc fixes). Revalidate the plan, then open Plannotator again. Repeat until `approved`.
+- `annotated` / feedback: send all annotations and question answers to a fresh `oracle` subagent, write its returned revision to the plan document, revalidate the plan, then open Plannotator again. Repeat until `approved`. Only tiny mechanical doc fixes may be applied directly by the control session.
 - `dismissed` / no approval / unanswered blocking questions: stop and report. Do not hand off.
 
 When the plan is approved, update `REDESIGN_ROADMAP.md`:
