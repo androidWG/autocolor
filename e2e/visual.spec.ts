@@ -278,7 +278,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.evaluate(() => {
 			for (const animation of document.getAnimations()) {
 				animation.pause();
-				animation.currentTime = 260;
+				animation.currentTime = 210;
 			}
 		});
 		await page.waitForTimeout(700);
