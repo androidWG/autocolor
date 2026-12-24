@@ -158,6 +158,32 @@ for (const theme of ['light', 'dark'] as const) {
 				fullPage: true
 			});
 		});
+
+		test(`colorblind split picker open over ${tone} swatch (${theme})`, async ({ page }) => {
+			await seedState(page, {
+				...DETERMINISTIC_STATE,
+				theme,
+				activeView: 'split',
+				colorblindType: 'protanopia',
+				colours: [swatch, '2f6f6a', '8fd0c0', 'c16a48', 'ceb700']
+			});
+			await page.goto('/');
+			const card = page.locator('#palette [role="listitem"]').first();
+			await expect(card).toBeVisible();
+			await expect(card).toHaveAttribute('data-view', 'split');
+			await page.evaluate(() => document.fonts.ready);
+			await card.hover({ position: { x: 20, y: 220 } });
+			await card.getByRole('button', { name: 'Edit' }).click();
+			await expect(card.locator('[data-picker-frame]')).toBeVisible();
+			await expect(card).toHaveAttribute('data-picker-open', 'true');
+			await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
+			await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+			await expect(page.locator('[title]')).toHaveCount(0);
+			await page.waitForTimeout(700);
+			await expect(page).toHaveScreenshot(`colorblind-split-picker-open-${tone}-${theme}.png`, {
+				fullPage: true
+			});
+		});
 	}
 
 	test(`contrast pass view (${theme})`, async ({ page }) => {

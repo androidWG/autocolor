@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { simulateColorblind } from '#lib/color/colorblind';
 import { contrastViewFor } from '#lib/palette/contrast';
 import { CONTRAST_DRAG_MIME } from '#lib/palette/contrast-selection';
 import { overlayToneFor } from '#lib/state/overlay';
@@ -454,46 +453,167 @@ describe('SwatchCard colorblind split view', () => {
 		}
 	});
 
-	it('hides SplitView and the arrow while the picker is open, then restores them with live simulated edits', async () => {
-		const onCopyHex = vi.fn();
+	it('keeps the split picker in the top half with the middle round-notch close button at 250×774', async () => {
+		await assertSplitPickerOpen({ width: '250px', height: '774px' });
+	});
+
+	it('keeps the split picker in the top half with the middle round-notch close button at 277×946', async () => {
+		await assertSplitPickerOpen({ width: '277px', height: '946px' });
+	});
+
+	for (const theme of ['light', 'dark'] as const) {
+		for (const hex of ['2274a5', 'e7eb90'] as const) {
+			it(`derives the split picker close button from the ${theme} app theme over a ${overlayToneFor(hex)}-tone swatch`, async () => {
+				const screen = await render(ColorblindHarness, {
+					hex,
+					mode: 'protanopia',
+					theme
+				});
+				const card = cardOf(screen.container);
+				await page.elementLocator(card).hover();
+				card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+				await expect.poll(() => card.querySelector('[data-picker-frame]') !== null).toBe(true);
+				const close = card.querySelector<HTMLButtonElement>(
+					'button[aria-label="Close colour picker"]'
+				)!;
+				expect(close).not.toBeNull();
+				expect(close.dataset.variant).toBe('glass');
+				expect(close.dataset.size).toBe('md');
+				expect(close.getAttribute('title')).toBeNull();
+				expect(close.closest('[data-overlay-tone]')).toBeNull();
+				const style = getComputedStyle(close);
+				expect(style.color).toBe(theme === 'light' ? 'rgb(25, 25, 25)' : 'rgb(245, 245, 245)');
+				if (theme === 'light') {
+					expect(style.backgroundColor).toMatch(/^rgba\(255, 255, 255, 0\.3\d*\)$/);
+				} else {
+					expect(style.backgroundColor).toMatch(/^rgba\(0, 0, 0, 0\.2\d*\)$/);
+				}
+				expect(style.backdropFilter).toContain('blur(16px)');
+				expect(card.querySelectorAll('[title]')).toHaveLength(0);
+			});
+		}
+	}
+
+	it('updates the visible simulated label live while the split picker is open, and closes on Escape or outside pointerdown', async () => {
 		const screen = await render(ColorblindHarness, {
 			hex: '2274a5',
-			mode: 'protanopia',
-			onCopyHex
+			mode: 'protanopia'
 		});
 		const card = cardOf(screen.container);
+		const frame = () => card.querySelector<HTMLElement>('[data-picker-frame]');
 		await page.elementLocator(card).hover();
-		await screen.getByRole('button', { name: 'Edit' }).click();
-		await expect.element(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
-		expect(card.dataset.view).toBe('split');
-		expect(card.dataset.pickerOpen).toBe('true');
-		expect(card.dataset.splitControlsOpen).toBeUndefined();
-		expect(card.querySelector('.material-swatch-controls')).toBeNull();
-		expect(card.querySelector('[data-split-part]')).toBeNull();
-		expect(arrowOf(card)).toBeNull();
-		const chip = card.querySelector<HTMLButtonElement>('button[aria-label="Copy #2274a5"]')!;
-		expect(chip).not.toBeNull();
-		expect(chip.closest('[data-split-part]')).toBeNull();
-		await page.elementLocator(chip).click();
-		expect(onCopyHex).toHaveBeenLastCalledWith('#2274a5');
-		expect(card.textContent).not.toContain('Cloisonné');
+		card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+		await expect.poll(() => frame() !== null).toBe(true);
+		const original = card.querySelector<HTMLElement>('[data-split-part="original"]')!;
+		const simulated = card.querySelector<HTMLElement>('[data-split-part="simulated"]')!;
+		expect(getComputedStyle(original).visibility).toBe('hidden');
+		expect(getComputedStyle(simulated).visibility).toBe('visible');
 
 		const hexInput = screen.getByLabelText('Hex value');
 		await hexInput.click();
 		await hexInput.fill('123456');
 		await userEvent.keyboard('{Enter}');
-		expect(card.style.backgroundColor).toBe('rgb(18, 52, 86)');
-		await screen.getByRole('button', { name: 'Close colour picker' }).click();
-		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
-		await expect.poll(() => card.querySelectorAll('[data-split-part]').length).toBe(2);
-		expect(arrowOf(card)).not.toBeNull();
-		const labels = Array.from(card.querySelectorAll<HTMLElement>('.material-color-code')).map(
-			(code) => code.textContent?.trim()
+		await expect.poll(() => card.style.backgroundColor).toBe('rgb(18, 52, 86)');
+		await expect
+			.poll(() => simulated.querySelector('.material-color-code')?.textContent?.trim())
+			.toBe('283358');
+		const simulatedButton = simulated.querySelector<HTMLButtonElement>('button')!;
+		expect(simulatedButton.getAttribute('aria-label')).toBe('Copy #283358');
+		expect(simulatedButton.getAttribute('aria-describedby')).toBe(
+			simulated.querySelector('.sr-only')!.id
 		);
-		expect(labels).toEqual([
-			'123456'.toUpperCase(),
-			simulateColorblind('123456', 'protanopia').toUpperCase()
-		]);
+		expect(getComputedStyle(original).visibility).toBe('hidden');
+		expect(card.textContent).not.toContain('Cloisonné');
+
+		frame()!.focus();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => frame()).toBeNull();
+		await expect.poll(() => document.activeElement?.getAttribute('aria-label')).toBe('Edit');
+		expect(card.dataset.pickerOpen).toBeUndefined();
+		expect(arrowOf(card)).not.toBeNull();
+		const restoredOriginal = card.querySelector<HTMLElement>('[data-split-part="original"]')!;
+		const outside = card.parentElement!.parentElement!;
+		(document.activeElement as HTMLElement | null)?.blur();
+		await page.elementLocator(outside).hover({ position: { x: 2, y: 2 } });
+		await expect.poll(() => card.dataset.splitControlsOpen).toBeUndefined();
+		expect(getComputedStyle(restoredOriginal).visibility).toBe('visible');
+
+		card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+		await expect.poll(() => frame() !== null).toBe(true);
+		document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		await expect.poll(() => frame()).toBeNull();
+		expect(card.querySelectorAll('[title]')).toHaveLength(0);
+	});
+
+	it('keeps tall split picker formats scrollable inside the top half at a short card height', async () => {
+		const screen = await render(ColorblindHarness, {
+			hex: '2274a5',
+			mode: 'protanopia',
+			width: '277px',
+			height: '622px'
+		});
+		const card = cardOf(screen.container);
+		const cardBox = card.getBoundingClientRect();
+		const halfHeight = (cardBox.height - 8) / 2;
+		await page.elementLocator(card).hover();
+		card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+		await expect.poll(() => card.querySelector('[data-picker-frame]') !== null).toBe(true);
+		await screen.getByRole('button', { name: 'Colour format Hex' }).click();
+		await page.getByRole('menuitemradio', { name: 'CMYK' }).click();
+		await expect.element(screen.getByRole('textbox', { name: 'Edit Cyan' })).toBeVisible();
+		const picker = card.querySelector<HTMLElement>('.material-picker-card')!;
+		const pickerBox = picker.getBoundingClientRect();
+		expect(pickerBox.top).toBeGreaterThanOrEqual(cardBox.top);
+		expect(pickerBox.bottom).toBeLessThanOrEqual(cardBox.top + halfHeight - 20.5);
+		expect(pickerBox.top + pickerBox.height / 2).toBeCloseTo(cardBox.top + halfHeight / 2, 0);
+		const closeBox = card
+			.querySelector<HTMLElement>('button[aria-label="Close colour picker"]')!
+			.getBoundingClientRect();
+		expect(closeBox.top).toBeGreaterThan(pickerBox.bottom);
+		const sliders = picker.querySelector<HTMLElement>('.material-picker-sliders')!;
+		expect(sliders.scrollHeight).toBeGreaterThan(sliders.clientHeight);
+		expect(card.querySelectorAll('[title]')).toHaveLength(0);
+	});
+
+	it('opens and closes the split picker immediately under reduced motion', async () => {
+		const session = cdp();
+		await session.send('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+		});
+		try {
+			const screen = await render(ColorblindHarness, {
+				hex: '2274a5',
+				mode: 'protanopia'
+			});
+			const card = cardOf(screen.container);
+			await page.elementLocator(card).hover();
+			card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+			await expect.poll(() => card.querySelector('[data-picker-frame]') !== null).toBe(true);
+			const close = card.querySelector<HTMLButtonElement>(
+				'button[aria-label="Close colour picker"]'
+			)!;
+			expect(close).not.toBeNull();
+			for (const element of [card.querySelector<HTMLElement>('[data-picker-frame]')!, close]) {
+				expect(
+					getComputedStyle(element)
+						.transitionDuration.split(',')
+						.every((part) => part.trim() === '0s')
+				).toBe(true);
+			}
+			const reducedPaths = surfaceOf(card).querySelectorAll('path');
+			expect(reducedPaths[0].getAttribute('d')).toContain('125 362.5');
+			expect(reducedPaths[0].getAttribute('d')).not.toContain('V 368.5');
+			expect(reducedPaths[1].getAttribute('d')).toBe(
+				splitSwatchPath({ width: 250, height: 383, side: 'bottom', facing: 'round' })
+			);
+			card.querySelector<HTMLElement>('[data-picker-frame]')!.focus();
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
+			expect(arrowOf(card)).not.toBeNull();
+			expect(card.querySelectorAll('[title]')).toHaveLength(0);
+		} finally {
+			await session.send('Emulation.setEmulatedMedia', { features: [] });
+		}
 	});
 
 	it('opens the hover outer notch on the top split half while leaving the bottom path unchanged', async () => {
@@ -609,4 +729,96 @@ async function assertSplitControlsPlacement(size: { width: string; height: strin
 	originalButton.focus();
 	expect(document.activeElement).toBe(originalButton);
 	originalButton.blur();
+}
+
+async function assertSplitPickerOpen(size: { width: string; height: string }) {
+	const onCopyHex = vi.fn();
+	const screen = await render(ColorblindHarness, {
+		hex: '2274a5',
+		mode: 'protanopia',
+		onCopyHex,
+		...size
+	});
+	const card = cardOf(screen.container);
+	const height = card.getBoundingClientRect().height;
+	const halfHeight = (height - 8) / 2;
+	await page.elementLocator(card).hover();
+	card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+	await expect.poll(() => card.querySelector('[data-picker-frame]') !== null).toBe(true);
+	const cardBox = card.getBoundingClientRect();
+	expect(card.dataset.view).toBe('split');
+	expect(card.dataset.pickerOpen).toBe('true');
+	expect(card.dataset.splitControlsOpen).toBeUndefined();
+	expect(card.querySelector('.material-swatch-controls')).toBeNull();
+	expect(arrowOf(card)).toBeNull();
+
+	const original = card.querySelector<HTMLElement>('[data-split-part="original"]')!;
+	const simulated = card.querySelector<HTMLElement>('[data-split-part="simulated"]')!;
+	expect(card.querySelectorAll('[data-split-part]')).toHaveLength(2);
+	expect(getComputedStyle(original).visibility).toBe('hidden');
+	expect(getComputedStyle(simulated).visibility).toBe('visible');
+	const originalButton = original.querySelector<HTMLButtonElement>('button')!;
+	originalButton.focus();
+	expect(document.activeElement).not.toBe(originalButton);
+	const simulatedCode = simulated.querySelector<HTMLElement>('.material-color-code')!;
+	const simulatedBox = simulatedCode.getBoundingClientRect();
+	expect(simulatedBox.top + simulatedBox.height / 2).toBeCloseTo(cardBox.top + height * 0.75, 0);
+	const simulatedButton = simulated.querySelector<HTMLButtonElement>('button')!;
+	simulatedButton.click();
+	expect(onCopyHex).toHaveBeenLastCalledWith('#5d6fa8');
+
+	const frame = card.querySelector<HTMLElement>('[data-picker-frame]')!;
+	expect(frame.querySelector('button[aria-label="Close colour picker"]')).toBeNull();
+	const picker = frame.querySelector<HTMLElement>('.material-picker-card')!;
+	const pickerBox = picker.getBoundingClientRect();
+	expect(pickerBox.left + pickerBox.width / 2).toBeCloseTo(cardBox.left + cardBox.width / 2, 0);
+	expect(pickerBox.top + pickerBox.height / 2).toBeCloseTo(cardBox.top + halfHeight / 2, 0);
+	expect(pickerBox.top).toBeGreaterThanOrEqual(cardBox.top);
+	expect(pickerBox.bottom).toBeLessThanOrEqual(cardBox.top + halfHeight - 20.5);
+	expect(pickerBox.bottom).toBeLessThanOrEqual(cardBox.top + halfHeight);
+	expect(card.textContent).not.toContain('Cloisonné');
+
+	const surface = surfaceOf(card);
+	const paths = Array.from(surface.querySelectorAll('path'));
+	expect(paths).toHaveLength(2);
+	const surfaceWidth = Math.round(cardBox.width);
+	const roundCenterX = surfaceWidth / 2;
+	const roundTipY = halfHeight - 20.5;
+	expect(paths[0].getAttribute('d')).toContain(`${roundCenterX} ${roundTipY}`);
+	expect(paths[0].getAttribute('d')).not.toContain(`V ${halfHeight - 14.5}`);
+	expect(paths[1].getAttribute('d')).toBe(
+		splitSwatchPath({ width: surfaceWidth, height: halfHeight, side: 'bottom', facing: 'round' })
+	);
+
+	const close = screen.getByRole('button', { name: 'Close colour picker' });
+	const closeElement = close.element() as HTMLButtonElement;
+	expect(card.querySelectorAll('button[aria-label="Close colour picker"]')).toHaveLength(1);
+	expect(closeElement.closest('[data-overlay-tone]')).toBeNull();
+	const closeBox = closeElement.getBoundingClientRect();
+	expect(closeBox.width).toBeCloseTo(46, 0);
+	expect(closeBox.height).toBeCloseTo(46, 0);
+	expect(closeBox.left + closeBox.width / 2).toBeCloseTo(cardBox.left + cardBox.width / 2, 0);
+	expect(closeBox.top + closeBox.height / 2).toBeCloseTo(cardBox.top + height / 2, 0);
+	expect(closeBox.top).toBeGreaterThan(pickerBox.bottom);
+	await page.elementLocator(closeElement).hover();
+	await expect.element(page.getByRole('tooltip')).toHaveTextContent('Close colour picker');
+	expect(card.querySelectorAll('[title]')).toHaveLength(0);
+
+	await close.click();
+	await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
+	await expect.poll(() => card.dataset.pickerOpen).toBeUndefined();
+	await expect.poll(() => document.activeElement?.getAttribute('aria-label')).toBe('Edit');
+	expect(arrowOf(card)).not.toBeNull();
+	const restoredPaths = Array.from(surfaceOf(card).querySelectorAll('path'));
+	expect(restoredPaths[0].getAttribute('d')).toContain(`V ${halfHeight - 14.5}`);
+	expect(restoredPaths[0].getAttribute('d')).not.toContain(`${roundCenterX} ${roundTipY}`);
+	expect(restoredPaths[1].getAttribute('d')).toBe(
+		splitSwatchPath({ width: surfaceWidth, height: halfHeight, side: 'bottom' })
+	);
+	const restoredOriginal = card.querySelector<HTMLElement>('[data-split-part="original"]')!;
+	const outside = card.parentElement!.parentElement!;
+	(document.activeElement as HTMLElement | null)?.blur();
+	await page.elementLocator(outside).hover({ position: { x: 2, y: 2 } });
+	await expect.poll(() => card.dataset.splitControlsOpen).toBeUndefined();
+	expect(getComputedStyle(restoredOriginal).visibility).toBe('visible');
 }

@@ -342,24 +342,71 @@ test('split controls stay in the top half, hide/restore the original label and h
 	await expect(unlockedCard).not.toHaveAttribute('data-split-controls-open', /.*/);
 	await expect(unlockedOriginal).toHaveCSS('visibility', 'visible');
 
-	// Picker-open edge hides SplitView and the arrow, keeps the original copy chip.
+	// Picker-open in split: picker stays in the top original half, the round-notch X
+	// closes it, and the bottom simulated label stays visible and copyable.
 	await unlockedCard.hover();
 	await unlockedCard.getByRole('button', { name: 'Edit' }).click();
 	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
 	await expect(unlockedCard).toHaveAttribute('data-picker-open', 'true');
 	await expect(unlockedCard).toHaveAttribute('data-view', 'split');
 	await expect(unlockedCard).not.toHaveAttribute('data-split-controls-open', /.*/);
-	await expect(unlockedCard.locator('[data-split-part]')).toHaveCount(0);
-	await expect(unlockedCard.locator('svg[viewBox="0 0 16 36"]')).toHaveCount(0);
 	await expect(unlockedCard.locator('.material-swatch-controls')).toHaveCount(0);
-	const pickerChip = unlockedCard.locator('button[aria-label="Copy #632b30"]');
-	await expect(pickerChip).toBeVisible();
-	await pickerChip.click();
-	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#632B30');
-	await unlockedCard.getByRole('button', { name: 'Close colour picker' }).click();
+	await expect(unlockedCard.locator('svg[viewBox="0 0 16 36"]')).toHaveCount(0);
+	await expect(unlockedCard.locator('[data-split-part]')).toHaveCount(2);
+	const originalPart = unlockedCard.locator('[data-split-part="original"]');
+	const simulatedPart = unlockedCard.locator('[data-split-part="simulated"]');
+	await expect(originalPart).toHaveCSS('visibility', 'hidden');
+	await expect(simulatedPart).toBeVisible();
+	await expect(
+		unlockedCard.locator('[data-picker-frame] button[aria-label="Close colour picker"]')
+	).toHaveCount(0);
+	const pickerBox = (await unlockedCard.locator('.material-picker-card').boundingBox())!;
+	cardBox = (await unlockedCard.boundingBox())!;
+	const pickerHalfHeight = (cardBox.height - 8) / 2;
+	expect(pickerBox.x + pickerBox.width / 2).toBeCloseTo(cardBox.x + cardBox.width / 2, 0);
+	expect(pickerBox.y + pickerBox.height / 2).toBeCloseTo(cardBox.y + pickerHalfHeight / 2, 0);
+	expect(pickerBox.y).toBeGreaterThanOrEqual(cardBox.y);
+	expect(pickerBox.y + pickerBox.height).toBeLessThanOrEqual(cardBox.y + pickerHalfHeight - 20.5);
+	const middleClose = unlockedCard.getByRole('button', { name: 'Close colour picker' });
+	await expect(middleClose).toBeVisible();
+	const middleBox = (await middleClose.boundingBox())!;
+	expect(middleBox.width).toBeCloseTo(46, 0);
+	expect(middleBox.height).toBeCloseTo(46, 0);
+	expect(middleBox.x + middleBox.width / 2).toBeCloseTo(cardBox.x + cardBox.width / 2, 0);
+	expect(middleBox.y + middleBox.height / 2).toBeCloseTo(cardBox.y + cardBox.height / 2, 0);
+	expect(middleBox.y).toBeGreaterThan(pickerBox.y + pickerBox.height);
+
+	const surfacePaths = unlockedCard.locator('.motion-swatch-surface path');
+	await expect(surfacePaths).toHaveCount(2);
+	const topRoundPath = (await surfacePaths.nth(0).getAttribute('d'))!;
+	const bottomRoundPath = (await surfacePaths.nth(1).getAttribute('d'))!;
+	expect(topRoundPath).toContain(` ${pickerHalfHeight - 20.5}`);
+	expect(topRoundPath).not.toContain(`V ${pickerHalfHeight - 14.5}`);
+	expect(bottomRoundPath).toContain(' 20.5');
+	expect(bottomRoundPath).not.toContain('V 14.5');
+
+	await expect(simulatedPart.locator('.material-color-code')).toHaveText('333230');
+	await simulatedPart.locator('button').click();
+	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#333230');
+	expect(
+		await originalPart.locator('button').evaluate((element) => {
+			(element as HTMLButtonElement).focus();
+			return document.activeElement === element;
+		})
+	).toBe(false);
+
+	await middleClose.click();
 	await expect.poll(() => unlockedCard.locator('[data-picker-frame]').count()).toBe(0);
+	await expect(unlockedCard).not.toHaveAttribute('data-picker-open', /.*/);
+	await expect(unlockedCard.getByRole('button', { name: 'Edit' })).toBeFocused();
 	await expect(unlockedCard.locator('[data-split-part]')).toHaveCount(2);
 	await expect(unlockedCard.locator('svg[viewBox="0 0 16 36"]')).toHaveCount(1);
+	const restoredTopPath = (await surfacePaths.nth(0).getAttribute('d'))!;
+	const restoredBottomPath = (await surfacePaths.nth(1).getAttribute('d'))!;
+	expect(restoredTopPath).toContain(`V ${pickerHalfHeight - 14.5}`);
+	expect(restoredTopPath).not.toContain(` ${pickerHalfHeight - 20.5}`);
+	expect(restoredBottomPath).toContain('V 14.5');
+	expect(restoredBottomPath).not.toContain(' 20.5');
 	await moveOutside(page);
 	await expect(unlockedCard.locator('[data-split-part="original"]')).toHaveCSS(
 		'visibility',
@@ -408,6 +455,47 @@ test('split controls stay inside the top half at a ~700px desktop viewport', asy
 	await expect(controls).toHaveAttribute('data-controls-state', 'locked-rest');
 	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'visible');
 	await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+
+	// Picker-open stays inside the top half at the shorter desktop height too.
+	await card.hover();
+	await card.getByRole('button', { name: 'Edit' }).click();
+	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
+	await expect(card).toHaveAttribute('data-picker-open', 'true');
+	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
+	await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+	const pickerBox = (await card.locator('.material-picker-card').boundingBox())!;
+	const shortCardBox = (await card.boundingBox())!;
+	expect(pickerBox.x + pickerBox.width / 2).toBeCloseTo(shortCardBox.x + shortCardBox.width / 2, 0);
+	expect(pickerBox.y + pickerBox.height / 2).toBeCloseTo(shortCardBox.y + halfHeight / 2, 0);
+	expect(pickerBox.y).toBeGreaterThanOrEqual(shortCardBox.y);
+	expect(pickerBox.y + pickerBox.height).toBeLessThanOrEqual(shortCardBox.y + halfHeight - 20.5);
+	const middleClose = card.getByRole('button', { name: 'Close colour picker' });
+	await expect(middleClose).toBeVisible();
+	const middleBox = (await middleClose.boundingBox())!;
+	expect(middleBox.x + middleBox.width / 2).toBeCloseTo(shortCardBox.x + shortCardBox.width / 2, 0);
+	expect(middleBox.y + middleBox.height / 2).toBeCloseTo(
+		shortCardBox.y + shortCardBox.height / 2,
+		0
+	);
+	expect(middleBox.y).toBeGreaterThan(pickerBox.y + pickerBox.height);
+	const shortPaths = card.locator('.motion-swatch-surface path');
+	await expect(shortPaths).toHaveCount(2);
+	const shortTop = (await shortPaths.nth(0).getAttribute('d'))!;
+	const shortBottom = (await shortPaths.nth(1).getAttribute('d'))!;
+	expect(shortTop).toContain(` ${halfHeight - 20.5}`);
+	expect(shortTop).not.toContain(`V ${halfHeight - 14.5}`);
+	expect(shortBottom).toContain(' 20.5');
+	expect(shortBottom).not.toContain('V 14.5');
+
+	await middleClose.click();
+	await expect.poll(() => card.locator('[data-picker-frame]').count()).toBe(0);
+	await expect(card).not.toHaveAttribute('data-picker-open', /.*/);
+	await moveOutside(page);
+	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'visible');
+	await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+	expect(await card.locator('.motion-swatch-surface path').nth(0).getAttribute('d')).toContain(
+		`V ${halfHeight - 14.5}`
+	);
 });
 
 test('split controls snap immediately under reduced motion', async ({ page }) => {

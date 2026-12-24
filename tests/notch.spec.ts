@@ -134,6 +134,45 @@ describe('splitSwatchPath', () => {
 		expect(closed).toContain('M 24 0 H 226');
 	});
 
+	it('cuts a rounded circular facing notch with tangent mouth fillets into both halves', () => {
+		const top = splitSwatchPath({ width: 250, height: 383, side: 'top', facing: 'round' });
+		const bottom = splitSwatchPath({ width: 250, height: 383, side: 'bottom', facing: 'round' });
+
+		expect(top).not.toBe(splitSwatchPath({ width: 250, height: 383, side: 'top' }));
+		expect(bottom).not.toBe(splitSwatchPath({ width: 250, height: 383, side: 'bottom' }));
+
+		// 49px round opening (2 * 24.5) centred in the 8px gap, cut 20.5px into each half.
+		expect(top).toContain('H 161.363');
+		expect(top).toContain('125 362.5');
+		expect(top).toContain('145.962 374.318');
+		expect(top).toContain('104.038 374.318');
+		expect(top).toContain('88.637 383');
+		expect(bottom).toContain('H 88.637');
+		expect(bottom).toContain('125 20.5');
+		expect(bottom).toContain('145.962 8.682');
+		expect(bottom).toContain('104.038 8.682');
+		expect(bottom).toContain('161.363 0');
+
+		const topNotch = top.slice(top.indexOf('H 161.363'), top.indexOf('H 24'));
+		const bottomNotch = bottom.slice(bottom.indexOf('M 24 0'), bottom.indexOf('H 226'));
+		for (const notch of [topNotch, bottomNotch]) {
+			// Mouth fillets and the circular cut are smooth cubic curves, not sharp corners.
+			expect(notch.match(/C /g)).toHaveLength(4);
+			expect(notch).not.toMatch(/\b[VLQ]\b/);
+		}
+	});
+
+	it('scales the round facing notch with the card width and half height', () => {
+		const top = splitSwatchPath({ width: 277, height: 469, side: 'top', facing: 'round' });
+		const bottom = splitSwatchPath({ width: 277, height: 469, side: 'bottom', facing: 'round' });
+		expect(top).toContain('H 174.863');
+		expect(top).toContain('138.5 448.5');
+		expect(bottom).toContain('H 102.137');
+		expect(bottom).toContain('138.5 20.5');
+		expect(top).not.toMatch(/NaN|undefined|Infinity/);
+		expect(bottom).not.toMatch(/NaN|undefined|Infinity/);
+	});
+
 	it('stays finite for degenerate tiny sizes', () => {
 		for (const [width, height] of [
 			[0, 0],
@@ -142,8 +181,10 @@ describe('splitSwatchPath', () => {
 			[8, 8]
 		]) {
 			for (const side of ['top', 'bottom'] as const) {
-				const path = splitSwatchPath({ width, height, side });
-				expect(path).not.toMatch(/NaN|undefined|Infinity/);
+				for (const facing of ['notch', 'round'] as const) {
+					const path = splitSwatchPath({ width, height, side, facing });
+					expect(path).not.toMatch(/NaN|undefined|Infinity/);
+				}
 			}
 		}
 	});

@@ -234,10 +234,21 @@ describe('material tokens and kit guardrails', () => {
 
 		const splitHide =
 			components.match(
-				/\[data-view='split'\]\[data-split-controls-open='true'\] \[data-split-part='original'\] \{([^}]+)\}/
+				/\[data-view='split'\]\[data-split-controls-open='true'\] \[data-split-part='original'\],\s*\[data-view='split'\]\[data-picker-open='true'\] \[data-split-part='original'\] \{([^}]+)\}/
 			)?.[1] ?? '';
 		expect(splitHide.trim()).toBe('visibility: hidden;');
 		expect(splitHide).not.toContain('transition');
+
+		const splitPickerFrame =
+			components.match(
+				/\[data-view='split'\]\[data-picker-open='true'\] \[data-picker-frame\] \{([^}]+)\}/
+			)?.[1] ?? '';
+		expect(splitPickerFrame).toContain('position: absolute;');
+		expect(splitPickerFrame).toContain('top: 0;');
+		expect(splitPickerFrame).toContain('left: 0;');
+		expect(splitPickerFrame).toContain('right: 0;');
+		expect(splitPickerFrame).toContain('height: calc(50% - 4px);');
+		expect(splitPickerFrame).not.toContain('transition');
 
 		expect(components.indexOf("[data-view='split'] .material-swatch-controls")).toBeGreaterThan(
 			components.indexOf(".material-swatch-controls[data-controls-state='locked-rest']")
