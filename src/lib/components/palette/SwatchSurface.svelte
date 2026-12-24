@@ -19,6 +19,7 @@
 	type Props = {
 		hex: string;
 		splitHex?: string | null;
+		splitPickerOpen?: boolean;
 		notchOpen?: boolean;
 		notchWidth?: number;
 		notchDepth?: number;
@@ -33,6 +34,7 @@
 	let {
 		hex,
 		splitHex = null,
+		splitPickerOpen = false,
 		notchOpen = false,
 		notchWidth = SWATCH_NOTCH_WIDTH.medium,
 		notchDepth = SWATCH_NOTCH_DEPTH,
@@ -88,11 +90,13 @@
 	let splitGeometry = $derived.by(() => {
 		if (splitHex === null) return null;
 		const halfHeight = Math.max(0, (boxHeight - SPLIT_SWATCH_GAP) / 2);
+		const facing = splitPickerOpen ? 'round' : 'notch';
 		return {
 			top: splitSwatchPath({
 				width: boxWidth,
 				height: halfHeight,
 				side: 'top',
+				facing,
 				notch: {
 					width: widthSpring.current,
 					depth: depthSpring.current,
@@ -102,7 +106,8 @@
 			bottom: splitSwatchPath({
 				width: boxWidth,
 				height: halfHeight,
-				side: 'bottom'
+				side: 'bottom',
+				facing
 			}),
 			bottomY: halfHeight + SPLIT_SWATCH_GAP
 		};

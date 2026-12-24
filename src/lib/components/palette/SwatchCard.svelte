@@ -369,6 +369,7 @@
 		<SwatchSurface
 			{hex}
 			splitHex={isSplit && split ? split.simulatedHex : null}
+			splitPickerOpen={isSplit && pickerOpen}
 			notchOpen={notchActive}
 			{notchWidth}
 			notchDepth={43}
@@ -482,7 +483,7 @@
 						<ColorName name={colourName} />
 					</div>
 				</div>
-			{:else if isSplit && split && !pickerOpen}
+			{:else if isSplit && split}
 				<div class="relative flex size-full min-h-0 flex-col items-center">
 					{#if interactive && dropSide === 'before'}
 						<span class="pointer-events-none absolute inset-y-0 left-0 z-[20] w-[3px] bg-app-accent"
@@ -493,6 +494,26 @@
 						></span>
 					{/if}
 					<SplitView model={split} {onCopyHex} />
+					{#if interactive && pickerOpen}
+						<div
+							bind:this={pickerFrame}
+							id={pickerContentId}
+							class="pointer-events-auto flex max-h-full min-h-0 w-full shrink flex-col items-center justify-center gap-2.5 px-6 py-6 outline-none"
+							role="dialog"
+							aria-label={m.picker_title()}
+							tabindex="-1"
+							data-picker-frame
+						>
+							<ColorPicker
+								value={hex}
+								onchange={onHexChange}
+								format={colorFormat}
+								onformatchange={onFormatChange}
+								tone={overlayTone}
+								oncopy={onCopyText ?? onCopyHex}
+							/>
+						</div>
+					{/if}
 				</div>
 			{:else}
 				<div class="relative flex size-full min-h-0 flex-col items-center">
@@ -582,6 +603,17 @@
 		>
 			<path d="M8 1V35M1 28L8 35L15 28" />
 		</svg>
+	{:else if isSplit && pickerOpen}
+		<div class="absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2">
+			<IconButton
+				icon={XIcon}
+				size="md"
+				variant="glass"
+				label={m.picker_close()}
+				tooltipTether={controlsTether}
+				onclick={() => closePicker(true)}
+			/>
+		</div>
 	{/if}
 
 	{#if isContrastDrag}

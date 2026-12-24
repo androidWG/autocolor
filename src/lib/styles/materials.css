@@ -594,8 +594,17 @@
 		top: calc(50% - 112px);
 	}
 
-	[data-view='split'][data-split-controls-open='true'] [data-split-part='original'] {
+	[data-view='split'][data-split-controls-open='true'] [data-split-part='original'],
+	[data-view='split'][data-picker-open='true'] [data-split-part='original'] {
 		visibility: hidden;
+	}
+
+	[data-view='split'][data-picker-open='true'] [data-picker-frame] {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: calc(50% - 4px);
 	}
 
 	.material-swatch-controls-group {

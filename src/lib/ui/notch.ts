@@ -45,10 +45,58 @@ export interface SplitSwatchShape {
 	mouthRadius?: number;
 	tipRadius?: number;
 	notch?: SplitOuterNotch | null;
+	facing?: 'notch' | 'round';
+}
+
+interface RoundFacingNotch {
+	centerX: number;
+	radius: number;
+	fillet: number;
+	gapHalf: number;
+	depth: number;
+	flareHalf: number;
+	tangentX: number;
+	tangentInset: number;
 }
 
 function round(value: number): number {
 	return Math.round(value * 1000) / 1000;
+}
+
+/**
+ * Geometry for the picker-open close-button cutout: a circle centred in the
+ * split gap, with concave fillets tangent to both the facing edge and the
+ * circle. Reuses the split notch tip/mouth radii and stays finite when clamped
+ * to small cards.
+ */
+function roundFacingNotch(
+	width: number,
+	height: number,
+	cornerRadius: number,
+	tipRadius: number,
+	mouthRadius: number
+): RoundFacingNotch | null {
+	const gapHalf = SPLIT_SWATCH_GAP / 2;
+	const availableHalf = Math.max(0, width / 2 - cornerRadius);
+	const radius = Math.min(tipRadius, availableHalf, gapHalf + height);
+	if (height <= 0 || radius <= gapHalf || mouthRadius <= 0) return null;
+	const depth = radius - gapHalf;
+	const maxFilletByWidth =
+		(availableHalf * availableHalf - radius * radius + gapHalf * gapHalf) / (2 * depth);
+	const fillet = Math.min(mouthRadius, maxFilletByWidth, height);
+	if (!(fillet > 0)) return null;
+	const flareHalf = Math.sqrt(radius * radius - gapHalf * gapHalf + 2 * fillet * depth);
+	if (!Number.isFinite(flareHalf) || flareHalf > availableHalf + 1e-6) return null;
+	return {
+		centerX: width / 2,
+		radius,
+		fillet,
+		gapHalf,
+		depth,
+		flareHalf,
+		tangentX: (radius * flareHalf) / (radius + fillet),
+		tangentInset: (fillet * depth) / (radius + fillet)
+	};
 }
 
 /**
@@ -138,7 +186,8 @@ export function splitSwatchPath({
 	notchDepth = SPLIT_NOTCH_DEPTH,
 	mouthRadius = SPLIT_NOTCH_MOUTH_RADIUS,
 	tipRadius = SPLIT_NOTCH_TIP_RADIUS,
-	notch = null
+	notch = null,
+	facing = 'notch'
 }: SplitSwatchShape): string {
 	const w = Math.max(width, 0);
 	const h = Math.max(height, 0);
@@ -148,6 +197,39 @@ export function splitSwatchPath({
 	const p = (x: number, y: number) => `${round(x)} ${round(y)}`;
 	const curve = (c1x: number, c1y: number, c2x: number, c2y: number, x: number, y: number) =>
 		`C ${p(c1x, c1y)} ${p(c2x, c2y)} ${p(x, y)}`;
+	const arc = (
+		centerX: number,
+		centerY: number,
+		arcRadius: number,
+		startX: number,
+		startY: number,
+		endX: number,
+		endY: number,
+		direction: 1 | -1
+	): string => {
+		const startAngle = Math.atan2(startY - centerY, startX - centerX);
+		const endAngle = Math.atan2(endY - centerY, endX - centerX);
+		let delta = endAngle - startAngle;
+		if (direction > 0) {
+			if (delta <= 0) delta += Math.PI * 2;
+		} else if (delta >= 0) {
+			delta -= Math.PI * 2;
+		}
+		const alpha = (4 / 3) * Math.tan(delta / 4);
+		const handle = alpha * arcRadius;
+		const startTangentX = -Math.sin(startAngle);
+		const startTangentY = Math.cos(startAngle);
+		const endTangentX = -Math.sin(endAngle);
+		const endTangentY = Math.cos(endAngle);
+		return curve(
+			startX + handle * startTangentX,
+			startY + handle * startTangentY,
+			endX - handle * endTangentX,
+			endY - handle * endTangentY,
+			endX,
+			endY
+		);
+	};
 
 	const commands = [`M ${p(r, 0)}`];
 
@@ -160,7 +242,8 @@ export function splitSwatchPath({
 	const depth = clamp(notchDepth, 0, h);
 	const tip = clamp(tipRadius, 0, Math.min(half, depth));
 	const mouth = clamp(mouthRadius, 0, Math.max(0, Math.min(left - r, w - r - right, depth)));
-	const hasFacingNotch = half > 0 && depth > 0 && tip > 0;
+	const hasFacingNotch = facing === 'notch' && half > 0 && depth > 0 && tip > 0;
+	const roundNotch = facing === 'round' ? roundFacingNotch(w, h, r, tipRadius, mouthRadius) : null;
 	const kMouth = mouth * KAPPA;
 	const kTip = tip * KAPPA;
 	const flareLeft = left - mouth;
@@ -172,7 +255,43 @@ export function splitSwatchPath({
 	const hasOuterNotch = side === 'top' && outerHalf > 0 && outerDepth > 0 && outerRadius > 0;
 
 	// Top edge.
-	if (side === 'bottom' && hasFacingNotch) {
+	if (side === 'bottom' && roundNotch) {
+		const edgeY = 0;
+		const inward = 1;
+		const circleY = edgeY - inward * roundNotch.gapHalf;
+		const tangentY = edgeY + inward * roundNotch.tangentInset;
+		const tipY = edgeY + inward * roundNotch.depth;
+		const filletY = edgeY + inward * roundNotch.fillet;
+		const leftFilletX = roundNotch.centerX - roundNotch.flareHalf;
+		const rightFilletX = roundNotch.centerX + roundNotch.flareHalf;
+		const leftTangentX = roundNotch.centerX - roundNotch.tangentX;
+		const rightTangentX = roundNotch.centerX + roundNotch.tangentX;
+		commands.push(
+			`H ${round(leftFilletX)}`,
+			arc(leftFilletX, filletY, roundNotch.fillet, leftFilletX, edgeY, leftTangentX, tangentY, 1),
+			arc(
+				roundNotch.centerX,
+				circleY,
+				roundNotch.radius,
+				leftTangentX,
+				tangentY,
+				roundNotch.centerX,
+				tipY,
+				-1
+			),
+			arc(
+				roundNotch.centerX,
+				circleY,
+				roundNotch.radius,
+				roundNotch.centerX,
+				tipY,
+				rightTangentX,
+				tangentY,
+				-1
+			),
+			arc(rightFilletX, filletY, roundNotch.fillet, rightTangentX, tangentY, rightFilletX, edgeY, 1)
+		);
+	} else if (side === 'bottom' && hasFacingNotch) {
 		const tipY = depth;
 		const centerY = depth - tip;
 		commands.push(
@@ -225,7 +344,52 @@ export function splitSwatchPath({
 	);
 
 	// Bottom edge.
-	if (side === 'top' && hasFacingNotch) {
+	if (side === 'top' && roundNotch) {
+		const edgeY = h;
+		const inward = -1;
+		const circleY = edgeY - inward * roundNotch.gapHalf;
+		const tangentY = edgeY + inward * roundNotch.tangentInset;
+		const tipY = edgeY + inward * roundNotch.depth;
+		const filletY = edgeY + inward * roundNotch.fillet;
+		const leftFilletX = roundNotch.centerX - roundNotch.flareHalf;
+		const rightFilletX = roundNotch.centerX + roundNotch.flareHalf;
+		const leftTangentX = roundNotch.centerX - roundNotch.tangentX;
+		const rightTangentX = roundNotch.centerX + roundNotch.tangentX;
+		commands.push(
+			`H ${round(rightFilletX)}`,
+			arc(
+				rightFilletX,
+				filletY,
+				roundNotch.fillet,
+				rightFilletX,
+				edgeY,
+				rightTangentX,
+				tangentY,
+				1
+			),
+			arc(
+				roundNotch.centerX,
+				circleY,
+				roundNotch.radius,
+				rightTangentX,
+				tangentY,
+				roundNotch.centerX,
+				tipY,
+				-1
+			),
+			arc(
+				roundNotch.centerX,
+				circleY,
+				roundNotch.radius,
+				roundNotch.centerX,
+				tipY,
+				leftTangentX,
+				tangentY,
+				-1
+			),
+			arc(leftFilletX, filletY, roundNotch.fillet, leftTangentX, tangentY, leftFilletX, edgeY, 1)
+		);
+	} else if (side === 'top' && hasFacingNotch) {
 		const tipY = h - depth;
 		const centerY = h - depth + tip;
 		commands.push(
