@@ -36,12 +36,15 @@
 
 	const surface = getSurfaceContext();
 	let fade = $state({ top: false, bottom: false });
+	let overflowing = $state(false);
+	let settled = $state(false);
 
 	function observeOverflow(scroller: HTMLElement) {
 		const rows = scroller.firstElementChild;
 		const content = scroller.parentElement;
 		if (!rows || !content || !open || maxHeight === undefined) return;
 		const cap = maxHeight;
+		const rowList = rows;
 		const style = getComputedStyle(content);
 		const chrome =
 			parseFloat(style.paddingTop) +
@@ -50,13 +53,14 @@
 			parseFloat(style.borderBottomWidth);
 		function update() {
 			fade = overflowFade(scroller);
+			overflowing = rowList.clientHeight + chrome > cap + 0.5;
 		}
 		const observer = new ResizeObserver(() => {
-			const height = Math.min(rows.clientHeight + chrome, cap);
+			const height = Math.min(rowList.clientHeight + chrome, cap);
 			content.style.setProperty('--option-list-height', `${height}px`);
 			update();
 		});
-		observer.observe(rows);
+		observer.observe(rowList);
 		observer.observe(scroller);
 		scroller.addEventListener('scroll', update);
 		return () => {
@@ -76,11 +80,33 @@
 			parseFloat(style.borderBottomWidth || '0');
 		contentEl.style.setProperty('--option-list-height', `${height}px`);
 	}
+
+	// Keep clipping while the list grows or shrinks, then let row shadows bleed
+	// past the frame once the open motion has settled.
+	function observeContent(contentEl: HTMLElement) {
+		settled = false;
+		if (!open) return;
+		measureNaturalHeight(contentEl);
+		const heightAnimation = contentEl
+			.getAnimations()
+			.find(
+				(animation) => (animation as CSSAnimation).animationName === 'motion-option-list-in-height'
+			);
+		if (!heightAnimation || heightAnimation.playState === 'finished') {
+			settled = true;
+			return;
+		}
+		const finish = () => {
+			settled = true;
+		};
+		heightAnimation.addEventListener('finish', finish);
+		return () => heightAnimation.removeEventListener('finish', finish);
+	}
 </script>
 
 <DropdownMenu.Portal>
 	<DropdownMenu.Content
-		{@attach measureNaturalHeight}
+		{@attach observeContent}
 		{side}
 		{align}
 		{sideOffset}
@@ -95,8 +121,9 @@
 		style={maxHeight !== undefined ? `max-height:${maxHeight}px` : undefined}
 		data-variant={variant}
 		data-open={open ? 'true' : 'false'}
+		data-settled={settled ? 'true' : 'false'}
 		class={cn(
-			'material-option-list z-50 flex motion-option-list flex-col overflow-hidden outline-none data-[size=md]:rounded-option-list data-[size=md]:p-2',
+			'material-option-list z-50 flex motion-option-list flex-col outline-none data-[size=md]:rounded-option-list data-[size=md]:p-2',
 			widthClass,
 			className
 		)}
@@ -104,7 +131,8 @@
 		{#if maxHeight !== undefined}
 			<div
 				{@attach observeOverflow}
-				class="min-h-0 [scrollbar-width:none] overflow-y-auto overscroll-contain"
+				data-overflowing={overflowing ? 'true' : 'false'}
+				class="material-option-list-scroller min-h-0 [scrollbar-width:none] overscroll-contain"
 			>
 				<div class="w-max min-w-full">{@render children()}</div>
 			</div>

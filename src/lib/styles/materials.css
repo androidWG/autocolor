@@ -273,6 +273,7 @@
 
 	.material-option-list {
 		@apply material;
+		overflow: hidden;
 		border: 1px solid transparent;
 		--material-shine: var(--scheme-menu-shine);
 		--material-shine-hover: var(--scheme-menu-shine);
@@ -283,6 +284,19 @@
 		--material-blur: var(--material-blur-menu);
 		--material-blur-hover: var(--material-blur-menu);
 		--material-ink: var(--scheme-ink);
+	}
+
+	.material-option-list[data-open='true'][data-settled='true'] {
+		overflow: visible;
+	}
+
+	.material-option-list-scroller {
+		overflow-y: auto;
+	}
+
+	.material-option-list[data-settled='true']
+		.material-option-list-scroller[data-overflowing='false'] {
+		overflow: visible;
 	}
 
 	.material-option-list[data-variant='glass'] {

@@ -32,7 +32,13 @@ describe('OptionList', () => {
 			await expect.element(menu).toHaveAttribute('data-fade-top', 'false');
 			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'true');
 
-			const scroller = list.querySelector<HTMLElement>('.overflow-y-auto')!;
+			const scroller = list.querySelector<HTMLElement>('.material-option-list-scroller')!;
+			await vi.waitFor(() => {
+				expect(list.dataset.settled).toBe('true');
+				expect(getComputedStyle(list).overflowY).toBe('visible');
+				expect(getComputedStyle(scroller).overflowY).toBe('auto');
+				expect(scroller.dataset.overflowing).toBe('true');
+			});
 			scroller.scrollTop = rowHeight / 2;
 			await expect.element(menu).toHaveAttribute('data-fade-top', 'true');
 			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'true');
@@ -54,6 +60,14 @@ describe('OptionList', () => {
 			await expect.poll(() => (menu.element() as HTMLElement).offsetHeight).toBe(naturalHeight);
 			await expect.element(menu).toHaveAttribute('data-fade-top', 'false');
 			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'false');
+			const list = menu.element() as HTMLElement;
+			const scroller = list.querySelector<HTMLElement>('.material-option-list-scroller')!;
+			await vi.waitFor(() => {
+				expect(list.dataset.settled).toBe('true');
+				expect(getComputedStyle(list).overflowY).toBe('visible');
+				expect(scroller.dataset.overflowing).toBe('false');
+				expect(getComputedStyle(scroller).overflowY).toBe('visible');
+			});
 		});
 	}
 
@@ -71,7 +85,7 @@ describe('OptionList', () => {
 			expect(getComputedStyle(edge).backgroundImage).toContain('15%');
 			expect(getComputedStyle(edge).pointerEvents).toBe('none');
 		}
-		const scroller = list.querySelector<HTMLElement>('.overflow-y-auto')!;
+		const scroller = list.querySelector<HTMLElement>('.material-option-list-scroller')!;
 		await vi.waitFor(() => {
 			expect(list.dataset.fadeTop).toBe('false');
 			expect(list.dataset.fadeBottom).toBe('true');
