@@ -239,7 +239,9 @@ describe('material tokens and kit guardrails', () => {
 				`linear-gradient(to ${direction}, var(--scheme-menu-fill) 0%, transparent 15%)`
 			);
 		}
-		expect(materials).toMatch(/\.material-option-list-fade \{[^}]*pointer-events: none;/);
+		expect(materials).toMatch(
+			/\.material-option-list-fade \{[^}]*border-radius: inherit;[^}]*pointer-events: none;/
+		);
 	});
 
 	it('uses channel-specific gradient stops for picker tracks', () => {

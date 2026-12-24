@@ -69,6 +69,23 @@ describe('OptionList', () => {
 				expect(getComputedStyle(scroller).overflowY).toBe('visible');
 			});
 		});
+
+		it(`${size}: hides both fades when rows fill the cap exactly`, async () => {
+			await render(OptionListHarness, { size, maxHeight, count: 5 });
+			await page.getByRole('button', { name: 'Choose' }).click();
+			const menu = page.getByRole('menu');
+			await expect.element(menu).toBeVisible();
+			await expect.poll(() => (menu.element() as HTMLElement).offsetHeight).toBe(maxHeight);
+			const list = menu.element() as HTMLElement;
+			const scroller = list.querySelector<HTMLElement>('.material-option-list-scroller')!;
+			await vi.waitFor(() => {
+				expect(list.dataset.settled).toBe('true');
+				expect(scroller.dataset.overflowing).toBe('false');
+				expect(list.dataset.fadeTop).toBe('false');
+				expect(list.dataset.fadeBottom).toBe('false');
+				expect(getComputedStyle(scroller).overflowY).toBe('visible');
+			});
+		});
 	}
 
 	it('caps the border box at five 34px rows (188px) and fades only the edges with more content', async () => {

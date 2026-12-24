@@ -52,8 +52,9 @@
 			parseFloat(style.borderTopWidth) +
 			parseFloat(style.borderBottomWidth);
 		function update() {
-			fade = overflowFade(scroller);
-			overflowing = rowList.clientHeight + chrome > cap + 0.5;
+			const doesOverflow = rowList.clientHeight + chrome > cap + 0.5;
+			overflowing = doesOverflow;
+			fade = doesOverflow ? overflowFade(scroller) : { top: false, bottom: false };
 		}
 		const observer = new ResizeObserver(() => {
 			const height = Math.min(rowList.clientHeight + chrome, cap);
