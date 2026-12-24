@@ -43,8 +43,8 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. Written fo
 ## Current position
 
 - Branch: `redesign`
-- Current step: **Phase 3, Step 3.2 Colorblind navigation and filter dropdown complete.** Next up: **Step 3.3 Split original/simulated swatch view**. Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
-- Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 3.3, 4.2, 5.1, 5.3, 6.2, 6.2a (2.2 done at `docs/plans/2.2-contrast-view.md`; 1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
+- Current step: **Phase 3, Step 3.2 Colorblind navigation and filter dropdown complete.** Next up: **Step 3.3 Split original/simulated swatch view** (L, plan written, awaiting `/step-next`). Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
+- Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 4.2, 5.1, 5.3, 6.2, 6.2a (3.3 written at `docs/plans/3.3-colorblind-split.md`; 2.2 done at `docs/plans/2.2-contrast-view.md`; 1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
 - Module structure: **Step 1.6 completed**; new modules go in their concern folders (`color/`, `palette/`, `generate/`, `labels/`, `state/`, `ui/`, `browser/`, `data/`) per the 2026-12-21 module-structure decisions.
 - Pre-existing unrelated user changes on branch: `TODO.md`, `.idea/` files. Leave them alone unless asked.
 
@@ -378,7 +378,7 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
   - **Supersedes/delete-after:** Remove duplicated schema mode list/type now; no duplicate selector or storage key. The colorblind list's former centered 6px placement is replaced by left-aligned 10px placement.
 
 - [ ] **3.3 Split original/simulated swatch view**
-  - **Plan: pending** (L) — `docs/plans/3.3-colorblind-split.md`
+  - **Plan: written** (L) — `docs/plans/3.3-colorblind-split.md`
   - Implement `View=Split` cards: original color top, simulated color bottom, divider notch/arrows, labels/hex; animate divider/card states per Figma.
   - Keep colors display-only: no generation, lock, or copy behavior changes; copy still copies true hex unless Figma explicitly specifies otherwise.
   - **Tests:** unit test for display-only invariance (simulation never touches palette/locks); component test for filter change + split view; E2E colorblind flow; visual snapshots of split cards per filter.
