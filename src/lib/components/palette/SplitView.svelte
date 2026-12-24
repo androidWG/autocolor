@@ -38,7 +38,7 @@
 						aria-describedby={originalPrefixId}
 						onclick={() => onCopyHex(formatHex(model.originalHex))}
 					>
-						<ColorCode hex={model.originalHex} variant="transparent" />
+						<ColorCode hex={model.originalHex} variant="transparent" class="motion-split-label" />
 					</button>
 				{/snippet}
 			</GlassTooltip>
@@ -64,7 +64,13 @@
 						aria-describedby={simulatedPrefixId}
 						onclick={() => onCopyHex(formatHex(model.simulatedHex))}
 					>
-						<ColorCode hex={model.simulatedHex} variant="transparent" />
+						{#key model.mode}
+							<ColorCode
+								hex={model.simulatedHex}
+								variant="transparent"
+								class="motion-split-label"
+							/>
+						{/key}
 					</button>
 				{/snippet}
 			</GlassTooltip>
