@@ -3,10 +3,13 @@
 	import { Tooltip } from 'bits-ui';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
 	import type { PickerColorFormat } from '#lib/color/color';
+	import type { ContrastSwatchView } from '#lib/palette/contrast';
 
 	type Props = {
 		hex?: string;
 		locked?: boolean;
+		disabled?: boolean;
+		contrast?: ContrastSwatchView | null;
 		theme?: 'light' | 'dark';
 		pair?: boolean;
 		height?: string;
@@ -25,6 +28,8 @@
 	let {
 		hex = '2274a5',
 		locked = false,
+		disabled = false,
+		contrast = null,
 		theme = 'light',
 		pair = false,
 		height = '600px',
@@ -53,6 +58,8 @@
 			index={0}
 			total={2}
 			locked={isLocked}
+			{disabled}
+			{contrast}
 			{onRemove}
 			onToggleLock={() => {
 				toggled = !isLocked;

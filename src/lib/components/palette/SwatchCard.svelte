@@ -16,6 +16,7 @@
 	import { cn } from '#lib/ui/cn';
 	import { controlsState, dropTarget, moveTarget } from '#lib/ui/swatch-controls';
 	import SwatchSurface from '#lib/components/palette/SwatchSurface.svelte';
+	import ContrastView from '#lib/components/palette/ContrastView.svelte';
 	import ColorPicker from '#lib/components/kit/ColorPicker.svelte';
 	import ColorCode from '#lib/components/kit/ColorCode.svelte';
 	import ColorName from '#lib/components/kit/ColorName.svelte';
@@ -24,6 +25,7 @@
 	import IconButton from '#lib/components/kit/IconButton.svelte';
 	import SwatchOverlay from '#lib/components/kit/SwatchOverlay.svelte';
 	import type { GlassTooltipPayload } from '#lib/ui/tooltip';
+	import type { ContrastSwatchView } from '#lib/palette/contrast';
 
 	type Props = {
 		hex: string;
@@ -31,6 +33,7 @@
 		total: number;
 		locked: boolean;
 		disabled?: boolean;
+		contrast?: ContrastSwatchView | null;
 		onRemove: () => void;
 		onToggleLock: () => void;
 		onCopyHex: (hex: string) => void;
@@ -49,6 +52,7 @@
 		total,
 		locked,
 		disabled = false,
+		contrast = null,
 		onRemove,
 		onToggleLock,
 		onCopyHex,
@@ -77,10 +81,13 @@
 
 	let hexLabel = $derived(formatHex(hex));
 	let colourName = $derived(nearestColorName(hexLabel) ?? hexLabel.slice(1).toUpperCase());
+	let isContrast = $derived(!disabled && contrast !== null);
+	let view = $derived(disabled ? 'disabled' : isContrast ? 'contrast' : 'default');
+	let interactive = $derived(!disabled && !isContrast);
 	let active = $derived(
-		!disabled && (hovered || focused || isDragging || pickerOpen || shadesOpen)
+		interactive && (hovered || focused || isDragging || pickerOpen || shadesOpen)
 	);
-	let notchActive = $derived(!disabled && !shadesOpen && (hovered || focused || isDragging));
+	let notchActive = $derived(interactive && !shadesOpen && (hovered || focused || isDragging));
 	let controls = $derived(controlsState({ active, locked }));
 	let controlsCollapsed = $derived(controls === 'locked-rest');
 	let overlayTone = $derived(overlayToneFor(hex));
@@ -94,7 +101,16 @@
 		'material-swatch-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';
 
 	$effect(() => {
-		if (isDragging) pickerOpen = false;
+		if (isDragging && interactive) pickerOpen = false;
+	});
+
+	$effect(() => {
+		if (!interactive) {
+			pickerOpen = false;
+			shadesOpen = false;
+			isDragging = false;
+			dropSide = null;
+		}
 	});
 
 	$effect(() => {
@@ -205,18 +221,20 @@
 
 <svelte:window onkeydown={pickerKeydown} onpointerdown={outsidePointerdown} />
 
+<!-- svelte-ignore a11y_role_supports_aria_props -->
 <div
 	class={cn(
 		'group/swatch relative min-w-0 flex-1 cursor-default',
 		'rounded-[24px]',
-		disabled ? 'opacity-40' : '',
 		isDragging ? 'outline-2 outline-offset-[-6px] outline-white/90 outline-dashed' : ''
 	)}
 	style="background-color: {hexLabel}"
 	role="listitem"
+	data-view={view}
 	data-locked={locked ? 'true' : 'false'}
-	data-shades-open={shadesOpen ? 'true' : undefined}
-	data-picker-open={pickerOpen ? 'true' : undefined}
+	data-shades-open={interactive && shadesOpen ? 'true' : undefined}
+	data-picker-open={interactive && pickerOpen ? 'true' : undefined}
+	aria-disabled={disabled ? 'true' : undefined}
 	bind:this={rootEl}
 	onfocusin={(event) => {
 		focused =
@@ -225,9 +243,9 @@
 	onfocusout={() => {
 		focused = false;
 	}}
-	ondragover={dragOver}
-	ondragleave={() => (dropSide = null)}
-	ondrop={drop}
+	ondragover={interactive ? dragOver : undefined}
+	ondragleave={interactive ? () => (dropSide = null) : undefined}
+	ondrop={interactive ? drop : undefined}
 >
 	<div class="pointer-events-none absolute inset-0 bg-app-bg" aria-hidden="true"></div>
 	<SwatchOverlay {hex} class="relative size-full">
@@ -238,196 +256,216 @@
 			notchDepth={43}
 			topRadius={24}
 			bottomRadius={24}
+			surfaceClass="group-data-[view=disabled]/swatch:opacity-40"
 			class="size-full"
 		>
-			<div class="relative flex size-full min-h-0 flex-col items-center">
-				{#if dropSide === 'before'}
-					<span class="pointer-events-none absolute inset-y-0 left-0 z-[20] w-[3px] bg-app-accent"
-					></span>
-				{:else if dropSide === 'after'}
-					<span class="pointer-events-none absolute inset-y-0 right-0 z-[20] w-[3px] bg-app-accent"
-					></span>
-				{/if}
+			{#if isContrast && contrast}
+				<ContrastView model={contrast} hex={hexLabel} {onCopyHex} {colourName} />
+			{:else}
+				<div class="relative flex size-full min-h-0 flex-col items-center">
+					{#if interactive && dropSide === 'before'}
+						<span class="pointer-events-none absolute inset-y-0 left-0 z-[20] w-[3px] bg-app-accent"
+						></span>
+					{:else if interactive && dropSide === 'after'}
+						<span
+							class="pointer-events-none absolute inset-y-0 right-0 z-[20] w-[3px] bg-app-accent"
+						></span>
+					{/if}
 
-				{#if !pickerOpen}
-					<div class="material-swatch-controls" data-controls-state={controls}>
-						<div
-							class="material-swatch-controls-group"
-							data-controls-group="before"
-							inert={controlsCollapsed}
-						>
-							<GlassTooltip label={m.tool_remove()} tether={controlsTether}>
+					{#if interactive && !pickerOpen}
+						<div class="material-swatch-controls" data-controls-state={controls}>
+							<div
+								class="material-swatch-controls-group"
+								data-controls-group="before"
+								inert={controlsCollapsed}
+							>
+								<GlassTooltip label={m.tool_remove()} tether={controlsTether}>
+									{#snippet trigger(triggerProps)}
+										<button
+											{...triggerProps}
+											type="button"
+											class={controlButtonClass}
+											aria-label={m.tool_remove()}
+											onclick={onRemove}
+										>
+											<XIcon size={24} strokeWidth={2} aria-hidden="true" />
+										</button>
+									{/snippet}
+								</GlassTooltip>
+								<GlassTooltip label={m.tool_shades()} tether={controlsTether}>
+									{#snippet trigger(triggerProps)}
+										<button
+											{...triggerProps}
+											type="button"
+											class={controlButtonClass}
+											aria-label={m.tool_shades()}
+											aria-pressed={shadesOpen}
+											onclick={() => (shadesOpen = !shadesOpen)}
+										>
+											<Rows3Icon size={24} strokeWidth={2} aria-hidden="true" />
+										</button>
+									{/snippet}
+								</GlassTooltip>
+							</div>
+
+							<GlassTooltip
+								label={locked ? m.tool_unlock() : m.tool_lock()}
+								tether={controlsTether}
+							>
 								{#snippet trigger(triggerProps)}
 									<button
 										{...triggerProps}
 										type="button"
 										class={controlButtonClass}
-										aria-label={m.tool_remove()}
-										onclick={onRemove}
+										aria-label={locked ? m.tool_unlock() : m.tool_lock()}
+										aria-pressed={locked}
+										onclick={onToggleLock}
 									>
-										<XIcon size={24} strokeWidth={2} aria-hidden="true" />
+										<span class="material-swatch-lock-icon" data-locked={locked ? 'true' : 'false'}>
+											<LockOpenIcon
+												size={24}
+												strokeWidth={2}
+												aria-hidden="true"
+												data-glyph="open"
+											/>
+											<LockIcon size={24} strokeWidth={2} aria-hidden="true" data-glyph="closed" />
+										</span>
 									</button>
 								{/snippet}
 							</GlassTooltip>
-							<GlassTooltip label={m.tool_shades()} tether={controlsTether}>
-								{#snippet trigger(triggerProps)}
-									<button
-										{...triggerProps}
-										type="button"
-										class={controlButtonClass}
-										aria-label={m.tool_shades()}
-										aria-pressed={shadesOpen}
-										onclick={() => (shadesOpen = !shadesOpen)}
-									>
-										<Rows3Icon size={24} strokeWidth={2} aria-hidden="true" />
-									</button>
-								{/snippet}
-							</GlassTooltip>
-						</div>
 
-						<GlassTooltip label={locked ? m.tool_unlock() : m.tool_lock()} tether={controlsTether}>
-							{#snippet trigger(triggerProps)}
-								<button
-									{...triggerProps}
-									type="button"
-									class={controlButtonClass}
-									aria-label={locked ? m.tool_unlock() : m.tool_lock()}
-									aria-pressed={locked}
-									onclick={onToggleLock}
-								>
-									<span class="material-swatch-lock-icon" data-locked={locked ? 'true' : 'false'}>
-										<LockOpenIcon size={24} strokeWidth={2} aria-hidden="true" data-glyph="open" />
-										<LockIcon size={24} strokeWidth={2} aria-hidden="true" data-glyph="closed" />
-									</span>
-								</button>
-							{/snippet}
-						</GlassTooltip>
-
-						<div
-							class="material-swatch-controls-group"
-							data-controls-group="after"
-							inert={controlsCollapsed}
-						>
-							<GlassTooltip label={m.tool_edit()} tether={controlsTether}>
-								{#snippet trigger(triggerProps)}
-									<button
-										{...triggerProps}
-										bind:this={editButton}
-										type="button"
-										class={controlButtonClass}
-										aria-label={m.tool_edit()}
-										aria-expanded={pickerOpen}
-										aria-controls={pickerContentId}
-										onclick={() => (pickerOpen = !pickerOpen)}
-									>
-										<SquarePenIcon size={24} strokeWidth={2} aria-hidden="true" />
-									</button>
-								{/snippet}
-							</GlassTooltip>
-						</div>
-					</div>
-				{/if}
-
-				<div
-					class="pointer-events-none flex size-full min-h-0 flex-col items-center justify-end gap-16 py-[76px]"
-				>
-					{#if pickerOpen}
-						<div
-							bind:this={pickerFrame}
-							id={pickerContentId}
-							class="pointer-events-auto flex max-h-full min-h-0 w-full shrink flex-col items-center justify-center gap-2.5 px-6 outline-none"
-							role="dialog"
-							aria-label={m.picker_title()}
-							tabindex="-1"
-							data-picker-frame
-						>
-							<ColorPicker
-								value={hex}
-								onchange={onHexChange}
-								format={colorFormat}
-								onformatchange={onFormatChange}
-								tone={overlayTone}
-								oncopy={onCopyText ?? onCopyHex}
-							/>
-							<IconButton
-								icon={XIcon}
-								size="md"
-								variant="glass"
-								label={m.picker_close()}
-								tooltipTether={controlsTether}
-								class="pointer-events-auto text-scheme-ink"
-								onclick={() => closePicker(true)}
-							/>
+							<div
+								class="material-swatch-controls-group"
+								data-controls-group="after"
+								inert={controlsCollapsed}
+							>
+								<GlassTooltip label={m.tool_edit()} tether={controlsTether}>
+									{#snippet trigger(triggerProps)}
+										<button
+											{...triggerProps}
+											bind:this={editButton}
+											type="button"
+											class={controlButtonClass}
+											aria-label={m.tool_edit()}
+											aria-expanded={pickerOpen}
+											aria-controls={pickerContentId}
+											onclick={() => (pickerOpen = !pickerOpen)}
+										>
+											<SquarePenIcon size={24} strokeWidth={2} aria-hidden="true" />
+										</button>
+									{/snippet}
+								</GlassTooltip>
+							</div>
 						</div>
 					{/if}
 
-					<div class="pointer-events-none flex shrink-0 flex-col items-center gap-2">
-						<GlassTooltip label={m.tool_copy_hex()}>
-							{#snippet trigger(triggerProps)}
-								<button
-									{...triggerProps}
-									type="button"
-									class="pointer-events-auto rounded-color-code outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-scheme-ink"
-									aria-label={m.copy_hex({ hex: hexLabel })}
-									onclick={() => onCopyHex(hexLabel)}
-								>
-									<ColorCode {hex} />
-								</button>
-							{/snippet}
-						</GlassTooltip>
-						<ColorName name={colourName} />
+					<div
+						class="pointer-events-none flex size-full min-h-0 flex-col items-center justify-end gap-16 py-[76px]"
+					>
+						{#if interactive && pickerOpen}
+							<div
+								bind:this={pickerFrame}
+								id={pickerContentId}
+								class="pointer-events-auto flex max-h-full min-h-0 w-full shrink flex-col items-center justify-center gap-2.5 px-6 outline-none"
+								role="dialog"
+								aria-label={m.picker_title()}
+								tabindex="-1"
+								data-picker-frame
+							>
+								<ColorPicker
+									value={hex}
+									onchange={onHexChange}
+									format={colorFormat}
+									onformatchange={onFormatChange}
+									tone={overlayTone}
+									oncopy={onCopyText ?? onCopyHex}
+								/>
+								<IconButton
+									icon={XIcon}
+									size="md"
+									variant="glass"
+									label={m.picker_close()}
+									tooltipTether={controlsTether}
+									class="pointer-events-auto text-scheme-ink"
+									onclick={() => closePicker(true)}
+								/>
+							</div>
+						{/if}
+
+						<div class="pointer-events-none flex shrink-0 flex-col items-center gap-2">
+							{#if interactive}
+								<GlassTooltip label={m.tool_copy_hex()}>
+									{#snippet trigger(triggerProps)}
+										<button
+											{...triggerProps}
+											type="button"
+											class="pointer-events-auto rounded-color-code outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-scheme-ink"
+											aria-label={m.copy_hex({ hex: hexLabel })}
+											onclick={() => onCopyHex(hexLabel)}
+										>
+											<ColorCode {hex} />
+										</button>
+									{/snippet}
+								</GlassTooltip>
+							{:else}
+								<ColorCode {hex} />
+							{/if}
+							<ColorName name={colourName} />
+						</div>
 					</div>
 				</div>
-			</div>
+			{/if}
 		</SwatchSurface>
 	</SwatchOverlay>
 
-	<div
-		class={cn(
-			'absolute top-0 left-1/2 z-30 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink transition-opacity duration-200',
-			notchActive ? 'opacity-100' : 'opacity-0'
-		)}
-		inert={shadesOpen}
-	>
-		<GlassTooltip label={m.tool_drag()} tether={actionsTether}>
-			{#snippet trigger(triggerProps)}
-				<div
-					{...dragTriggerProps(triggerProps as Record<string, unknown>)}
-					role="button"
-					tabindex="0"
-					class="grid size-9 shrink-0 cursor-grab place-items-center rounded-full opacity-30 outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent data-[dragging=true]:cursor-grabbing"
-					data-dragging={isDragging ? 'true' : undefined}
-					aria-label={m.tool_drag()}
-					aria-keyshortcuts="ArrowLeft ArrowRight"
-					draggable="true"
-					ondragstart={startDrag}
-					ondragend={endDrag}
-					onkeydown={gripKeys}
-				>
-					<GripIcon size={18} strokeWidth={2} aria-hidden="true" />
-				</div>
-			{/snippet}
-		</GlassTooltip>
-		<GlassTooltip label={m.tool_contrast()} tether={actionsTether}>
-			{#snippet trigger(triggerProps)}
-				<button
-					{...triggerProps}
-					type="button"
-					class={actionButtonClass}
-					data-size="sm"
-					aria-label={m.tool_contrast()}
-					onclick={onContrast}
-				>
-					<ContrastIcon size={18} strokeWidth={2} aria-hidden="true" />
-				</button>
-			{/snippet}
-		</GlassTooltip>
-	</div>
+	{#if interactive}
+		<div
+			class={cn(
+				'absolute top-0 left-1/2 z-30 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink transition-opacity duration-200',
+				notchActive ? 'opacity-100' : 'opacity-0'
+			)}
+			inert={shadesOpen}
+		>
+			<GlassTooltip label={m.tool_drag()} tether={actionsTether}>
+				{#snippet trigger(triggerProps)}
+					<div
+						{...dragTriggerProps(triggerProps as Record<string, unknown>)}
+						role="button"
+						tabindex="0"
+						class="grid size-9 shrink-0 cursor-grab place-items-center rounded-full opacity-30 outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent data-[dragging=true]:cursor-grabbing"
+						data-dragging={isDragging ? 'true' : undefined}
+						aria-label={m.tool_drag()}
+						aria-keyshortcuts="ArrowLeft ArrowRight"
+						draggable="true"
+						ondragstart={startDrag}
+						ondragend={endDrag}
+						onkeydown={gripKeys}
+					>
+						<GripIcon size={18} strokeWidth={2} aria-hidden="true" />
+					</div>
+				{/snippet}
+			</GlassTooltip>
+			<GlassTooltip label={m.tool_contrast()} tether={actionsTether}>
+				{#snippet trigger(triggerProps)}
+					<button
+						{...triggerProps}
+						type="button"
+						class={actionButtonClass}
+						data-size="sm"
+						aria-label={m.tool_contrast()}
+						onclick={onContrast}
+					>
+						<ContrastIcon size={18} strokeWidth={2} aria-hidden="true" />
+					</button>
+				{/snippet}
+			</GlassTooltip>
+		</div>
 
-	<GlassTooltipGroup tether={controlsTether} />
-	<GlassTooltipGroup tether={actionsTether} />
+		<GlassTooltipGroup tether={controlsTether} />
+		<GlassTooltipGroup tether={actionsTether} />
+	{/if}
 
-	{#if !pickerOpen && index < total - 1}
+	{#if interactive && !pickerOpen && index < total - 1}
 		<button
 			type="button"
 			class={cn(

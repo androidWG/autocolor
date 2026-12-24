@@ -16,8 +16,12 @@
 		updateColour as updateColourSlot
 	} from '#lib/palette/operations';
 	import { handleShortcutEvent } from '#lib/browser/shortcuts';
+	import { contrastViewFor } from '#lib/palette/contrast';
 	import {
+		DEFAULT_CONTRAST_PAIR,
+		normaliseContrastPair,
 		type ColorblindType,
+		type ContrastPair,
 		type PersistedState,
 		type SwatchView,
 		type TweakDraft
@@ -36,11 +40,14 @@
 	let activeView = $state<SwatchView>(initial.activeView);
 	let colorblindType = $state<ColorblindType>(initial.colorblindType);
 	let colorFormat = $state(initial.colorFormat);
+	let contrastPair = $state<ContrastPair>([initial.contrastPair[0], initial.contrastPair[1]]);
 	let tweakActive = $state(initial.tweakActive);
 	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
 	let version = $state(0);
 	let ready = $state(false);
 	let navigationMode = $derived(navigationModeFor(activeView, tweakActive));
+	let contrastMode = $derived(navigationMode === 'contrast');
+	let resolvedContrastPair = $derived(normaliseContrastPair(contrastPair, colours.length));
 
 	function toPersistedState(): PersistedState {
 		return {
@@ -52,6 +59,7 @@
 			activeView,
 			colorblindType,
 			colorFormat,
+			contrastPair: [contrastPair[0], contrastPair[1]],
 			tweakActive,
 			tweakDraft: { ...tweakDraft }
 		};
@@ -73,7 +81,8 @@
 		activeView = saved.activeView;
 		colorblindType = saved.colorblindType;
 		colorFormat = saved.colorFormat;
-		tweakActive = saved.tweakActive;
+		contrastPair = [saved.contrastPair[0], saved.contrastPair[1]];
+		tweakActive = saved.activeView === 'contrast' ? false : saved.tweakActive;
 		tweakDraft = { ...saved.tweakDraft };
 		setThemePreference(saved.theme, document.documentElement);
 		return true;
@@ -112,7 +121,14 @@
 	}
 
 	function openTweak() {
+		activeView = 'default';
 		tweakActive = true;
+	}
+
+	function enterContrast() {
+		contrastPair = [DEFAULT_CONTRAST_PAIR[0], DEFAULT_CONTRAST_PAIR[1]];
+		activeView = 'contrast';
+		tweakActive = false;
 	}
 
 	function backToDefault() {
@@ -209,18 +225,25 @@
 	>
 		{#key version}
 			{#each colours as hex, index (index)}
+				{@const compared =
+					contrastMode && (index === resolvedContrastPair[0] || index === resolvedContrastPair[1])}
+				{@const contrastModel = compared
+					? contrastViewFor(index, colours, resolvedContrastPair)
+					: null}
 				<SwatchCard
 					{hex}
 					{index}
 					total={colours.length}
 					locked={locked[index] ?? false}
+					disabled={contrastMode && !compared}
+					contrast={contrastModel}
 					onRemove={() => removeColour(index)}
 					onToggleLock={() => toggleLock(index)}
 					onCopyHex={(value: string) => copyText(clipboardHex(value))}
 					onAdd={() => addColourAfter(index)}
 					onMove={moveColour}
 					onHexChange={(value: string) => updateColour(index, value)}
-					onContrast={() => (activeView = 'contrast')}
+					onContrast={enterContrast}
 					{colorFormat}
 					onFormatChange={(next: PickerColorFormat) => (colorFormat = next)}
 					onCopyText={(text: string) => copyText(text)}

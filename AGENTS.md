@@ -109,6 +109,7 @@ Keep this table current: when adding, moving, or deleting a module, component, r
 | `src/lib/color/picker-session.ts` | Ephemeral picker session: drafts, retention, caches, sync, copy strings                                |
 | `src/lib/palette/index.ts`        | Palette-level structural metrics (hue families, neutrals, tonal range, separation)                     |
 | `src/lib/palette/operations.ts`   | Pure palette operations: size, add midpoint, remove, move, lock, update                                |
+| `src/lib/palette/contrast.ts`     | Contrast Check paired view model, WCAG preview outcomes, ratio/stat display formatters                 |
 | `src/lib/generate/stats.ts`       | Seeded PRNG (mulberry32), Gaussian/Gamma/Dirichlet samplers, quantiles                                 |
 | `src/lib/generate/generator.ts`   | Method constants, tuning defaults, Auto dispatch, harmony generation                                   |
 | `src/lib/generate/auto/`          | Runtime Auto generator: prior loader, recipe sampler, energy, annealing, tuning, defaults              |
@@ -132,7 +133,7 @@ Keep this table current: when adding, moving, or deleting a module, component, r
 | `src/lib/styles/motion.css`       | Dialog/dropdown/overlay keyframes and `motion-*` utilities                                             |
 | `src/lib/components/kit/`         | Semantic primitives incl. `ColorPicker` and `DropdownSmall`; icons are direct `@lucide/svelte` imports |
 | `src/lib/components/shell/`       | App shell (Navigation, settings)                                                                       |
-| `src/lib/components/palette/`     | Palette components (`SwatchCard.svelte`, `SwatchSurface.svelte`)                                       |
+| `src/lib/components/palette/`     | Palette components (`SwatchCard.svelte`, `SwatchSurface.svelte`, `ContrastView.svelte`)                |
 | `src/routes/layout.css`           | Imports `#lib/styles/tokens.css`, `materials.css` and `motion.css`; base/global rules                  |
 | `src/routes/+page.svelte`         | Wires palette state/operations to UI; persistence, copy, shortcuts                                     |
 | `tests/`                          | Vitest node + Chromium browser specs and design-token/message/structure guards (`#lib` imports)        |

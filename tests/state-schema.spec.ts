@@ -11,7 +11,6 @@ import {
 } from '#lib/state/schema';
 
 const V2_STATE: PersistedState = {
-	colorFormat: 'rgb',
 	version: 2,
 	colours: ['1d2b2a', '2f6f6a'],
 	locked: [true, false],
@@ -20,6 +19,8 @@ const V2_STATE: PersistedState = {
 	activeView: 'contrast',
 	colorblindType: 'deuteranopia',
 	tweakActive: true,
+	colorFormat: 'rgb',
+	contrastPair: [1, 0],
 	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 }
 };
 
@@ -54,6 +55,7 @@ describe('state v2 validation', () => {
 		expect(normalised?.activeView).toBe('default');
 		expect(normalised?.colorblindType).toBe('protanopia');
 		expect(normalised?.tweakActive).toBe(false);
+		expect(normalised?.contrastPair).toEqual([0, 1]);
 		expect(normalised?.tweakDraft).toEqual({
 			hue: TWEAK_DRAFT_LIMITS.hue.max,
 			saturation: TWEAK_DRAFT_LIMITS.saturation.min,
@@ -88,6 +90,17 @@ it('defaults absent or unsupported picker format in existing v2 data', () => {
 	}
 });
 
+it('defaults missing contrast pairs and rejects invalid stored pairs', () => {
+	for (const pair of [undefined, [0, 0], [0, 2], [-1, 0], [0.5, 1], [0, 1, 2]]) {
+		expect(parseV2State(JSON.stringify({ ...V2_STATE, contrastPair: pair }))?.contrastPair).toEqual(
+			[0, 1]
+		);
+	}
+	expect(parseV2State(JSON.stringify({ ...V2_STATE, contrastPair: [1, 0] }))?.contrastPair).toEqual(
+		[1, 0]
+	);
+});
+
 describe('state schema helpers', () => {
 	it('registers version migrations through a registry map', () => {
 		const legacy = JSON.stringify({
@@ -98,6 +111,7 @@ describe('state schema helpers', () => {
 		const migrated = STATE_MIGRATIONS[1](legacy);
 		expect(migrated?.version).toBe(2);
 		expect(migrated?.colours).toEqual(['1d2b2a', '2f6f6a']);
+		expect(migrated?.contrastPair).toEqual([0, 1]);
 		expect(STATE_MIGRATIONS[99]).toBeUndefined();
 	});
 

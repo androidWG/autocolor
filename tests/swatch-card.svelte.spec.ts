@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { formatPickerColor } from '#lib/color/color';
+import { contrastViewFor } from '#lib/palette/contrast';
 import SwatchCardHarness from './helpers/SwatchCardHarness.svelte';
 import PaletteHarness from './helpers/PaletteHarness.svelte';
 import '../src/routes/layout.css';
@@ -602,5 +603,122 @@ describe('SwatchCard', () => {
 		});
 		hexInput.element().dispatchEvent(event);
 		expect(event.defaultPrevented).toBe(false);
+	});
+
+	it('renders Figma Disabled read-only with dimmed swatch fill, full-opacity info, and no interactive children', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', disabled: true });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		expect(card.dataset.view).toBe('disabled');
+		expect(card.getAttribute('aria-disabled')).toBe('true');
+		expect(getComputedStyle(card).opacity).toBe('1');
+
+		const surface = card.querySelector<SVGElement>('svg[viewBox]')!;
+		expect(getComputedStyle(surface).opacity).toBe('0.4');
+		const code = card.querySelector<HTMLElement>('.material-color-code')!;
+		expect(code.textContent?.trim()).toBe('2274A5');
+		expect(getComputedStyle(code).color).toBe('rgb(245, 245, 245)');
+		expect(getComputedStyle(code).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+		expect(card.textContent).toContain('Cloisonné');
+		expect(
+			card.querySelectorAll('button, input, a, [role="button"], [tabindex], [draggable="true"]')
+		).toHaveLength(0);
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		expect(card.querySelector('[data-picker-frame]')).toBeNull();
+
+		const path = () => card.querySelector('svg[viewBox] path')!.getAttribute('d') ?? '';
+		await page.elementLocator(card).hover();
+		expect(path()).toContain('M 24 0');
+		expect(path()).not.toContain('V 25');
+		expect(card.querySelectorAll('button')).toHaveLength(0);
+	});
+
+	it('lets Disabled take precedence over a provided contrast model', async () => {
+		const model = contrastViewFor(0, ['2274a5', 'e7eb90'], [0, 1])!;
+		const screen = await render(SwatchCardHarness, {
+			hex: '2274a5',
+			disabled: true,
+			contrast: model
+		});
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		expect(card.dataset.view).toBe('disabled');
+		expect(card.getAttribute('aria-disabled')).toBe('true');
+		expect(card.textContent).not.toContain('Contrast ratio');
+		expect(card.querySelector('[role="group"][aria-label="Contrast check results"]')).toBeNull();
+		expect(card.querySelector('button')).toBeNull();
+	});
+
+	it('renders the Contrast Check view while suppressing hover chrome, actions, add, picker, and drag paths', async () => {
+		const onCopyHex = vi.fn();
+		const model = contrastViewFor(0, ['e7eb90', '632b30'], [0, 1])!;
+		const screen = await render(SwatchCardHarness, {
+			hex: 'e7eb90',
+			locked: false,
+			contrast: model,
+			onCopyHex
+		});
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		expect(card.dataset.view).toBe('contrast');
+		expect(card.getAttribute('aria-disabled')).toBeNull();
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		expect(card.querySelector('[aria-label="Drag"]')).toBeNull();
+		expect(card.querySelector('[aria-label="Check contrast"]')).toBeNull();
+		expect(
+			card.querySelector('button[aria-label="Add colour between these two colours"]')
+		).toBeNull();
+		expect(card.querySelector('[data-picker-frame]')).toBeNull();
+
+		const buttons = card.querySelectorAll<HTMLButtonElement>('button');
+		expect(buttons).toHaveLength(1);
+		expect(buttons[0].getAttribute('aria-label')).toBe('Copy #e7eb90');
+		expect(card.querySelector('[data-view="contrast"]')).toBeNull();
+		expect(
+			card.querySelector('[role="group"][aria-label="Contrast check results"]')
+		).not.toBeNull();
+		expect(
+			card.querySelector(
+				'[role="group"][aria-label="Large text preview: AA Pass, AAA Pass. Contrast ratio 8.69:1."]'
+			)
+		).not.toBeNull();
+
+		const path = () => card.querySelector('svg[viewBox] path')!.getAttribute('d') ?? '';
+		await page.elementLocator(card).hover();
+		expect(path()).toContain('M 24 0');
+		expect(path()).not.toContain('V 25');
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+
+		buttons[0].click();
+		expect(onCopyHex).toHaveBeenCalledWith('#e7eb90');
+	});
+
+	it('keeps the Contrast Check view static for locked swatches and closes local states on entry', async () => {
+		const model = contrastViewFor(0, ['e7eb90', '632b30'], [0, 1])!;
+		const screen = await render(SwatchCardHarness, { hex: 'e7eb90', locked: true });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		expect(card.dataset.shadesOpen).toBe('true');
+
+		await screen.rerender({ hex: 'e7eb90', locked: true, contrast: model });
+		await expect.poll(() => card.dataset.view).toBe('contrast');
+		expect(card.dataset.shadesOpen).toBeUndefined();
+		expect(card.dataset.pickerOpen).toBeUndefined();
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		expect(card.querySelector('button[aria-label="Unlock"]')).toBeNull();
+		expect(card.querySelector('[data-glyph="closed"]')).toBeNull();
+		const path = () => card.querySelector('svg[viewBox] path')!.getAttribute('d') ?? '';
+		await page.elementLocator(card).hover();
+		expect(path()).not.toContain('V 25');
+
+		await screen.rerender({ hex: 'e7eb90', locked: true, contrast: null });
+		await expect.poll(() => card.dataset.view).toBe('default');
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Edit' }).click();
+		await expect.element(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
+		expect(card.dataset.pickerOpen).toBe('true');
+
+		await screen.rerender({ hex: 'e7eb90', locked: true, contrast: model });
+		await expect.poll(() => card.dataset.view).toBe('contrast');
+		expect(card.dataset.pickerOpen).toBeUndefined();
+		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
 	});
 });

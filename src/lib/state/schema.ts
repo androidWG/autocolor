@@ -12,6 +12,29 @@ export const MAX_SLOTS = 16;
 export const SWATCH_VIEWS = ['default', 'contrast', 'shades', 'split'] as const;
 export type SwatchView = (typeof SWATCH_VIEWS)[number];
 
+export type ContrastPair = [number, number];
+export const DEFAULT_CONTRAST_PAIR: Readonly<ContrastPair> = [0, 1];
+
+export function normaliseContrastPair(value: unknown, slotCount: number): ContrastPair {
+	if (Array.isArray(value) && value.length === 2) {
+		const [first, second] = value as unknown[];
+		if (
+			typeof first === 'number' &&
+			typeof second === 'number' &&
+			Number.isInteger(first) &&
+			Number.isInteger(second) &&
+			first !== second &&
+			first >= 0 &&
+			second >= 0 &&
+			first < slotCount &&
+			second < slotCount
+		) {
+			return [first, second];
+		}
+	}
+	return [DEFAULT_CONTRAST_PAIR[0], DEFAULT_CONTRAST_PAIR[1]];
+}
+
 export const COLORBLIND_TYPES = [
 	'protanopia',
 	'deuteranopia',
@@ -54,6 +77,7 @@ export interface PersistedState {
 	colorblindType: ColorblindType;
 	tweakActive: boolean;
 	colorFormat: PickerColorFormat;
+	contrastPair: ContrastPair;
 	tweakDraft: TweakDraft;
 }
 
@@ -138,6 +162,7 @@ export function normaliseV2State(value: unknown): PersistedState | null {
 		colorblindType: isColorblindType(value.colorblindType) ? value.colorblindType : 'protanopia',
 		tweakActive: typeof value.tweakActive === 'boolean' ? value.tweakActive : false,
 		colorFormat: oneOf(COLOR_FORMATS, value.colorFormat) ? value.colorFormat : 'hex',
+		contrastPair: normaliseContrastPair(value.contrastPair, colours.length),
 		tweakDraft: sanitizeTweakDraft(value.tweakDraft)
 	};
 }
@@ -170,6 +195,7 @@ export function migrateV1ToV2(legacy: LegacyStateV1): PersistedState {
 		colorblindType: 'protanopia',
 		tweakActive: false,
 		colorFormat: 'hex',
+		contrastPair: [0, 1],
 		tweakDraft: { ...DEFAULT_TWEAK_DRAFT }
 	};
 }
@@ -201,6 +227,7 @@ export function createDefaultState(theme: ThemePreference = 'system'): Persisted
 		colorblindType: 'protanopia',
 		tweakActive: false,
 		colorFormat: 'hex',
+		contrastPair: [0, 1],
 		tweakDraft: { ...DEFAULT_TWEAK_DRAFT }
 	};
 }

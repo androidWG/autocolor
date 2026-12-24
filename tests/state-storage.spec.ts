@@ -36,7 +36,6 @@ const V1_STATE = {
 };
 
 const V2_STATE: PersistedState = {
-	colorFormat: 'lab',
 	version: 2,
 	colours: ['1d2b2a', '2f6f6a'],
 	locked: [true, false],
@@ -45,6 +44,8 @@ const V2_STATE: PersistedState = {
 	activeView: 'contrast',
 	colorblindType: 'deuteranopia',
 	tweakActive: true,
+	colorFormat: 'lab',
+	contrastPair: [1, 0],
 	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 }
 };
 
@@ -67,6 +68,7 @@ describe('state storage and migration', () => {
 			colorblindType: 'protanopia',
 			tweakActive: false,
 			colorFormat: 'hex',
+			contrastPair: [0, 1],
 			tweakDraft: DEFAULT_TWEAK_DRAFT
 		});
 	});
@@ -121,6 +123,14 @@ describe('state storage and migration', () => {
 		expect(loadPersistedState(storage)).toEqual({ state: V2_STATE, migrated: false });
 	});
 
+	it('normalises the contrast pair against the palette size when saving', () => {
+		const storage = memoryStorage();
+		expect(savePersistedState({ ...V2_STATE, contrastPair: [4, 4] }, storage)).toBe(true);
+		expect(loadPersistedState(storage).state?.contrastPair).toEqual([0, 1]);
+		expect(savePersistedState({ ...V2_STATE, contrastPair: [1, 0] }, storage)).toBe(true);
+		expect(loadPersistedState(storage).state?.contrastPair).toEqual([1, 0]);
+	});
+
 	it('creates a default v2 snapshot with the showcase palette', () => {
 		const state = createDefaultState('light');
 		expect(state.version).toBe(2);
@@ -128,6 +138,7 @@ describe('state storage and migration', () => {
 		expect(state.colours).toHaveLength(5);
 		expect(state.locked.every((value) => value === false)).toBe(true);
 		expect(state.method).toBe('AUTO');
+		expect(state.contrastPair).toEqual([0, 1]);
 	});
 
 	it('updates only the persisted theme preference', () => {

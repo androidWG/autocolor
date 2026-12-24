@@ -3,6 +3,7 @@ import type { ThemePreference } from './theme';
 import {
 	createDefaultState,
 	migrateV1ToV2,
+	normaliseContrastPair,
 	parseLegacyV1State,
 	parseV2State,
 	type LoadedState,
@@ -20,7 +21,11 @@ export function savePersistedState(
 	storage: Pick<Storage, 'setItem'> = localStorage
 ): boolean {
 	try {
-		storage.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
+		const safeState: PersistedState = {
+			...state,
+			contrastPair: normaliseContrastPair(state.contrastPair, state.colours.length)
+		};
+		storage.setItem(STATE_STORAGE_KEY, JSON.stringify(safeState));
 		return true;
 	} catch {
 		return false;

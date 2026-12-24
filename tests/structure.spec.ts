@@ -26,6 +26,7 @@ describe('module structure', () => {
 			'color/picker-session.ts',
 			'palette/index.ts',
 			'palette/operations.ts',
+			'palette/contrast.ts',
 			'generate/stats.ts',
 			'generate/generator.ts',
 			'generate/auto/index.ts',
