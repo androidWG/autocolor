@@ -28,6 +28,8 @@ export const SPLIT_NOTCH_WIDTH = 49;
 export const SPLIT_NOTCH_DEPTH = 39;
 export const SPLIT_NOTCH_MOUTH_RADIUS = 18;
 export const SPLIT_NOTCH_TIP_RADIUS = 24.5;
+/** Picker-open circular facing notch radius: 46px close button + 16px clearance per side. */
+export const SPLIT_ROUND_NOTCH_RADIUS = 39;
 
 export interface SplitOuterNotch {
 	width?: number;
@@ -44,6 +46,7 @@ export interface SplitSwatchShape {
 	notchDepth?: number;
 	mouthRadius?: number;
 	tipRadius?: number;
+	roundRadius?: number;
 	notch?: SplitOuterNotch | null;
 	facing?: 'notch' | 'round';
 }
@@ -66,19 +69,19 @@ function round(value: number): number {
 /**
  * Geometry for the picker-open close-button cutout: a circle centred in the
  * split gap, with concave fillets tangent to both the facing edge and the
- * circle. Reuses the split notch tip/mouth radii and stays finite when clamped
- * to small cards.
+ * circle. Uses the dedicated round-notch radius and existing mouth fillet
+ * radius; stays finite when clamped to small cards.
  */
 function roundFacingNotch(
 	width: number,
 	height: number,
 	cornerRadius: number,
-	tipRadius: number,
+	roundRadius: number,
 	mouthRadius: number
 ): RoundFacingNotch | null {
 	const gapHalf = SPLIT_SWATCH_GAP / 2;
 	const availableHalf = Math.max(0, width / 2 - cornerRadius);
-	const radius = Math.min(tipRadius, availableHalf, gapHalf + height);
+	const radius = Math.min(roundRadius, availableHalf, gapHalf + height);
 	if (height <= 0 || radius <= gapHalf || mouthRadius <= 0) return null;
 	const depth = radius - gapHalf;
 	const maxFilletByWidth =
@@ -186,6 +189,7 @@ export function splitSwatchPath({
 	notchDepth = SPLIT_NOTCH_DEPTH,
 	mouthRadius = SPLIT_NOTCH_MOUTH_RADIUS,
 	tipRadius = SPLIT_NOTCH_TIP_RADIUS,
+	roundRadius = SPLIT_ROUND_NOTCH_RADIUS,
 	notch = null,
 	facing = 'notch'
 }: SplitSwatchShape): string {
@@ -243,7 +247,8 @@ export function splitSwatchPath({
 	const tip = clamp(tipRadius, 0, Math.min(half, depth));
 	const mouth = clamp(mouthRadius, 0, Math.max(0, Math.min(left - r, w - r - right, depth)));
 	const hasFacingNotch = facing === 'notch' && half > 0 && depth > 0 && tip > 0;
-	const roundNotch = facing === 'round' ? roundFacingNotch(w, h, r, tipRadius, mouthRadius) : null;
+	const roundNotch =
+		facing === 'round' ? roundFacingNotch(w, h, r, roundRadius, mouthRadius) : null;
 	const kMouth = mouth * KAPPA;
 	const kTip = tip * KAPPA;
 	const flareLeft = left - mouth;

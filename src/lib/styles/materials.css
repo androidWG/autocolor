@@ -605,6 +605,8 @@
 		left: 0;
 		right: 0;
 		height: calc(50% - 4px);
+		/* Keeps tall picker formats centered and clear of the 35px round notch depth. */
+		padding-block: 40px;
 	}
 
 	.material-swatch-controls-group {

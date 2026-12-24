@@ -498,7 +498,7 @@
 						<div
 							bind:this={pickerFrame}
 							id={pickerContentId}
-							class="pointer-events-auto flex max-h-full min-h-0 w-full shrink flex-col items-center justify-center gap-2.5 px-6 py-6 outline-none"
+							class="pointer-events-auto flex max-h-full min-h-0 w-full shrink flex-col items-center justify-center gap-2.5 px-6 outline-none"
 							role="dialog"
 							aria-label={m.picker_title()}
 							tabindex="-1"
