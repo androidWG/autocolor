@@ -99,7 +99,7 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. Written fo
 1. **Generated palette settings (settings dialog):** deferred entirely for now — no section or placeholder controls in 1.4b; revisit later if the user decides what generated-palette options to expose.
 2. **Copy Hex format scope:** “Copy Hex with # or no” defaults to with `#`; applies to clipboard copies (hex chip and picker). There is no UI `palette.txt` export; the pure export helper remains covered by unit tests.
 
-Theme default/control placement, settings placement, and Shades/Split/Contrast Drag semantics are covered by Steps 1.4, 1.3a, 5.1, 5.2, and 2.3; re-audit Figma when starting those steps.
+Theme default/control placement, settings placement, and Shades/Split semantics are covered by Steps 1.4, 1.3a, 5.1, and 5.2; re-audit Figma when starting those steps. Contrast Check drag/keyboard semantics are fixed in the Design notes contrast interaction contract.
 
 ## Design notes
 
@@ -112,6 +112,14 @@ Theme default/control placement, settings placement, and Shades/Split/Contrast D
 - **Automatic foreground choice:** `chooseForeground(background, { mode, current })` supports `auto` (compare pure `#000000` and `#ffffff`; tie prefers black), explicit `black`/`white`, and `current` (use the supplied preview foreground, falling back to `auto` when absent).
 - **Stats formulas:** ΔH is shortest circular CIELAB D65 hue-angle separation (`atan2(b, a)`, degrees `0..180`; achromatic hue difference `0`); ΔL is `|ΔL*| / 100` (`0..1`); LC is signed APCA W3 0.1.9 lightness contrast (`textHex` over `backgroundHex`: dark text on light is positive, light text on dark is negative) from sRGB 2.4 channels. `contrastStats` returns `{ deltaH, deltaL, lc }`.
 - Supersedes/delete-after: extends the existing module; no prior API, control, or module replaced or removed. No UI, schema, locale, or dependency changes.
+
+### Contrast Check interaction contract (Steps 2.2–2.4, 2026-12-23 user decisions)
+
+- **Comparison pair:** Both selected swatches show `View=Contrast`; each uses the other swatch's colour as its foreground comparison colour against its own background. LC is directional per swatch, so the pair's readouts have opposite signs (the duplicate `LC -63.5` on both swatches in the Figma `Generator/Contrast Check` `32:1579` mockup is a mockup oversight). There is no swap control. Non-compared swatches use the `Disabled` state (dimmed), not default. In Contrast Check mode hovering swatches has no special hover layout.
+- **Entering and exiting:** Choosing the target swatch enters/stays in Contrast Check view. The navigation back arrow exits Contrast Check mode, same as other navigation modes. Selection and comparison never mutate swatch colours, order, or locks.
+- **Pointer gesture:** Contrast button on the source swatch is clicked and dragged onto the target swatch. Drag only; no click-once-then-click-target pointer mode.
+- **Keyboard gesture:** `Shift+C` starts contrast selection. Press `1–9` for swatches 1–9 or `0` for swatch 10 to pick the first colour, then another digit for the second colour. No confirmation shortcut. While selection is active, digits select swatches instead of toggling locks; all global shortcuts remain suppressed while typing in inputs, menus, or dialogs. Selecting the same swatch twice is ignored and keeps waiting for a valid target; `Escape` cancels mid-selection. Digit mapping assumes the upcoming 10-swatch cap; no mapping for swatches 11–16.
+- **Transition:** After the first keyboard digit, the UI animates to the `Contrast Drag Out` state; after the second selection/target, it animates to the full Contrast Check view. Animation page remains timing/easing reference only.
 
 ### Shell polish (Step 1.5, 2026-12-23)
 
@@ -291,19 +299,20 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 - [ ] **2.2 Contrast view in swatches**
   - **Plan: pending** (L) — `docs/plans/2.2-contrast-view.md`
   - Add `View=Contrast` rendering per Figma: eyebrow/title/body/UI preview samples on swatch color, automatic readable foreground, Pass/Fail `Tag`s, `Stat` readouts, hex/name.
+  - Render the compared pair per the Contrast Check interaction contract: each swatch uses the other's colour as foreground, directional LC per swatch, no swap control; non-compared swatches use the `Disabled` state; back arrow exits Contrast Check mode.
   - Wire navigation Contrast state and persistence of active view.
   - Ensure result text is screen-reader accessible (not color-only; includes Pass/Fail labels and ratios).
   - **Tests:** component test for Contrast view rendering and Pass/Fail labels/ratios; E2E toggling Contrast persists active view and leaves locks untouched; visual snapshots of contrast swatches (Pass and Fail cases) in light/dark.
   - Acceptance: toggling Contrast updates all swatches; AA/AAA outcomes match computed ratios; locked colors unaffected; unit/UI checks and snapshots pass.
 
 - [ ] **2.3 Contrast interactions and drag states**
-  - Inspect Figma `Contrast Drag`, `Contrast Drag In`, `Basic Contrast Check` variants and implement foreground/background preview interaction (e.g., drag/choose text color, swap foreground/background if designed) without mutating locked swatches.
-  - Add keyboard/button alternative for every drag action.
-  - **Tests:** component tests for drag and keyboard/button equivalents; E2E contrast interaction flow; verify locked swatches never change.
-  - Acceptance: all Figma contrast states reachable; drag has non-drag path; Escape closes overlays.
+  - Inspect Figma `Contrast Drag`, `Contrast Drag In`, and `Basic Contrast Check` variants and implement the contrast selection gesture per the Contrast Check interaction contract: click-and-drag the source swatch's contrast button onto the target swatch (drag only; no click-once-then-click-target pointer mode), entering full Contrast Check view without mutating palette or locks. There is no swap control.
+  - Keyboard non-drag path: `Shift+C` starts selection; `1–9`/`0` pick the first then second swatch with no confirmation; digits take precedence over lock shortcuts while selecting; same swatch twice is ignored; `Escape` cancels. First pick animates to `Contrast Drag Out`, second pick animates to full Contrast Check view.
+  - **Tests:** component tests for drag and keyboard equivalents, invalid/cancel cases, and disabled non-compared swatches; E2E contrast interaction flow; verify locked swatches/colours never change.
+  - Acceptance: all Figma contrast states reachable; pointer drag and keyboard non-drag path work; Escape cancels; back exits; no swap control; locks and colours unaffected.
 
 - [ ] **2.4 Contrast motion and polish**
-  - Recreate Animation page Contrast Check choreography: swatch notch/width change, controls/actions slide/fade, tag pop/rotate, stats focus swipe; reversible and reduced-motion safe. Include Figma comments: animate Color Code background fading away on hover; hovering contrast previews/targets brings down the notch with a “down” arrow like the second swatch.
+  - Recreate Animation page Contrast Check choreography (including `Contrast Drag Out` after first pick, then full Contrast Check view): swatch notch/width change, controls/actions slide/fade, tag pop/rotate, stats focus swipe; reversible and reduced-motion safe. Include Figma comments: animate Color Code background fading away on hover; hovering contrast previews/targets brings down the notch with a “down” arrow like the second swatch.
   - **Tests:** Playwright browser checks for motion, comment-driven notch/arrow states, reduced-motion fallback; visual snapshots mid/post transition.
   - Acceptance: interaction feels fluid when toggling/ interrupting; no layout jank; verified in browser; comments covered.
 
@@ -458,6 +467,8 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 ## Progress log
 
 Recent entries only; full log: `docs/history/progress-log.md`.
+
+- **2026-12-23 — Contrast Check interaction contract recorded (docs only):** Added user-confirmed decisions to Design notes and Steps 2.2–2.4: both compared swatches show Contrast view with each other's colour as foreground (directional LC per swatch; no swap control); non-compared swatches are Disabled; no special hover layout; back arrow exits Contrast Check mode. Pointer interaction is drag-only; keyboard is `Shift+C` then digits for first/second swatch with no confirmation, `Escape` cancels, same swatch twice ignored, digits override lock shortcuts while selecting, and first pick animates to `Contrast Drag Out` before full view. Updated Steps 2.2–2.4 wording and open-question pointer. No source code changed; docs-only.
 
 - **2026-12-23 — Step 2.1 contrast math and stats complete:** Extended `src/lib/color/contrast.ts` (preserving `LIGHT_INK`/`DARK_INK`, `relativeLuminance`, `contrastRatio*`, `chooseInk`) with WCAG AA/AAA normal/large/UI thresholds and inclusive `passesWcag` (non-finite fails; AAA UI keeps the 3:1 AA floor), `chooseForeground` auto/black/white/current (pure black/white; tie prefers black; missing current falls back to auto), CIELAB D65 ΔH/ΔL, and signed APCA W3 0.1.9 `apcaContrast`/`contrastStats`. Added known-pair and boundary TDD specs in `tests/contrast.spec.ts`; updated `AGENTS.md` architecture map and roadmap Design notes. No UI, schema, locale, or dependency changes; no superseded modules. Verification: `pnpm check` 0/0; `pnpm lint` clean; `pnpm test` 37 files / 302 passed; `pnpm build`; `pnpm check:prior` skipped (no local training corpus). Next up: Step 2.2 Contrast view in swatches (`docs/plans/2.2-contrast-view.md` plan pending).
 
