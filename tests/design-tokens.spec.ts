@@ -348,6 +348,32 @@ describe('material tokens and kit guardrails', () => {
 		expect(materials).not.toContain('--slider-hue');
 	});
 
+	it('uses shared dark slider thumb tokens and the Figma Medium md slider contract', () => {
+		expect(css).toContain('--slider-thumb-fill: var(--glass-dark-bg-dark);');
+		expect(css).toContain('--slider-thumb-fill-hover: #00000080;');
+		expect(css).toContain('--slider-thumb-shine: var(--shine-dark);');
+		expect(css).toContain('--slider-thumb-stroke-base: #0000001a;');
+		expect(css).not.toContain('--scheme-thumb-fill');
+		const components = materials.slice(materials.indexOf('@layer components {'));
+		const thumb = components.match(/\.material-slider-thumb \{([^}]+)\}/)?.[1] ?? '';
+		expect(thumb).toContain('--material-fill: var(--slider-thumb-fill);');
+		expect(thumb).toContain('--material-shine: var(--slider-thumb-shine);');
+		expect(thumb).toContain('--material-stroke-base: var(--slider-thumb-stroke-base);');
+		expect(thumb).toContain('--material-fill-hover: var(--slider-thumb-fill-hover);');
+		expect(thumb).toContain('--material-blur: var(--material-blur-thumb);');
+		expect(thumb).toContain('--material-shadow-hover: var(--elevation-strong);');
+		const slider = kitComponents.find((entry) => entry.name === 'Slider.svelte')?.source ?? '';
+		expect(slider).toContain('font-display text-[11px] leading-3 font-normal');
+		expect(slider).toContain('flex h-3 items-center justify-between');
+		expect(slider).toContain('relative flex h-[18px] w-full touch-none items-center select-none');
+		expect(slider).toContain('top-1 h-2.5 rounded-[16px] shadow-track');
+		expect(slider).toContain('material-slider-thumb block size-4 rounded-full');
+		expect(slider).not.toContain('h-5');
+		expect(slider).not.toContain('text-[13px]');
+		expect(slider).not.toContain('leading-[18px]');
+		expect(slider).not.toContain('top-[5px]');
+	});
+
 	it('uses the dedicated picker slider geometry and typography without the old sm variant', () => {
 		const slider = kitComponents.find((entry) => entry.name === 'Slider.svelte')?.source ?? '';
 		expect(slider).toContain("size?: 'md' | 'picker';");

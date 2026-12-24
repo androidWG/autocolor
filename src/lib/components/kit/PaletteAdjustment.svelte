@@ -18,6 +18,8 @@
 </script>
 
 <div
+	role="group"
+	aria-label={m.tweak_adjustment_label()}
 	class={cn(
 		'flex h-[46px] max-w-[800px] min-w-0 flex-1 basis-0 items-center gap-8 rounded-[16px] px-8',
 		className

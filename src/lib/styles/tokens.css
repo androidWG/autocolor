@@ -166,6 +166,12 @@
 	--track-brightness: linear-gradient(90deg, #000000 0%, #ffffff 100%);
 	--track-temperature: linear-gradient(90deg, #4d72cf 0%, #f7f4f0 50%, #eca24e 100%);
 
+	/* Slider thumb paints: shared dark glass across Tweak and picker sliders. */
+	--slider-thumb-fill: var(--glass-dark-bg-dark);
+	--slider-thumb-fill-hover: #00000080;
+	--slider-thumb-shine: var(--shine-dark);
+	--slider-thumb-stroke-base: #0000001a;
+
 	/* Picker card paints. */
 	--picker-card-fill: #000000;
 	--picker-card-stroke: #ffffff1a;
@@ -279,8 +285,6 @@
 	--scheme-menu-transparent-fill: var(--glass-bg);
 	--scheme-menu-shine: var(--shine-light);
 	--scheme-menu-stroke-base: #00000033;
-	--scheme-thumb-fill: var(--glass-bg-darker);
-	--scheme-thumb-fill-hover: #ffffffcc;
 	--scheme-code-stroke-base: #ffffff33;
 	--scheme-code-dark-stroke-base: #00000033;
 }
@@ -307,8 +311,6 @@
 	--scheme-menu-transparent-fill: var(--glass-dark-bg-dark);
 	--scheme-menu-shine: var(--shine-dark-strong);
 	--scheme-menu-stroke-base: #0000001a;
-	--scheme-thumb-fill: var(--glass-dark-bg-dark);
-	--scheme-thumb-fill-hover: #00000080;
 	--scheme-code-stroke-base: #00000033;
 	--scheme-code-dark-stroke-base: #00000033;
 }

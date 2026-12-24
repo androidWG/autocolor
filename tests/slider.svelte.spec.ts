@@ -254,26 +254,34 @@ describe('Slider', () => {
 		expect(onValueChange).toHaveBeenCalledWith(100);
 	});
 
-	it('keeps the Tweak md slider geometry and typography unchanged', async () => {
+	it('matches the Figma Medium md slider geometry, typography and dark thumb', async () => {
 		const screen = await render(Slider, { label: 'Hue', value: 45, track: 'hue' });
 		const wrapper = screen.container.firstElementChild as HTMLElement;
 		expect(wrapper.dataset.size).toBe('md');
-		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 130, height: 38 });
+		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 130, height: 30 });
 		const labelRow = wrapper.firstElementChild!;
-		expect(labelRow.getBoundingClientRect().height).toBe(18);
+		expect(labelRow.getBoundingClientRect().height).toBe(12);
 		const label = labelRow.querySelector('span')!;
 		const labelStyle = getComputedStyle(label);
-		expect(labelStyle.fontFamily.toLowerCase()).toContain('dm sans');
-		expect(labelStyle.fontSize).toBe('13px');
-		expect(labelStyle.lineHeight).toBe('18px');
+		expect(labelStyle.fontFamily.toLowerCase()).toContain('space grotesk');
+		expect(labelStyle.fontSize).toBe('11px');
+		expect(labelStyle.lineHeight).toBe('12px');
 		const track = wrapper.querySelector<HTMLElement>('[data-track="hue"]')!;
 		expect(track.getBoundingClientRect()).toMatchObject({ width: 130, height: 10 });
 		const rail = track.parentElement!;
-		expect(rail.getBoundingClientRect()).toMatchObject({ width: 130, height: 20 });
-		expect(track.getBoundingClientRect().top - rail.getBoundingClientRect().top).toBe(5);
+		expect(rail.getBoundingClientRect()).toMatchObject({ width: 130, height: 18 });
+		expect(track.getBoundingClientRect().top - rail.getBoundingClientRect().top).toBe(4);
 		const dot = rail.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
 		expect(getComputedStyle(dot).display).not.toBe('none');
 		expect(dot.getBoundingClientRect()).toMatchObject({ width: 3, height: 3 });
+		const thumb = page.getByRole('slider', { name: 'Hue' }).element();
+		const thumbBox = thumb.getBoundingClientRect();
+		expect(thumbBox).toMatchObject({ width: 16, height: 16 });
+		expect(thumbBox.top - rail.getBoundingClientRect().top).toBe(1);
+		const thumbStyle = getComputedStyle(thumb);
+		expect(thumbStyle.backgroundColor).toBe('rgba(0, 0, 0, 0.4)');
+		expect(thumbStyle.backdropFilter).toContain('blur(8px)');
+		expect(thumbStyle.boxShadow).not.toBe('none');
 		const field = page.getByRole('textbox', { name: 'Edit Hue' });
 		const valueStyle = getComputedStyle(field.element());
 		expect(valueStyle.fontFamily.toLowerCase()).toContain('space mono');

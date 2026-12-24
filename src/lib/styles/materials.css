@@ -353,12 +353,12 @@
 
 	.material-slider-thumb {
 		@apply material;
-		--material-fill: var(--scheme-thumb-fill);
-		--material-shine: var(--scheme-shine);
-		--material-stroke-base: var(--scheme-shine-base);
+		--material-fill: var(--slider-thumb-fill);
+		--material-shine: var(--slider-thumb-shine);
+		--material-stroke-base: var(--slider-thumb-stroke-base);
 		--material-shadow: var(--elevation-light);
 		--material-blur: var(--material-blur-thumb);
-		--material-fill-hover: var(--scheme-thumb-fill-hover);
+		--material-fill-hover: var(--slider-thumb-fill-hover);
 		--material-shadow-hover: var(--elevation-strong);
 		--material-disabled-opacity: 0.4;
 	}

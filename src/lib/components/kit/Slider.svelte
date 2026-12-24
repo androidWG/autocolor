@@ -122,10 +122,10 @@
 	)}
 >
 	<div
-		class="flex h-[18px] items-center justify-between gap-2 text-scheme-ink group-data-[size=picker]/slider:h-4"
+		class="flex h-3 items-center justify-between gap-2 text-scheme-ink group-data-[size=picker]/slider:h-4"
 	>
 		<span
-			class="font-sans text-[13px] leading-[18px] font-normal group-data-[size=picker]/slider:font-display group-data-[size=picker]/slider:text-[11px] group-data-[size=picker]/slider:leading-3"
+			class="font-display text-[11px] leading-3 font-normal group-data-[size=picker]/slider:font-display group-data-[size=picker]/slider:text-[11px] group-data-[size=picker]/slider:leading-3"
 		>
 			{label}
 		</span>
@@ -188,13 +188,13 @@
 		onValueChange={(next) => {
 			if (next !== sliderValue) onValueChange?.(next);
 		}}
-		class="relative flex h-5 w-full touch-none items-center select-none group-data-[size=picker]/slider:h-[18px]"
+		class="relative flex h-[18px] w-full touch-none items-center select-none"
 	>
 		<div
 			data-track={track}
 			data-variant={stops ? 'picker' : undefined}
 			style:--slider-stops={stops?.join(', ')}
-			class="material-slider-track pointer-events-none absolute inset-x-0 top-[5px] h-2.5 rounded-[16px] shadow-track group-data-[size=picker]/slider:top-1"
+			class="material-slider-track pointer-events-none absolute inset-x-0 top-1 h-2.5 rounded-[16px] shadow-track group-data-[size=picker]/slider:top-1"
 			aria-hidden="true"
 		></div>
 		<span
