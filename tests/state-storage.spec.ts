@@ -12,6 +12,7 @@ import {
 	type PersistedState
 } from '#lib/state';
 import { DEFAULT_TWEAK_DRAFT } from '#lib/state/schema';
+import { COLORBLIND_MODES } from '#lib/color/colorblind';
 
 function memoryStorage(initial: Record<string, string> = {}) {
 	const data = new Map(Object.entries(initial));
@@ -50,6 +51,15 @@ const V2_STATE: PersistedState = {
 };
 
 describe('state storage and migration', () => {
+	it('round-trips each colorblind filter without changing v2 palette data', () => {
+		for (const colorblindType of COLORBLIND_MODES) {
+			const storage = memoryStorage();
+			const state = { ...V2_STATE, colorblindType };
+			expect(savePersistedState(state, storage)).toBe(true);
+			expect(loadPersistedState(storage)).toEqual({ state, migrated: false });
+		}
+	});
+
 	it('reads legacy v1 state into a v2-shaped snapshot', () => {
 		const legacy = parseLegacyV1State(JSON.stringify(V1_STATE));
 		expect(legacy).not.toBeNull();

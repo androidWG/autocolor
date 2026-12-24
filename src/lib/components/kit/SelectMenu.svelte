@@ -25,6 +25,7 @@
 		listWidthClass?: string;
 		variant?: 'glass' | 'transparent';
 		align?: 'start' | 'center' | 'end';
+		sideOffset?: number;
 		disabled?: boolean;
 		showSelected?: boolean;
 		class?: string;
@@ -39,6 +40,7 @@
 		listWidthClass,
 		variant = 'glass',
 		align = 'start',
+		sideOffset = 6,
 		disabled = false,
 		showSelected = true,
 		class: className = ''
@@ -58,7 +60,7 @@
 				triggerBottom: rect.bottom,
 				naturalHeight: dropdownListHeight(visibleOptions.length),
 				viewportHeight: window.innerHeight,
-				sideOffset: 6
+				sideOffset
 			});
 		}
 		open = next;
@@ -85,7 +87,7 @@
 			aria-hidden="true"
 		/>
 	</DropdownMenu.Trigger>
-	<OptionList {side} {align} {variant} widthClass={listWidthClass} {open}>
+	<OptionList {side} {align} {variant} {sideOffset} widthClass={listWidthClass} {open}>
 		<DropdownMenu.RadioGroup {value} onValueChange={(next) => onValueChange(String(next))}>
 			{#each visibleOptions as option, index (option.value)}
 				<OptionRow

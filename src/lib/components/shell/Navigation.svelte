@@ -13,7 +13,8 @@
 		type Method
 	} from '#lib/labels/methods';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { ColorblindType, TweakDraft } from '#lib/state/schema';
+	import { COLORBLIND_MODES, type ColorblindMode } from '#lib/color/colorblind';
+	import type { TweakDraft } from '#lib/state/schema';
 	import { cn } from '#lib/ui/cn';
 	import IconButton from '../kit/IconButton.svelte';
 	import GlassTooltipGroup from '../kit/GlassTooltipGroup.svelte';
@@ -21,15 +22,15 @@
 	import type { GlassTooltipPayload } from '#lib/ui/tooltip';
 	import SelectMenu from '../kit/SelectMenu.svelte';
 	import type { NavigationMode } from '#lib/ui/navigation';
-	import { DEFAULT_TWEAK_DRAFT, COLORBLIND_TYPES } from '#lib/state/schema';
+	import { DEFAULT_TWEAK_DRAFT } from '#lib/state/schema';
 
 	type Props = {
 		mode?: NavigationMode;
 		method?: Method;
-		colorblindType?: ColorblindType;
+		colorblindType?: ColorblindMode;
 		tweakDraft?: TweakDraft;
 		onMethodChange?: (method: Method) => void;
-		onColorblindTypeChange?: (type: ColorblindType) => void;
+		onColorblindTypeChange?: (type: ColorblindMode) => void;
 		onTweakDraftChange?: (draft: TweakDraft) => void;
 		onColorblind?: () => void;
 		onTweak?: () => void;
@@ -59,7 +60,7 @@
 		METHODS.map((methodOption) => ({ value: methodOption, label: methodLabel(methodOption) }))
 	);
 	let colorblindOptions = $derived(
-		COLORBLIND_TYPES.map((type) => ({
+		COLORBLIND_MODES.map((type) => ({
 			value: type,
 			label: colorblindLabel(type)
 		}))
@@ -125,13 +126,14 @@
 	{:else if mode === 'colorblind'}
 		<SelectMenu
 			variant="transparent"
-			align="center"
+			align="start"
 			value={colorblindType}
 			options={colorblindOptions}
-			onValueChange={(next) => onColorblindTypeChange?.(next as ColorblindType)}
+			onValueChange={(next) => onColorblindTypeChange?.(next as ColorblindMode)}
 			triggerLabel={m.colorblind_filter_label()}
 			menuWidthClass="w-[180px]"
 			listWidthClass="w-[179px]"
+			sideOffset={10}
 		/>
 	{:else if mode === 'default'}
 		<SelectMenu

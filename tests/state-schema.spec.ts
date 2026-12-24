@@ -9,6 +9,7 @@ import {
 	sanitizeTweakDraft,
 	type PersistedState
 } from '#lib/state/schema';
+import { COLORBLIND_MODES } from '#lib/color/colorblind';
 
 const V2_STATE: PersistedState = {
 	version: 2,
@@ -25,6 +26,17 @@ const V2_STATE: PersistedState = {
 };
 
 describe('state v2 validation', () => {
+	it('accepts each simulation mode and defaults missing or invalid filters to protanopia', () => {
+		for (const mode of COLORBLIND_MODES) {
+			expect(normaliseV2State({ ...V2_STATE, colorblindType: mode })?.colorblindType).toBe(mode);
+		}
+		for (const mode of [undefined, null, 'unknown', 1]) {
+			expect(normaliseV2State({ ...V2_STATE, colorblindType: mode })?.colorblindType).toBe(
+				'protanopia'
+			);
+		}
+	});
+
 	it('parses a valid v2 snapshot', () => {
 		expect(parseV2State(JSON.stringify(V2_STATE))).toEqual(V2_STATE);
 	});

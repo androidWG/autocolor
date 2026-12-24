@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { randomHex } from '#lib/color/color';
+	import type { ColorblindMode } from '#lib/color/colorblind';
 	import { generate } from '#lib/generate/generator';
 	import type { Method } from '#lib/generate/generator';
 	import type { PickerColorFormat } from '#lib/color/color';
@@ -27,7 +28,6 @@
 	import {
 		MAX_SLOTS,
 		normaliseContrastPair,
-		type ColorblindType,
 		type ContrastPair,
 		type PersistedState,
 		type SwatchView,
@@ -45,7 +45,7 @@
 	let method = $state<Method>(initial.method);
 	let themePreference = $state<ThemePreference>(initial.theme);
 	let activeView = $state<SwatchView>(initial.activeView);
-	let colorblindType = $state<ColorblindType>(initial.colorblindType);
+	let colorblindType = $state<ColorblindMode>(initial.colorblindType);
 	let colorFormat = $state(initial.colorFormat);
 	let contrastPair = $state<ContrastPair>([initial.contrastPair[0], initial.contrastPair[1]]);
 	let tweakActive = $state(initial.tweakActive);
@@ -324,7 +324,7 @@
 		{colorblindType}
 		{tweakDraft}
 		onMethodChange={setMethod}
-		onColorblindTypeChange={(value: ColorblindType) => {
+		onColorblindTypeChange={(value: ColorblindMode) => {
 			colorblindType = value;
 		}}
 		onTweakDraftChange={(draft: TweakDraft) => {
