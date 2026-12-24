@@ -43,8 +43,8 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. Written fo
 ## Current position
 
 - Branch: `redesign`
-- Current step: **Phase 2, Step 2.1 — contrast math and stats module complete.** Next up: **Step 2.2 Contrast view in swatches** (`docs/plans/2.2-contrast-view.md` pending). Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
-- Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 2.2, 3.3, 4.2, 5.1, 5.3, 6.2, 6.2a (1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
+- Current step: **Phase 2, Step 2.1 — contrast math and stats module complete.** Next up: **Step 2.2 Contrast view in swatches** (`docs/plans/2.2-contrast-view.md` written/approved). Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
+- Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 3.3, 4.2, 5.1, 5.3, 6.2, 6.2a (2.2 written at `docs/plans/2.2-contrast-view.md`; 1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
 - Module structure: **Step 1.6 completed**; new modules go in their concern folders (`color/`, `palette/`, `generate/`, `labels/`, `state/`, `ui/`, `browser/`, `data/`) per the 2026-12-21 module-structure decisions.
 - Pre-existing unrelated user changes on branch: `TODO.md`, `.idea/` files. Leave them alone unless asked.
 
@@ -297,7 +297,7 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
   - **Completed 2026-12-23:** Extended existing `src/lib/color/contrast.ts` (existing overlay APIs preserved) with WCAG AA/AAA normal/large/UI thresholds and `passesWcag`, `chooseForeground` auto/explicit/current modes, CIELAB D65 ΔH/ΔL, and signed APCA W3 0.1.9 `apcaContrast`/`contrastStats`; see Design notes and Progress log. TDD specs added to `tests/contrast.spec.ts`; no UI/schema/locale/dependency changes.
 
 - [ ] **2.2 Contrast view in swatches**
-  - **Plan: pending** (L) — `docs/plans/2.2-contrast-view.md`
+  - **Plan: written** (L) — `docs/plans/2.2-contrast-view.md`
   - Add `View=Contrast` rendering per Figma: eyebrow/title/body/UI preview samples on swatch color, automatic readable foreground, Pass/Fail `Tag`s, `Stat` readouts, hex/name.
   - Render the compared pair per the Contrast Check interaction contract: each swatch uses the other's colour as foreground, directional LC per swatch, no swap control; non-compared swatches use the `Disabled` state; back arrow exits Contrast Check mode.
   - Wire navigation Contrast state and persistence of active view.
@@ -467,6 +467,8 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 ## Progress log
 
 Recent entries only; full log: `docs/history/progress-log.md`.
+
+- **2026-12-23 — Step 2.2 Contrast view plan written and approved (docs only):** Added `docs/plans/2.2-contrast-view.md` (L, decision-complete) after Figma `App`-page re-audit (`32:1579`, `Color` `131:2256`/`21:500`/`21:550`, standardized `Stat` `30:1014`, `Tag` `24:593`, comments). Plan records: first-two-swatch temporary entry and persisted `contrastPair` in v2; paired-foreground Title/Body/UI previews; Title AA/AAA large, Body AA/AAA normal, UI AA-only tags; standardized four-stat column with visible Contrast ratio icon stat plus ΔH/ΔL/LC; transparent Color Code; Disabled dims swatch fill only; accessible Pass/Fail + ratio text; Stat component update and locale keys; verified layout/typography; remaining blocking question about hidden Figma Eyebrow layers. Plannotator gate approved. Updated Current position, pending-plans list, and Step 2.2 plan marker. No source code changed.
 
 - **2026-12-23 — Contrast Check interaction contract recorded (docs only):** Added user-confirmed decisions to Design notes and Steps 2.2–2.4: both compared swatches show Contrast view with each other's colour as foreground (directional LC per swatch; no swap control); non-compared swatches are Disabled; no special hover layout; back arrow exits Contrast Check mode. Pointer interaction is drag-only; keyboard is `Shift+C` then digits for first/second swatch with no confirmation, `Escape` cancels, same swatch twice ignored, digits override lock shortcuts while selecting, and first pick animates to `Contrast Drag Out` before full view. Updated Steps 2.2–2.4 wording and open-question pointer. No source code changed; docs-only.
 
