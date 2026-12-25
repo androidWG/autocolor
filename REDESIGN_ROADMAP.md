@@ -43,8 +43,8 @@ Source-of-truth roadmap for the full Figma redesign of **autocolor**. Written fo
 ## Current position
 
 - Branch: `redesign`
-- Current step: **Phase 4, Step 4.3 Tweak motion and history integration complete (`[x]`), pending later desktop/manual confirmation of the Ctrl+Z/Cmd+Z undo shortcut from the user (2026-12-25; automated coverage passes, user on phone).** Next up: **Phase 5, Step 5.1 Shades view**. Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
-- Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 5.1, 5.3, 6.2, 6.2a, 6.2b (4.2 done at `docs/plans/4.2-tweak-ui.md`; 3.3 done at `docs/plans/3.3-colorblind-split.md`; 2.2 done at `docs/plans/2.2-contrast-view.md`; 1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
+- Current step: **Phase 4, Step 4.3 Tweak motion and history integration complete (`[x]`), pending later desktop/manual confirmation of the Ctrl+Z/Cmd+Z undo shortcut from the user (2026-12-25; automated coverage passes, user on phone).** Next up: **Phase 5, Step 5.1 Shades view** (L, plan written, awaiting `/step-next`). Temporary `/kit` and `/notch` routes remain until 8.1. **Step 1.4b (Settings dialog) remains on hold pending a rough design guide.**
+- Planning policy (2026-12-21): **XL/L steps require a pre-flight plan under `docs/plans/`** before implementation; M steps use inline checkpoints; S steps use acceptance criteria. Pending plans: 5.3, 6.2, 6.2a, 6.2b (5.1 written at `docs/plans/5.1-shades-view.md`; 4.2 done at `docs/plans/4.2-tweak-ui.md`; 3.3 done at `docs/plans/3.3-colorblind-split.md`; 2.2 done at `docs/plans/2.2-contrast-view.md`; 1.3a done at `docs/plans/1.3a-swatch-interactions.md`; 1.3b done at `docs/plans/1.3b-color-picker.md`, corrected by `docs/plans/1.3b-color-picker-corrections.md` and `docs/plans/1.3b-color-picker-figma-reconciliation.md`; 1.5 done at `docs/plans/1.5-visual-polish.md`). On hold: 1.4b Settings dialog (`docs/plans/1.4b-settings-dialog.md`, write after the design guide).
 - Module structure: **Step 1.6 completed**; new modules go in their concern folders (`color/`, `palette/`, `generate/`, `labels/`, `state/`, `ui/`, `browser/`, `data/`) per the 2026-12-21 module-structure decisions.
 - Pre-existing unrelated user changes on branch: `TODO.md`, `.idea/` files. Leave them alone unless asked.
 
@@ -472,7 +472,7 @@ Completed-step specs and detailed verification: `docs/history/roadmap-2026-12-21
 ### Phase 5 — Additional swatch views and components
 
 - [ ] **5.1 Shades view**
-  - **Plan: pending** (L) — `docs/plans/5.1-shades-view.md`
+  - **Plan: written** (L) — `docs/plans/5.1-shades-view.md`
   - Build `Color Shade` (`87:3912`, 244×30 rows, Resting/Hover states): row background is the shade colour, 8px dot + hex (`Data/md` Space Mono 18/24, overlay ink) left-padded `8px 16px`, delta value (e.g. `+0.031`, `Data/sm`, ~60% ink) right-aligned on hover only. `View=Shades` stacks ~15 rows full-height (first 35px top-rounded, then 31px rows) with no swatch boolean shape.
   - Inspect exact shade ramp behaviour/delta semantics and interaction (hover/click/copy?) during build; implement ladder/rows per swatch in `View=Shades`; pure shade generation helper + tests (TDD). Wire the `Controls` stack `rows-3` Shades button (introduced in Step 1.3a) to open/close `View=Shades` for that swatch.
 
