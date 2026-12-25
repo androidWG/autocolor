@@ -223,14 +223,24 @@ test('Tweak reuses colorblind split interactions and keeps the draft preview liv
 	await expect(cards).toHaveCount(5);
 	expect((await readStored(page)).colours).toEqual(BASE_COLOURS);
 
-	// Shades toggle reuses the shared split chrome.
+	// Shades overrides the split chrome; base-row exit returns to split.
 	await moveOutside(page);
-	await cards.nth(2).hover();
-	await cards.nth(2).getByRole('button', { name: 'Shades' }).click();
-	await expect(cards.nth(2)).toHaveAttribute('data-shades-open', 'true');
-	await expect(cards.nth(2).locator('.material-swatch-actions')).toHaveAttribute('inert', '');
-	await cards.nth(2).getByRole('button', { name: 'Shades' }).click();
-	await expect(cards.nth(2)).not.toHaveAttribute('data-shades-open', /.*/);
+	const shadesCard = cards.nth(2);
+	await shadesCard.hover();
+	await shadesCard.getByRole('button', { name: 'Shades' }).click();
+	await expect(shadesCard).toHaveAttribute('data-shades-open', 'true');
+	await expect(shadesCard).toHaveAttribute('data-view', 'shades');
+	await expect(shadesCard.locator('[data-shades-view]')).toBeVisible();
+	await expect(shadesCard.locator('.material-swatch-controls')).toHaveCount(0);
+	await expect(shadesCard.locator('[data-split-part]')).toHaveCount(0);
+	await expect(shadesCard.locator('.material-swatch-actions')).toHaveAttribute('inert', '');
+	const baseRow = shadesCard.locator('[data-shade-row][data-selected="true"]');
+	await expect(baseRow).toBeFocused();
+	await baseRow.click();
+	await expect(shadesCard).not.toHaveAttribute('data-shades-open', /.*/);
+	await expect(shadesCard).toHaveAttribute('data-view', 'split');
+	await expect(shadesCard.locator('[data-shades-view]')).toHaveCount(0);
+	await expect(shadesCard.locator('.material-swatch-controls')).toHaveCount(1);
 
 	// Keyboard and drag reorder move colour and lock together while preview recomputes.
 	await moveOutside(page);

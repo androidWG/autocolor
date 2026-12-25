@@ -186,6 +186,73 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 	}
 
+	test(`shades resting (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			colours: ['2274a5', '2f6f6a', '8fd0c0', 'c16a48', 'ceb700']
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await card.hover({ position: { x: 20, y: 220 } });
+		await card.getByRole('button', { name: 'Shades' }).click();
+		await expect(card).toHaveAttribute('data-view', 'shades');
+		await expect(card.locator('.material-swatch-controls')).toHaveCount(0);
+		const baseRow = card.locator('[data-shade-row][data-selected="true"]');
+		await expect(baseRow).toBeFocused();
+		await page.mouse.move(4, 4);
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await page.evaluate(() => document.fonts.ready);
+		await expect(page).toHaveScreenshot(`shades-${theme}.png`, { fullPage: true });
+	});
+
+	test(`shades hover light row (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			colours: ['2274a5', '2f6f6a', '8fd0c0', 'c16a48', 'ceb700']
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await card.hover({ position: { x: 20, y: 220 } });
+		await card.getByRole('button', { name: 'Shades' }).click();
+		await expect(card).toHaveAttribute('data-view', 'shades');
+		const row = card.locator('[data-shade-row]').nth(2);
+		await row.hover();
+		await expect(row.locator('.material-color-shade-label')).toHaveCSS('visibility', 'visible');
+		await expect(row.locator('.material-color-shade-delta')).toHaveCSS('visibility', 'visible');
+		await expect(row.locator('.material-color-shade-dot')).toHaveCSS('visibility', 'hidden');
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await page.evaluate(() => document.fonts.ready);
+		await expect(page).toHaveScreenshot(`shades-hover-${theme}.png`, { fullPage: true });
+	});
+
+	test(`shades reopened after lighter selection (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			colours: ['2274a5', '2f6f6a', '8fd0c0', 'c16a48', 'ceb700']
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await card.hover({ position: { x: 20, y: 220 } });
+		await card.getByRole('button', { name: 'Shades' }).click();
+		await expect(card).toHaveAttribute('data-view', 'shades');
+		await card.locator('[data-shade-row]').filter({ hasText: '2684BA' }).click();
+		await expect(card).toHaveAttribute('data-view', 'default');
+		await page.mouse.move(4, 4);
+		await card.hover({ position: { x: 20, y: 220 } });
+		await card.getByRole('button', { name: 'Shades' }).click();
+		await expect(card).toHaveAttribute('data-view', 'shades');
+		const baseRow = card.locator('[data-shade-row][data-selected="true"]');
+		await expect(baseRow).toHaveAttribute('aria-label', 'Close shades — base 2684BA');
+		await expect(baseRow).toBeFocused();
+		await page.mouse.move(4, 4);
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await page.evaluate(() => document.fonts.ready);
+		await expect(page).toHaveScreenshot(`shades-reopened-${theme}.png`, { fullPage: true });
+	});
+
 	test(`contrast pass view (${theme})`, async ({ page }) => {
 		await seedState(page, {
 			...DETERMINISTIC_STATE,

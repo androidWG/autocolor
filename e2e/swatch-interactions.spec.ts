@@ -49,11 +49,19 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	await expect(first.locator('button[aria-label="Shades"]')).toBeVisible();
 	await expect(first.locator('button[aria-label="Copy"]')).toHaveCount(0);
 	await first.locator('button[aria-label="Shades"]').click();
-	await expect(first.locator('button[aria-label="Shades"]')).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-	await first.locator('button[aria-label="Shades"]').click();
+	await expect(first).toHaveAttribute('data-view', 'shades');
+	await expect(first).toHaveAttribute('data-shades-open', 'true');
+	await expect(first.locator('.material-swatch-controls')).toHaveCount(0);
+	await expect(first.locator('[data-shades-view]')).toBeVisible();
+	const baseRow = first.locator('[data-shade-row][data-selected="true"]');
+	await expect(baseRow).toBeFocused();
+	await baseRow.click();
+	await expect(first).not.toHaveAttribute('data-shades-open', /.*/);
+	await expect(first).toHaveAttribute('data-view', 'default');
+	await expect(first.locator('[data-shades-view]')).toHaveCount(0);
+	await expect(first.locator('.material-swatch-controls')).toHaveCount(1);
+	await first.hover();
+	await expect(controls).toHaveAttribute('data-controls-state', 'open');
 
 	// Lock while active keeps the full stack open with the closed-lock glyph.
 	await first.locator('button[aria-label="Lock"]').click();
