@@ -114,6 +114,7 @@
 	let dropSide = $state<'before' | 'after' | null>(null);
 	let hovered = $state(false);
 	let focused = $state(false);
+	let returningFocus = $state(false);
 	let keyboardModality = true;
 
 	const pickerContentId = $props.id();
@@ -147,7 +148,7 @@
 								: 'default'
 	);
 	let active = $derived(
-		interactive && (hovered || focused || isDragging || pickerOpen || shadesOpen)
+		interactive && (hovered || focused || returningFocus || isDragging || pickerOpen || shadesOpen)
 	);
 	let notchActive = $derived(
 		isContrastDrag || (interactive && !shadesOpen && (hovered || focused || isDragging))
@@ -229,7 +230,13 @@
 
 	function closeShades({ refocus = false }: { refocus?: boolean } = {}) {
 		shadesOpen = false;
-		if (refocus) void tick().then(() => shadesButton?.focus());
+		if (!refocus) return;
+		returningFocus = true;
+		void tick().then(() => {
+			shadesButton?.focus();
+			if (keyboardModality && document.activeElement === shadesButton) focused = true;
+			returningFocus = false;
+		});
 	}
 
 	function togglePicker() {
@@ -245,6 +252,7 @@
 
 	function cardEscapeCapture(event: KeyboardEvent) {
 		if (event.key !== 'Escape') return;
+		keyboardModality = true;
 		if (pickerOpen) {
 			if (targetOwnsEscape(event.target)) return;
 			event.preventDefault();

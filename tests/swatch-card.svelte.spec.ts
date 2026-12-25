@@ -935,6 +935,28 @@ describe('SwatchCard', () => {
 		}
 	});
 
+	it('restores keyboard focus to the Shades toggle on Escape for a locked swatch with pointer outside', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', locked: true });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		const selectedRow = card.querySelector<HTMLButtonElement>(
+			'[data-shade-row][data-selected="true"]'
+		)!;
+		await expect.poll(() => document.activeElement).toBe(selectedRow);
+		card.dispatchEvent(new PointerEvent('pointerleave', { relatedTarget: null }));
+
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => card.dataset.view).toBe('default');
+		expect(card.dataset.shadesOpen).toBeUndefined();
+		const returned = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		expect(controls.dataset.controlsState).toBe('open');
+		expect(returned.closest('[inert]')).toBeNull();
+		await expect.poll(() => document.activeElement).toBe(returned);
+	});
+
 	it('closes Shades when entering split mode and returns to split after exiting Shades opened from split', async () => {
 		const splitModel = colorblindSplitPalette(['2274a5', 'e7eb90'], 'protanopia')[0];
 		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
