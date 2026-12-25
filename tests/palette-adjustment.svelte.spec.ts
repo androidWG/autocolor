@@ -90,6 +90,75 @@ describe('PaletteAdjustment', () => {
 		});
 	});
 
+	it('snaps pointer drags near zero while keeping keyboard stepping and exact entry', async () => {
+		await page.viewport(1200, 400);
+		try {
+			const onValueChange = vi.fn();
+			await render(PaletteAdjustmentHarness, {
+				initial: { hue: 50, saturation: 0, brightness: 0, temperature: 0 },
+				onValueChange
+			});
+			const hue = page.getByRole('slider', { name: 'Hue' }).element();
+			const box = hue.parentElement!.getBoundingClientRect();
+			const center = box.left + box.width / 2;
+			const y = box.top + box.height / 2;
+			const inside = center + Math.max(1, (box.width * 0.04) / 4);
+
+			hue.dispatchEvent(
+				new PointerEvent('pointerdown', {
+					bubbles: true,
+					pointerId: 1,
+					button: 0,
+					clientX: inside,
+					clientY: y
+				})
+			);
+			expect(onValueChange.mock.calls).toEqual([
+				[{ hue: 0, saturation: 0, brightness: 0, temperature: 0 }]
+			]);
+			const field = page.getByRole('textbox', { name: 'Edit Hue' });
+			await expect.element(field).toHaveValue('0');
+
+			document.dispatchEvent(
+				new PointerEvent('pointermove', {
+					bubbles: true,
+					pointerId: 1,
+					clientX: center + box.width * 0.2,
+					clientY: y
+				})
+			);
+			const released = (onValueChange.mock.calls.at(-1)?.[0] as { hue: number }).hue;
+			expect(released).toBeGreaterThan(0);
+			await expect.element(field).toHaveValue(`+${released}`);
+
+			document.dispatchEvent(
+				new PointerEvent('pointermove', {
+					bubbles: true,
+					pointerId: 1,
+					clientX: inside,
+					clientY: y
+				})
+			);
+			expect((onValueChange.mock.calls.at(-1)?.[0] as { hue: number }).hue).toBe(0);
+			document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+			await expect.element(field).toHaveValue('0');
+
+			hue.focus();
+			await userEvent.keyboard('{ArrowRight}');
+			await expect.element(field).toHaveValue('+1');
+			expect((onValueChange.mock.calls.at(-1)?.[0] as { hue: number }).hue).toBe(1);
+
+			await field.click();
+			await field.fill('2');
+			await userEvent.keyboard('{Enter}');
+			expect((onValueChange.mock.calls.at(-1)?.[0] as { hue: number }).hue).toBe(2);
+			(field.element() as HTMLInputElement).blur();
+			await expect.element(field).toHaveValue('+2');
+		} finally {
+			await page.viewport(414, 896);
+		}
+	});
+
 	it('rejects malformed input as a whole and discards pending text on Escape without shortcuts', async () => {
 		const onValueChange = vi.fn();
 		const action = vi.fn();

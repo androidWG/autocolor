@@ -374,6 +374,31 @@ describe('material tokens and kit guardrails', () => {
 		expect(slider).not.toContain('top-[5px]');
 	});
 
+	it('animates slider thumb states and action button press feedback inside the components layer', () => {
+		const components = materials.slice(materials.indexOf('@layer components {'));
+		const thumb = components.match(/\.material-slider-thumb \{([^}]+)\}/)?.[1] ?? '';
+		expect(thumb).toContain('scale: 1;');
+		expect(thumb).toContain('scale var(--motion-duration-fast) var(--motion-ease-out)');
+		expect(components).toContain(
+			'.material-slider-thumb:not([data-disabled]):not([data-active]):hover'
+		);
+		expect(components).toMatch(
+			/\.material-slider-thumb:not\(\[data-disabled\]\):not\(\[data-active\]\):hover \{\s*scale: 1\.08;\s*\}/
+		);
+		expect(components).toMatch(/\.material-slider-thumb\[data-active\] \{\s*scale: 0\.94;\s*\}/);
+
+		for (const recipe of ['material-button', 'material-icon-button']) {
+			const block = components.match(new RegExp(`\\.${recipe} \\{([^}]+)\\}`))?.[1] ?? '';
+			expect(block, recipe).toContain('scale: 1;');
+			expect(block, recipe).toContain('scale var(--motion-duration-fast) var(--motion-ease-out)');
+			expect(components, recipe).toMatch(
+				new RegExp(
+					`\\.${recipe}:not\\(:disabled\\):not\\(\\[aria-disabled='true'\\]\\):active \\{\\s*scale: 0\\.94;\\s*\\}`
+				)
+			);
+		}
+	});
+
 	it('uses the dedicated picker slider geometry and typography without the old sm variant', () => {
 		const slider = kitComponents.find((entry) => entry.name === 'Slider.svelte')?.source ?? '';
 		expect(slider).toContain("size?: 'md' | 'picker';");

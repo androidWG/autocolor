@@ -265,3 +265,92 @@ describe('palette keyboard shortcuts', () => {
 		}
 	});
 });
+
+describe('undo keyboard shortcut', () => {
+	it('maps Ctrl+Z and Cmd+Z only to undo', () => {
+		expect(shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, ctrlKey: true })).toEqual({
+			type: 'undo'
+		});
+		expect(shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, metaKey: true })).toEqual({
+			type: 'undo'
+		});
+		expect(shortcutFor({ key: 'Z', code: 'KeyZ', slotCount: 5, ctrlKey: true })).toEqual({
+			type: 'undo'
+		});
+		expect(
+			shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, ctrlKey: true, tweakActive: true })
+		).toEqual({ type: 'undo' });
+		expect(
+			shortcutFor({
+				key: 'z',
+				code: 'KeyZ',
+				slotCount: 5,
+				ctrlKey: true,
+				shiftKey: true
+			})
+		).toBeNull();
+		expect(
+			shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, ctrlKey: true, altKey: true })
+		).toBeNull();
+		expect(
+			shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, metaKey: true, shiftKey: true })
+		).toBeNull();
+		expect(shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5 })).toBeNull();
+	});
+
+	it('preserves native undo inside inputs, menus, dialogs and while contrast selection is active', () => {
+		const targetFor = (selector: string) =>
+			({
+				closest: (query: string) => (query.includes(selector) ? ({} as Element) : null)
+			}) as Element;
+		for (const selector of [
+			'input',
+			'textarea',
+			'select',
+			'[contenteditable="true"]',
+			'[role="menu"]',
+			'[role="dialog"]'
+		]) {
+			expect(
+				shortcutFor({
+					key: 'z',
+					code: 'KeyZ',
+					slotCount: 5,
+					ctrlKey: true,
+					target: targetFor(selector)
+				})
+			).toBeNull();
+			expect(
+				shortcutFor({
+					key: 'z',
+					code: 'KeyZ',
+					slotCount: 5,
+					metaKey: true,
+					target: targetFor(selector)
+				})
+			).toBeNull();
+		}
+		const source = { phase: 'awaiting-target', sourceIndex: 1 } as const;
+		expect(
+			shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, ctrlKey: true, contrast: source })
+		).toBeNull();
+	});
+
+	it('routes undo through handleShortcutEvent and prevents default', () => {
+		const preventDefault = vi.fn();
+		const action = vi.fn();
+		const event = {
+			key: 'z',
+			code: 'KeyZ',
+			metaKey: false,
+			ctrlKey: true,
+			altKey: false,
+			shiftKey: false,
+			target: null,
+			preventDefault
+		} as unknown as KeyboardEvent;
+		expect(handleShortcutEvent(event, 5, action)).toBe(true);
+		expect(action).toHaveBeenCalledWith({ type: 'undo' });
+		expect(preventDefault).toHaveBeenCalledOnce();
+	});
+});

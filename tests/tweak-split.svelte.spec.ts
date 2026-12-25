@@ -129,6 +129,27 @@ describe('SwatchCard Tweak split preview', () => {
 		expect(card.querySelectorAll('[title]')).toHaveLength(0);
 	});
 
+	it('animates the preview row in and keeps the split fills transition-ready', async () => {
+		const screen = await render(TweakHarness, { hex: '2274a5', tweakValues: TWEAK });
+		const card = cardOf(screen.container);
+		const preview = card.querySelector<HTMLElement>('[data-split-part="preview"]')!;
+		const wrapper = preview.parentElement!;
+		const style = getComputedStyle(wrapper);
+		expect(wrapper.classList.contains('motion-tweak-preview')).toBe(true);
+		expect(style.animationName).toBe('motion-tweak-preview-in');
+		expect(style.animationDuration).toBe('0.3s');
+		for (const path of surfaceOf(card).querySelectorAll('path')) {
+			const pathStyle = getComputedStyle(path);
+			expect(pathStyle.transitionProperty).toBe('fill');
+			expect(pathStyle.transitionDuration).toBe('0.3s');
+		}
+
+		const expectedPreview = tweakPreviewPalette(['2274a5'], [false], TWEAK)[0];
+		expect(preview.querySelector('.material-color-code')?.textContent?.trim()).toBe(
+			expectedPreview.previewHex.toUpperCase()
+		);
+	});
+
 	it('updates only the preview half when the draft changes and recomputes from a committed hex edit', async () => {
 		const onCopyHex = vi.fn();
 		const screen = await render(TweakHarness, {

@@ -189,6 +189,17 @@
 		@apply material;
 		--material-backdrop: none;
 		--material-disabled-opacity: 0.4;
+		scale: 1;
+		transition:
+			background-color var(--motion-duration-fast) var(--motion-ease-out),
+			box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+			color var(--motion-duration-fast) var(--motion-ease-out),
+			opacity var(--motion-duration-fast) var(--motion-ease-out),
+			scale var(--motion-duration-fast) var(--motion-ease-out);
+	}
+
+	.material-button:not(:disabled):not([aria-disabled='true']):active {
+		scale: 0.94;
 	}
 
 	.material-button[data-variant='filled'][data-tone='neutral'] {
@@ -236,6 +247,19 @@
 		--material-stroke-base-disabled: transparent;
 		--material-shadow-disabled: none;
 		--material-blur-disabled: 0px;
+		scale: 1;
+		transition:
+			background-color var(--motion-duration-fast) var(--motion-ease-out),
+			box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+			color var(--motion-duration-fast) var(--motion-ease-out),
+			opacity var(--motion-duration-fast) var(--motion-ease-out),
+			-webkit-backdrop-filter var(--motion-duration-fast) var(--motion-ease-out),
+			backdrop-filter var(--motion-duration-fast) var(--motion-ease-out),
+			scale var(--motion-duration-fast) var(--motion-ease-out);
+	}
+
+	.material-icon-button:not(:disabled):not([aria-disabled='true']):active {
+		scale: 0.94;
 	}
 
 	.material-icon-button[data-variant='transparent'] {
@@ -361,6 +385,23 @@
 		--material-fill-hover: var(--slider-thumb-fill-hover);
 		--material-shadow-hover: var(--elevation-strong);
 		--material-disabled-opacity: 0.4;
+		scale: 1;
+		transition:
+			background-color var(--motion-duration-fast) var(--motion-ease-out),
+			box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+			color var(--motion-duration-fast) var(--motion-ease-out),
+			opacity var(--motion-duration-fast) var(--motion-ease-out),
+			-webkit-backdrop-filter var(--motion-duration-fast) var(--motion-ease-out),
+			backdrop-filter var(--motion-duration-fast) var(--motion-ease-out),
+			scale var(--motion-duration-fast) var(--motion-ease-out);
+	}
+
+	.material-slider-thumb:not([data-disabled]):not([data-active]):hover {
+		scale: 1.08;
+	}
+
+	.material-slider-thumb[data-active] {
+		scale: 0.94;
 	}
 
 	.material-dialog {

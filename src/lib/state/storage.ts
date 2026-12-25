@@ -1,3 +1,4 @@
+import { HISTORY_LIMIT } from '../palette/history';
 import { isThemePreference } from './theme';
 import type { ThemePreference } from './theme';
 import {
@@ -21,9 +22,13 @@ export function savePersistedState(
 	storage: Pick<Storage, 'setItem'> = localStorage
 ): boolean {
 	try {
+		const history = Array.isArray(state.history)
+			? state.history.slice(-HISTORY_LIMIT).map((snapshot) => [...snapshot])
+			: [];
 		const safeState: PersistedState = {
 			...state,
-			contrastPair: normaliseContrastPair(state.contrastPair, state.colours.length)
+			contrastPair: normaliseContrastPair(state.contrastPair, state.colours.length),
+			history
 		};
 		storage.setItem(STATE_STORAGE_KEY, JSON.stringify(safeState));
 		return true;

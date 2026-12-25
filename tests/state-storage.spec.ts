@@ -13,6 +13,7 @@ import {
 } from '#lib/state';
 import { DEFAULT_TWEAK_DRAFT } from '#lib/state/schema';
 import { COLORBLIND_MODES } from '#lib/color/colorblind';
+import { HISTORY_LIMIT } from '#lib/palette/history';
 
 function memoryStorage(initial: Record<string, string> = {}) {
 	const data = new Map(Object.entries(initial));
@@ -47,7 +48,8 @@ const V2_STATE: PersistedState = {
 	tweakActive: true,
 	colorFormat: 'lab',
 	contrastPair: [1, 0],
-	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 }
+	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 },
+	history: [['1d2b2a', '2f6f6a']]
 };
 
 describe('state storage and migration', () => {
@@ -79,7 +81,8 @@ describe('state storage and migration', () => {
 			tweakActive: false,
 			colorFormat: 'hex',
 			contrastPair: [0, 1],
-			tweakDraft: DEFAULT_TWEAK_DRAFT
+			tweakDraft: DEFAULT_TWEAK_DRAFT,
+			history: []
 		});
 	});
 
@@ -109,6 +112,44 @@ describe('state storage and migration', () => {
 			[LEGACY_STATE_STORAGE_KEY]: JSON.stringify({ colours: ['bad'] })
 		});
 		expect(loadPersistedState(storage)).toEqual({ state: null, migrated: false });
+	});
+
+	it('loads older v2 states without history and recovers corrupt history safely', () => {
+		const withoutHistory = { ...V2_STATE, history: undefined };
+		const oldStorage = memoryStorage({ [STATE_STORAGE_KEY]: JSON.stringify(withoutHistory) });
+		expect(loadPersistedState(oldStorage).state?.history).toEqual([]);
+
+		const corruptHistoryStorage = memoryStorage({
+			[STATE_STORAGE_KEY]: JSON.stringify({ ...V2_STATE, history: 'corrupt' })
+		});
+		expect(loadPersistedState(corruptHistoryStorage).state?.history).toEqual([]);
+
+		const mixedHistoryStorage = memoryStorage({
+			[STATE_STORAGE_KEY]: JSON.stringify({
+				...V2_STATE,
+				history: [V2_STATE.history[0], ['bad'], ['2274a5', 'e7eb90']]
+			})
+		});
+		expect(loadPersistedState(mixedHistoryStorage).state?.history).toEqual([
+			['1d2b2a', '2f6f6a'],
+			['2274a5', 'e7eb90']
+		]);
+	});
+
+	it('persists history across reloads and caps it when saving', () => {
+		const storage = memoryStorage();
+		expect(savePersistedState(V2_STATE, storage)).toBe(true);
+		expect(loadPersistedState(storage).state?.history).toEqual(V2_STATE.history);
+
+		const many = Array.from({ length: HISTORY_LIMIT + 3 }, (_, index) => [
+			`${index.toString(16).padStart(2, '0')}0000`,
+			'ffffff'
+		]);
+		expect(savePersistedState({ ...V2_STATE, history: many }, storage)).toBe(true);
+		const loaded = loadPersistedState(storage).state?.history ?? [];
+		expect(loaded).toHaveLength(HISTORY_LIMIT);
+		expect(loaded[0]).toEqual(['030000', 'ffffff']);
+		expect(loaded.at(-1)).toEqual([`${(HISTORY_LIMIT + 2).toString(16)}0000`, 'ffffff']);
 	});
 
 	it('handles a storage that throws', () => {
@@ -149,6 +190,7 @@ describe('state storage and migration', () => {
 		expect(state.locked.every((value) => value === false)).toBe(true);
 		expect(state.method).toBe('AUTO');
 		expect(state.contrastPair).toEqual([0, 1]);
+		expect(state.history).toEqual([]);
 	});
 
 	it('updates only the persisted theme preference', () => {

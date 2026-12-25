@@ -7,6 +7,9 @@ export interface SliderRange {
 	max: number;
 }
 
+/** Fraction of the full range that snaps pointer drags to a neutral centre. */
+export const SLIDER_CENTER_SNAP_RATIO = 0.04;
+
 /** All adjustment tracks are signed deltas around zero; hue wraps ±180°, others ±100. */
 export function sliderRange(track: SliderTrack): SliderRange {
 	const limits = TWEAK_DRAFT_LIMITS[track];
@@ -17,4 +20,19 @@ export function formatSliderValue(track: SliderTrack, value: number): string {
 	// `track` selects the shared +/-100 range (hue has its own +/-±180 bounds).
 	void track;
 	return value > 0 ? `+${value}` : String(value);
+}
+
+/** Signed ranges spanning zero expose a neutral centre at 0; unsigned ranges do not. */
+export function centerSnapPoint(min: number, max: number): number | null {
+	if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+	return min < 0 && max > 0 ? 0 : null;
+}
+
+/** Pull pointer-driven values within a small threshold onto the neutral centre. */
+export function snapSliderValue(value: number, min: number, max: number): number {
+	if (!Number.isFinite(value)) return value;
+	const center = centerSnapPoint(min, max);
+	if (center === null) return value;
+	const threshold = (max - min) * SLIDER_CENTER_SNAP_RATIO;
+	return Math.abs(value - center) <= threshold ? center : value;
 }

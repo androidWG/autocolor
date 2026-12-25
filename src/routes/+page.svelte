@@ -22,6 +22,7 @@
 	import { handleShortcutEvent } from '#lib/browser/shortcuts';
 	import { contrastViewFor } from '#lib/palette/contrast';
 	import { colorblindSplitPalette } from '#lib/palette/colorblind';
+	import { recordColoursChange, undoColours } from '#lib/palette/history';
 	import { tweakPreviewPalette } from '#lib/palette/tweak';
 	import {
 		pickContrastIndex,
@@ -56,6 +57,7 @@
 	let contrastPair = $state<ContrastPair>([initial.contrastPair[0], initial.contrastPair[1]]);
 	let tweakActive = $state(initial.tweakActive);
 	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
+	let history = $state<string[][]>([]);
 	let discardDialogOpen = $state(false);
 	let dialogWasOpen = false;
 	let contrastSelection = $state<ContrastSelection | null>(null);
@@ -86,7 +88,8 @@
 			colorFormat,
 			contrastPair: [contrastPair[0], contrastPair[1]],
 			tweakActive,
-			tweakDraft: { ...tweakDraft }
+			tweakDraft: { ...tweakDraft },
+			history: history.map((snapshot) => [...snapshot])
 		};
 	}
 
@@ -110,12 +113,27 @@
 		const tweakLive = saved.activeView === 'default' && saved.tweakActive;
 		tweakActive = tweakLive;
 		tweakDraft = tweakLive ? { ...saved.tweakDraft } : { ...DEFAULT_TWEAK_DRAFT };
+		history = saved.history.map((snapshot) => [...snapshot]);
 		discardDialogOpen = false;
 		setThemePreference(saved.theme, document.documentElement);
 		return true;
 	}
 
-	function regenerate() {
+	function replaceColours(next: string[], record = true) {
+		if (record) history = recordColoursChange(history, colours, next);
+		colours = next;
+	}
+
+	function undoPalette() {
+		const undone = undoColours(history);
+		if (!undone) return;
+		const lengthChanged = undone.colours.length !== colours.length;
+		history = undone.history;
+		colours = undone.colours;
+		if (lengthChanged) version += 1;
+	}
+
+	function regenerate(record = true) {
 		cancelContrastSelection();
 		const slots = colours.map((colour, index) => (locked[index] ? colour : null));
 		let next: (string | null)[];
@@ -124,7 +142,10 @@
 		} catch {
 			return;
 		}
-		colours = next.map((colour) => colour ?? randomHex());
+		replaceColours(
+			next.map((colour) => colour ?? randomHex()),
+			record
+		);
 	}
 
 	function applyResult(result: {
@@ -133,7 +154,7 @@
 		changed: boolean;
 	}): boolean {
 		if (!result.changed) return false;
-		colours = result.colours;
+		replaceColours(result.colours);
 		locked = result.locked;
 		return true;
 	}
@@ -206,7 +227,7 @@
 	function confirmTweak() {
 		if (!tweakActive) return;
 		cancelContrastSelection();
-		colours = tweakPalette(colours, locked, tweakDraft);
+		replaceColours(tweakPalette(colours, locked, tweakDraft));
 		tweakDraft = { ...DEFAULT_TWEAK_DRAFT };
 		tweakActive = false;
 		activeView = 'default';
@@ -273,7 +294,7 @@
 		if (!contrastSelection || contrastSelection.phase !== 'awaiting-target') return;
 		const result = addContrastTarget(colours, locked, contrastSelection.sourceIndex, target);
 		if (!result) return;
-		colours = result.colours;
+		replaceColours(result.colours);
 		locked = result.locked;
 		version += 1;
 		completeContrastPair(result.pair);
@@ -377,6 +398,7 @@
 				else if (action.type === 'contrast-target') applyContrastTarget(action.target);
 				else if (action.type === 'contrast-cancel') cancelContrastSelection();
 				else if (action.type === 'tweak-cancel') requestTweakCancel();
+				else if (action.type === 'undo') undoPalette();
 			},
 			contrastSelection,
 			tweakActive
@@ -386,7 +408,7 @@
 	onMount(() => {
 		const restored = restore();
 		ready = true;
-		if (!restored) regenerate();
+		if (!restored) regenerate(false);
 		window.addEventListener('keydown', onKeydown);
 		return () => {
 			window.removeEventListener('keydown', onKeydown);

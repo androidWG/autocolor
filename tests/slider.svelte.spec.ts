@@ -294,4 +294,148 @@ describe('Slider', () => {
 		await expect.element(page.getByText('Neutral')).toBeVisible();
 		expect(document.querySelector('input')).toBeNull();
 	});
+
+	it('snaps pointer drags to the centre for signed sliders and releases outside the threshold', async () => {
+		for (const [min, max] of [
+			[-180, 180],
+			[-100, 100],
+			[-128, 127]
+		] as const) {
+			const onValueChange = vi.fn();
+			const screen = await render(Slider, {
+				label: 'Signed',
+				value: 50,
+				min,
+				max,
+				onValueChange
+			});
+			const thumb = page.getByRole('slider', { name: 'Signed' }).element();
+			const root = thumb.parentElement!;
+			const box = root.getBoundingClientRect();
+			const center = box.left + box.width / 2;
+			const y = box.top + box.height / 2;
+			const thresholdPixels = (box.width * 0.04) / 2;
+			const inside = center + Math.max(1, thresholdPixels * 0.5);
+
+			thumb.dispatchEvent(
+				new PointerEvent('pointerdown', {
+					bubbles: true,
+					pointerId: 1,
+					button: 0,
+					clientX: inside,
+					clientY: y
+				})
+			);
+			expect(onValueChange).toHaveBeenLastCalledWith(0);
+			await screen.rerender({ value: 0 });
+			expect(thumb.getAttribute('aria-valuenow')).toBe('0');
+
+			document.dispatchEvent(
+				new PointerEvent('pointermove', {
+					bubbles: true,
+					pointerId: 1,
+					clientX: center + box.width * 0.15,
+					clientY: y
+				})
+			);
+			const released = onValueChange.mock.calls.at(-1)?.[0] as number;
+			expect(released).toBeGreaterThan(0);
+			expect(released).toBeLessThan(max);
+			await screen.rerender({ value: released });
+
+			document.dispatchEvent(
+				new PointerEvent('pointermove', {
+					bubbles: true,
+					pointerId: 1,
+					clientX: inside,
+					clientY: y
+				})
+			);
+			expect(onValueChange).toHaveBeenLastCalledWith(0);
+
+			document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+
+			thumb.focus();
+			await userEvent.keyboard('{ArrowRight}');
+			const keyboardValue = onValueChange.mock.calls.at(-1)?.[0] as number;
+			expect(keyboardValue).toBeGreaterThan(0);
+			expect(keyboardValue).toBeLessThanOrEqual((max - min) * 0.04);
+			await screen.unmount();
+		}
+	});
+
+	it('animates thumb hover and press states with interruptible scale transitions', async () => {
+		await render(Slider, { label: 'Hue', value: 0, track: 'hue' });
+		const thumb = page.getByRole('slider', { name: 'Hue' }).element();
+		const style = getComputedStyle(thumb);
+		expect(style.transitionProperty).toContain('scale');
+		expect(style.transitionDuration.split(',').every((part) => part.trim() === '0.15s')).toBe(true);
+		expect(style.scale).toBe('1');
+
+		await page.elementLocator(thumb).hover();
+		await expect.poll(() => getComputedStyle(thumb).scale).toBe('1.08');
+		const hoverFill = getComputedStyle(thumb).backgroundColor;
+		expect(hoverFill).toBe('rgba(0, 0, 0, 0.5)');
+
+		const box = thumb.getBoundingClientRect();
+		thumb.dispatchEvent(
+			new PointerEvent('pointerdown', {
+				bubbles: true,
+				pointerId: 1,
+				button: 0,
+				clientX: box.left + box.width / 2,
+				clientY: box.top + box.height / 2
+			})
+		);
+		await expect.poll(() => thumb.hasAttribute('data-active')).toBe(true);
+		await expect.poll(() => getComputedStyle(thumb).scale).toBe('0.94');
+		expect(getComputedStyle(thumb).backgroundColor).toBe(hoverFill);
+
+		document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+		await expect.poll(() => thumb.hasAttribute('data-active')).toBe(false);
+		await page.elementLocator(document.body).hover({ position: { x: 1, y: 1 } });
+		await expect.poll(() => getComputedStyle(thumb).scale).toBe('1');
+	});
+
+	it('keeps exact numeric entry and unsigned pointers free of centre snapping', async () => {
+		const onValueChange = vi.fn();
+		const screen = await render(Slider, {
+			label: 'Unsigned',
+			value: 50,
+			min: 0,
+			max: 100,
+			onValueChange
+		});
+		const thumb = page.getByRole('slider', { name: 'Unsigned' }).element();
+		const root = thumb.parentElement!;
+		const box = root.getBoundingClientRect();
+		const y = box.top + box.height / 2;
+		thumb.dispatchEvent(
+			new PointerEvent('pointerdown', {
+				bubbles: true,
+				pointerId: 1,
+				button: 0,
+				clientX: box.left + box.width * 0.02,
+				clientY: y
+			})
+		);
+		expect(onValueChange).toHaveBeenLastCalledWith(2);
+		document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+		await screen.unmount();
+
+		const signedChange = vi.fn();
+		const signed = await render(Slider, {
+			label: 'Signed',
+			value: 5,
+			min: -100,
+			max: 100,
+			onValueChange: signedChange
+		});
+		const field = page.getByRole('textbox', { name: 'Edit Signed' });
+		await field.click();
+		await field.fill('1');
+		await userEvent.keyboard('{Enter}');
+		expect(signedChange).toHaveBeenLastCalledWith(1);
+		await signed.unmount();
+	});
 });

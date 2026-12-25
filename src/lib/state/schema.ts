@@ -5,6 +5,7 @@ import { DEFAULT_TWEAK, TWEAK_LIMITS, type TweakValues } from '../color/tweak';
 import { METHODS } from '../generate/generator';
 import type { Method } from '../generate/generator';
 import { clamp } from '../generate/stats';
+import { HISTORY_LIMIT, type PaletteHistory } from '../palette/history';
 import { isThemePreference } from './theme';
 import type { ThemePreference } from './theme';
 
@@ -58,6 +59,7 @@ export interface PersistedState {
 	colorFormat: PickerColorFormat;
 	contrastPair: ContrastPair;
 	tweakDraft: TweakDraft;
+	history: PaletteHistory;
 }
 
 export interface LegacyStateV1 {
@@ -102,6 +104,16 @@ function parseLocked(value: unknown, count: number): boolean[] {
 	return Array.from({ length: count }, (_, index) => Boolean(value[index]));
 }
 
+function parseHistory(value: unknown): PaletteHistory {
+	if (!Array.isArray(value)) return [];
+	const entries: PaletteHistory = [];
+	for (const entry of value) {
+		const colours = parseColours(entry);
+		if (colours) entries.push(colours);
+	}
+	return entries.slice(-HISTORY_LIMIT);
+}
+
 function clampNumber(value: unknown, fallback: number, min: number, max: number): number {
 	if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
 	return clamp(value, min, max);
@@ -142,7 +154,8 @@ export function normaliseV2State(value: unknown): PersistedState | null {
 		tweakActive: typeof value.tweakActive === 'boolean' ? value.tweakActive : false,
 		colorFormat: oneOf(COLOR_FORMATS, value.colorFormat) ? value.colorFormat : 'hex',
 		contrastPair: normaliseContrastPair(value.contrastPair, colours.length),
-		tweakDraft: sanitizeTweakDraft(value.tweakDraft)
+		tweakDraft: sanitizeTweakDraft(value.tweakDraft),
+		history: parseHistory(value.history)
 	};
 }
 
@@ -175,7 +188,8 @@ export function migrateV1ToV2(legacy: LegacyStateV1): PersistedState {
 		tweakActive: false,
 		colorFormat: 'hex',
 		contrastPair: [0, 1],
-		tweakDraft: { ...DEFAULT_TWEAK_DRAFT }
+		tweakDraft: { ...DEFAULT_TWEAK_DRAFT },
+		history: []
 	};
 }
 
@@ -207,6 +221,7 @@ export function createDefaultState(theme: ThemePreference = 'system'): Persisted
 		tweakActive: false,
 		colorFormat: 'hex',
 		contrastPair: [0, 1],
-		tweakDraft: { ...DEFAULT_TWEAK_DRAFT }
+		tweakDraft: { ...DEFAULT_TWEAK_DRAFT },
+		history: []
 	};
 }

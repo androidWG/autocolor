@@ -101,4 +101,14 @@ describe('overlay and dropdown motion', () => {
 		expect(css).not.toContain('@keyframes motion-split');
 		expect(css).not.toContain('motion-split-fill 4');
 	});
+
+	it('defines token-based Tweak preview entry motion capped at the controls duration', () => {
+		expect(css).toMatch(
+			/@keyframes motion-tweak-preview-in \{\s*from \{\s*opacity: 0;\s*\}\s*to \{\s*opacity: 1;\s*\}\s*\}/
+		);
+		expect(css).toMatch(
+			/@utility motion-tweak-preview \{\s*animation: motion-tweak-preview-in var\(--motion-duration-controls\) var\(--motion-ease-out\)\s+backwards;\s*\}/
+		);
+		expect(css).not.toContain('motion-tweak-preview-in 4');
+	});
 });

@@ -3,7 +3,12 @@
 	import { tick, untrack } from 'svelte';
 	import { formatNumericInput, parseNumericInput } from '#lib/ui/numeric-input';
 	import { m } from '#lib/paraglide/messages.js';
-	import { formatSliderValue, sliderRange, type SliderTrack } from '#lib/ui/slider';
+	import {
+		formatSliderValue,
+		sliderRange,
+		snapSliderValue,
+		type SliderTrack
+	} from '#lib/ui/slider';
 	import { cn } from '#lib/ui/cn';
 
 	type Props = {
@@ -58,6 +63,7 @@
 	let rejected = false;
 	let latestApplied = untrack(() => value);
 	let previousResetKey = untrack(() => draftResetKey);
+	let pointerActive = false;
 	let parsed = $derived(
 		draft === null ? null : parseNumericInput(draft, { min: minValue, max: maxValue })
 	);
@@ -111,7 +117,13 @@
 			void selectDraft(event.currentTarget);
 		}
 	}
+
+	function endPointerDrag() {
+		pointerActive = false;
+	}
 </script>
+
+<svelte:window onpointerup={endPointerDrag} onpointercancel={endPointerDrag} />
 
 <div
 	data-size={size}
@@ -185,8 +197,13 @@
 		{step}
 		{disabled}
 		aria-label={label}
+		onpointerdown={() => {
+			if (!disabled) pointerActive = true;
+		}}
+		onValueCommit={endPointerDrag}
 		onValueChange={(next) => {
-			if (next !== sliderValue) onValueChange?.(next);
+			const candidate = pointerActive ? snapSliderValue(next, minValue, maxValue) : next;
+			if (candidate !== sliderValue) onValueChange?.(candidate);
 		}}
 		class="relative flex h-[18px] w-full touch-none items-center select-none"
 	>

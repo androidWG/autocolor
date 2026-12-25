@@ -31,6 +31,7 @@ describe('module structure', () => {
 			'palette/operations.ts',
 			'palette/contrast.ts',
 			'palette/contrast-selection.ts',
+			'palette/history.ts',
 			'palette/tweak.ts',
 			'generate/stats.ts',
 			'generate/generator.ts',

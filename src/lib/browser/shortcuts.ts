@@ -9,7 +9,8 @@ export type ShortcutAction =
 	| { type: 'contrast-pick'; index: number }
 	| { type: 'contrast-target'; target: ContrastTarget }
 	| { type: 'contrast-cancel' }
-	| { type: 'tweak-cancel' };
+	| { type: 'tweak-cancel' }
+	| { type: 'undo' };
 
 const SUPPRESS_SELECTOR =
 	'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]';
@@ -58,8 +59,17 @@ function paletteShortcutFor(input: ShortcutInput): ShortcutAction | null {
  * suppressed, and Escape requests the Tweak cancel/discard flow.
  */
 export function shortcutFor(input: ShortcutInput): ShortcutAction | null {
-	if (input.metaKey || input.ctrlKey || input.altKey) return null;
 	if (input.target?.closest?.(SUPPRESS_SELECTOR)) return null;
+	const undoChord =
+		(input.ctrlKey || input.metaKey) &&
+		!input.altKey &&
+		!input.shiftKey &&
+		input.key.toLowerCase() === 'z';
+	if (undoChord) {
+		if (input.contrast && !input.tweakActive) return null;
+		return { type: 'undo' };
+	}
+	if (input.metaKey || input.ctrlKey || input.altKey) return null;
 	if (
 		(input.code === 'Space' || input.key === ' ') &&
 		input.target?.closest?.('[aria-haspopup="menu"]')
@@ -116,6 +126,7 @@ export function handleShortcutEvent(
 	if (
 		resolved.type === 'regenerate' ||
 		resolved.type === 'tweak-cancel' ||
+		resolved.type === 'undo' ||
 		isContrastAction(resolved)
 	)
 		event.preventDefault();

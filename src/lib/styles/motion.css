@@ -192,9 +192,9 @@
 
 @utility motion-dialog-action {
 	animation:
-		motion-dialog-action-in-position 500ms cubic-bezier(0.3, -1.2, 0.45, 1) both,
-		motion-dialog-action-in-scale 400ms cubic-bezier(0.15, 0.52, 0.5, 1) both,
-		motion-fade-in 200ms cubic-bezier(0.09, 0.55, 0.5, 1) both;
+		motion-dialog-action-in-position 500ms cubic-bezier(0.3, -1.2, 0.45, 1) backwards,
+		motion-dialog-action-in-scale 400ms cubic-bezier(0.15, 0.52, 0.5, 1) backwards,
+		motion-fade-in 200ms cubic-bezier(0.09, 0.55, 0.5, 1) backwards;
 	animation-delay: var(--motion-action-in-delay, 0ms);
 
 	&[data-action='cancel'] {
@@ -407,7 +407,16 @@
 	animation: motion-rise-in 400ms var(--motion-ease-out) backwards;
 }
 
-/* ---------------- Colorblind split motion ---------------- */
+/* ---------------- Colorblind split and Tweak preview motion ---------------- */
+
+@keyframes motion-tweak-preview-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
 
 @utility motion-split-fill {
 	transition: fill var(--motion-duration-controls) var(--motion-ease-out);
@@ -415,6 +424,11 @@
 
 @utility motion-split-label {
 	animation: motion-fade-in var(--motion-duration-fast) var(--motion-ease-out) backwards;
+}
+
+@utility motion-tweak-preview {
+	animation: motion-tweak-preview-in var(--motion-duration-controls) var(--motion-ease-out)
+		backwards;
 }
 
 @utility motion-swatch-surface {

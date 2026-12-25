@@ -79,7 +79,12 @@
 		</div>
 	</div>
 
-	<div class="flex min-h-0 flex-1 items-center justify-center">
+	<div
+		class={cn(
+			'flex min-h-0 flex-1 items-center justify-center',
+			view.kind === 'tweak' && 'motion-tweak-preview'
+		)}
+	>
 		<div
 			data-split-part={view.bottomPart}
 			class="flex flex-col items-center"

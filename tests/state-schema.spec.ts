@@ -22,7 +22,8 @@ const V2_STATE: PersistedState = {
 	tweakActive: true,
 	colorFormat: 'rgb',
 	contrastPair: [1, 0],
-	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 }
+	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 },
+	history: [['1d2b2a', '2f6f6a']]
 };
 
 describe('state v2 validation', () => {
@@ -74,6 +75,28 @@ describe('state v2 validation', () => {
 			brightness: DEFAULT_TWEAK_DRAFT.brightness,
 			temperature: DEFAULT_TWEAK_DRAFT.temperature
 		});
+		expect(normalised?.history).toEqual([]);
+	});
+
+	it('validates history snapshots, skips invalid entries and caps the stack', () => {
+		for (const history of [undefined, null, 'nope', {}, 12]) {
+			expect(normaliseV2State({ ...V2_STATE, history })?.history).toEqual([]);
+		}
+		const validEntry = ['2274a5', 'e7eb90'];
+		const normalised = normaliseV2State({
+			...V2_STATE,
+			history: [validEntry, ['not-a-colour', 'ffffff'], ['only-one'], ['#abc', '2274A5'], null]
+		});
+		expect(normalised?.history).toEqual([validEntry, ['aabbcc', '2274a5']]);
+
+		const many = Array.from({ length: 60 }, (_, index) => [
+			`${index.toString(16).padStart(2, '0')}0000`,
+			'ffffff'
+		]);
+		const capped = normaliseV2State({ ...V2_STATE, history: many })?.history ?? [];
+		expect(capped).toHaveLength(50);
+		expect(capped[0]).toEqual(['0a0000', 'ffffff']);
+		expect(capped.at(-1)).toEqual(['3b0000', 'ffffff']);
 	});
 
 	it('caps colours at the 16-slot maximum', () => {
@@ -124,6 +147,7 @@ describe('state schema helpers', () => {
 		expect(migrated?.version).toBe(2);
 		expect(migrated?.colours).toEqual(['1d2b2a', '2f6f6a']);
 		expect(migrated?.contrastPair).toEqual([0, 1]);
+		expect(migrated?.history).toEqual([]);
 		expect(STATE_MIGRATIONS[99]).toBeUndefined();
 	});
 

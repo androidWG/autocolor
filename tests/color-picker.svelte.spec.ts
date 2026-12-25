@@ -486,6 +486,52 @@ describe('ColorPicker', () => {
 		}
 	});
 
+	it('snaps signed LAB channels to the neutral centre without snapping unsigned L', async () => {
+		for (const channel of ['a', 'b'] as const) {
+			const screen = await render(ColorPickerHarness, { value: '2274a5', format: 'lab' });
+			const field = screen.getByRole('textbox', { name: `Edit ${channel}` });
+			await field.click();
+			await field.fill('20');
+			await userEvent.keyboard('{Enter}');
+			(field.element() as HTMLInputElement).blur();
+			await expect.element(field).toHaveValue('+20');
+
+			const thumb = screen.getByRole('slider', { name: channel }).element();
+			const box = thumb.parentElement!.getBoundingClientRect();
+			thumb.dispatchEvent(
+				new PointerEvent('pointerdown', {
+					bubbles: true,
+					pointerId: 1,
+					button: 0,
+					clientX: box.left + box.width / 2 + 1,
+					clientY: box.top + box.height / 2
+				})
+			);
+			await expect.poll(() => (field.element() as HTMLInputElement).value).toBe('0');
+			document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+			await screen.unmount();
+		}
+
+		const screen = await render(ColorPickerHarness, { value: '2274a5', format: 'lab' });
+		const lightness = screen.getByRole('textbox', { name: 'Edit L' });
+		const thumb = screen.getByRole('slider', { name: 'L' }).element();
+		const box = thumb.parentElement!.getBoundingClientRect();
+		thumb.dispatchEvent(
+			new PointerEvent('pointerdown', {
+				bubbles: true,
+				pointerId: 1,
+				button: 0,
+				clientX: box.left + box.width * 0.02,
+				clientY: box.top + box.height / 2
+			})
+		);
+		await expect
+			.poll(() => Number((lightness.element() as HTMLInputElement).value))
+			.toBeGreaterThan(0);
+		expect(Number((lightness.element() as HTMLInputElement).value)).toBeLessThan(10);
+		document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+	});
+
 	it('scrolls only the sliders section when height-constrained', async () => {
 		const screen = await render(ColorPickerHarness, {
 			value: '2274a5',
