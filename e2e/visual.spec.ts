@@ -405,6 +405,47 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 	});
 
+	test(`tweak preview (${theme})`, async ({ page }) => {
+		await seedState(page, {
+			...DETERMINISTIC_STATE,
+			theme,
+			tweakActive: true,
+			activeView: 'default',
+			locked: [true, false, false, false, false],
+			tweakDraft: { hue: 30, saturation: -20, brightness: 10, temperature: 40 }
+		});
+		await page.goto('/');
+		const header = page.getByRole('banner');
+		await expect(header).toHaveAttribute('data-mode', 'tweak');
+		await expect(page.getByRole('group', { name: 'Palette adjustment' })).toBeVisible();
+		const cards = page.locator('#palette [role="listitem"]');
+		await expect(cards).toHaveCount(5);
+		for (let index = 0; index < 5; index += 1) {
+			await expect(cards.nth(index)).toHaveAttribute('data-view', 'split');
+		}
+		const previews = ['1D2B2A', '637275', 'DAE2D3', 'E0C665', 'A4E800'];
+		const originals = ['1D2B2A', '2F6F6A', '8FD0C0', 'C16A48', 'CEB700'];
+		for (let index = 0; index < 5; index += 1) {
+			await expect(cards.nth(index).locator('[data-split-part] .material-color-code')).toHaveText([
+				originals[index],
+				previews[index]
+			]);
+		}
+		await expect(cards.nth(0)).toHaveAttribute('data-locked', 'true');
+		await expect(cards.nth(0).locator('[data-split-part="preview"] .sr-only')).toHaveText(
+			'Preview (locked)'
+		);
+		await expect(page.getByRole('textbox', { name: 'Edit Hue' })).toHaveValue('+30');
+		await expect(page.getByRole('textbox', { name: 'Edit Saturation' })).toHaveValue('-20');
+		await expect(page.getByRole('textbox', { name: 'Edit Brightness' })).toHaveValue('+10');
+		await expect(page.getByRole('textbox', { name: 'Edit Temperature' })).toHaveValue('+40');
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await page.evaluate(() => document.fonts.ready);
+		await expect(page).toHaveScreenshot(`tweak-preview-${theme}.png`, {
+			fullPage: true
+		});
+	});
+
 	test(`kit primitives (${theme})`, async ({ page }) => {
 		await seed(page, theme);
 		await page.goto(`${process.env.BASE_PATH ?? ''}/kit`);
