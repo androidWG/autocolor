@@ -25,6 +25,39 @@ it('provides colorblind split screen-reader labels in every locale', () => {
 	expect(fr.colorblind_split_simulated).toBe('Simulé : {filter}');
 });
 
+it('provides Tweak adjustment, preview and discard messages in every locale', () => {
+	expect(en.tweak_adjustment_label).toBe('Palette adjustment');
+	expect(pt.tweak_adjustment_label).toBe('Ajuste da paleta');
+	expect(fr.tweak_adjustment_label).toBe('Ajustement de la palette');
+	expect(en.tweak_preview_original).toBe('Original');
+	expect(pt.tweak_preview_original).toBe('Original');
+	expect(fr.tweak_preview_original).toBe('Original');
+	expect(en.tweak_preview_preview).toBe('Preview');
+	expect(pt.tweak_preview_preview).toBe('Pré-visualização');
+	expect(fr.tweak_preview_preview).toBe('Aperçu');
+	expect(en.tweak_preview_locked).toBe('Preview (locked)');
+	expect(pt.tweak_preview_locked).toBe('Pré-visualização (bloqueada)');
+	expect(fr.tweak_preview_locked).toBe('Aperçu (verrouillé)');
+	expect(en.tweak_discard_title).toBe('Confirm');
+	expect(pt.tweak_discard_title).toBe('Confirmar');
+	expect(fr.tweak_discard_title).toBe('Confirmer');
+	expect(en.tweak_discard_description).toBe(
+		'Are you sure you want to discard all tweaks to the palette?'
+	);
+	expect(pt.tweak_discard_description).toBe(
+		'Tem a certeza de que pretende descartar todas as alterações à paleta?'
+	);
+	expect(fr.tweak_discard_description).toBe(
+		'Voulez-vous vraiment abandonner toutes les modifications de la palette ?'
+	);
+	expect(en.tweak_discard_confirm).toBe('Discard');
+	expect(pt.tweak_discard_confirm).toBe('Descartar');
+	expect(fr.tweak_discard_confirm).toBe('Abandonner');
+	// The component-kit demo keys stay intact for /kit.
+	expect(en.kit_dialog_title).toBe('Confirm');
+	expect(en.kit_dialog_confirm).toBe('Discard');
+});
+
 it('provides pure-colour contrast target tooltips in every locale', () => {
 	expect(en.contrast_target_black).toBe('Compare with pure black');
 	expect(en.contrast_target_white).toBe('Compare with pure white');

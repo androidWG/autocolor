@@ -6,6 +6,7 @@
 	import type { ContrastSwatchView } from '#lib/palette/contrast';
 	import type { ContrastTarget } from '#lib/palette/contrast-selection';
 	import type { ColorblindSplitView } from '#lib/palette/colorblind';
+	import type { TweakPreviewView } from '#lib/palette/tweak';
 
 	type Props = {
 		hex?: string;
@@ -14,6 +15,7 @@
 		contrast?: ContrastSwatchView | null;
 		contrastDrag?: 'out' | 'in' | null;
 		split?: ColorblindSplitView | null;
+		tweak?: TweakPreviewView | null;
 		contrastTargetDisabled?: boolean;
 		theme?: 'light' | 'dark';
 		pair?: boolean;
@@ -44,6 +46,7 @@
 		contrast = null,
 		contrastDrag = null,
 		split = null,
+		tweak = null,
 		contrastTargetDisabled = false,
 		theme = 'light',
 		pair = false,
@@ -84,6 +87,7 @@
 			{contrast}
 			{contrastDrag}
 			{split}
+			{tweak}
 			{contrastTargetDisabled}
 			{onRemove}
 			onToggleLock={() => {

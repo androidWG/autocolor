@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import { randomHex } from '#lib/color/color';
+	import { isNeutralTweak, tweakPalette } from '#lib/color/tweak';
 	import type { ColorblindMode } from '#lib/color/colorblind';
 	import { generate } from '#lib/generate/generator';
 	import type { Method } from '#lib/generate/generator';
@@ -20,6 +22,7 @@
 	import { handleShortcutEvent } from '#lib/browser/shortcuts';
 	import { contrastViewFor } from '#lib/palette/contrast';
 	import { colorblindSplitPalette } from '#lib/palette/colorblind';
+	import { tweakPreviewPalette } from '#lib/palette/tweak';
 	import {
 		pickContrastIndex,
 		startContrastSelection,
@@ -27,6 +30,7 @@
 		type ContrastTarget
 	} from '#lib/palette/contrast-selection';
 	import {
+		DEFAULT_TWEAK_DRAFT,
 		MAX_SLOTS,
 		normaliseContrastPair,
 		type ContrastPair,
@@ -38,6 +42,7 @@
 	import { setThemePreference, type ThemePreference } from '#lib/state/theme';
 	import Navigation from '#lib/components/shell/Navigation.svelte';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
+	import Dialog from '#lib/components/kit/Dialog.svelte';
 
 	const initial = createDefaultState();
 
@@ -51,6 +56,8 @@
 	let contrastPair = $state<ContrastPair>([initial.contrastPair[0], initial.contrastPair[1]]);
 	let tweakActive = $state(initial.tweakActive);
 	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
+	let discardDialogOpen = $state(false);
+	let dialogWasOpen = false;
 	let contrastSelection = $state<ContrastSelection | null>(null);
 	let contrastDragHover = $state<number | null>(null);
 	let contrastPointerDragging = false;
@@ -60,9 +67,11 @@
 	let navigationMode = $derived(navigationModeFor(activeView, tweakActive));
 	let contrastMode = $derived(navigationMode === 'contrast');
 	let colorblindMode = $derived(navigationMode === 'colorblind');
+	let tweakMode = $derived(navigationMode === 'tweak');
 	let colorblindSplits = $derived(
 		colorblindMode ? colorblindSplitPalette(colours, colorblindType) : null
 	);
+	let tweakPreview = $derived(tweakMode ? tweakPreviewPalette(colours, locked, tweakDraft) : null);
 	let resolvedContrastPair = $derived(normaliseContrastPair(contrastPair, colours.length));
 
 	function toPersistedState(): PersistedState {
@@ -98,8 +107,10 @@
 		colorblindType = saved.colorblindType;
 		colorFormat = saved.colorFormat;
 		contrastPair = [saved.contrastPair[0], saved.contrastPair[1]];
-		tweakActive = saved.activeView === 'contrast' ? false : saved.tweakActive;
-		tweakDraft = { ...saved.tweakDraft };
+		const tweakLive = saved.activeView === 'default' && saved.tweakActive;
+		tweakActive = tweakLive;
+		tweakDraft = tweakLive ? { ...saved.tweakDraft } : { ...DEFAULT_TWEAK_DRAFT };
+		discardDialogOpen = false;
 		setThemePreference(saved.theme, document.documentElement);
 		return true;
 	}
@@ -136,24 +147,81 @@
 		cancelContrastSelection();
 		activeView = 'split';
 		tweakActive = false;
+		tweakDraft = { ...DEFAULT_TWEAK_DRAFT };
+		discardDialogOpen = false;
 	}
 
 	function openTweak() {
 		cancelContrastSelection();
 		activeView = 'default';
+		tweakDraft = { ...DEFAULT_TWEAK_DRAFT };
 		tweakActive = true;
+		discardDialogOpen = false;
+	}
+
+	function focusHeaderAction(label: string) {
+		const header = document.querySelector('header');
+		const buttons = Array.from(header?.querySelectorAll<HTMLButtonElement>('button') ?? []);
+		buttons.find((button) => button.getAttribute('aria-label') === label)?.focus();
+	}
+
+	function exitTweak() {
+		cancelContrastSelection();
+		tweakDraft = { ...DEFAULT_TWEAK_DRAFT };
+		tweakActive = false;
+		activeView = 'default';
+		discardDialogOpen = false;
+		void tick().then(() => focusHeaderAction(m.nav_tweak_action()));
 	}
 
 	function backToDefault() {
 		cancelContrastSelection();
 		activeView = 'default';
 		tweakActive = false;
+		tweakDraft = { ...DEFAULT_TWEAK_DRAFT };
+		discardDialogOpen = false;
+	}
+
+	function handleBack() {
+		if (tweakActive) {
+			requestTweakCancel();
+			return;
+		}
+		backToDefault();
+	}
+
+	function requestTweakCancel() {
+		if (!tweakActive) return;
+		if (isNeutralTweak(tweakDraft)) {
+			exitTweak();
+			return;
+		}
+		discardDialogOpen = true;
+	}
+
+	function discardTweak() {
+		exitTweak();
 	}
 
 	function confirmTweak() {
+		if (!tweakActive) return;
 		cancelContrastSelection();
+		colours = tweakPalette(colours, locked, tweakDraft);
+		tweakDraft = { ...DEFAULT_TWEAK_DRAFT };
 		tweakActive = false;
+		activeView = 'default';
+		discardDialogOpen = false;
+		void tick().then(() => focusHeaderAction(m.nav_tweak_action()));
 	}
+
+	$effect(() => {
+		const open = discardDialogOpen;
+		if (dialogWasOpen && !open) {
+			const targetLabel = tweakActive ? m.nav_back() : null;
+			if (targetLabel) void tick().then(() => focusHeaderAction(targetLabel));
+		}
+		dialogWasOpen = open;
+	});
 
 	function cancelContrastSelection() {
 		contrastSelection = null;
@@ -166,6 +234,8 @@
 		contrastPair = [pair[0], pair[1]];
 		activeView = 'contrast';
 		tweakActive = false;
+		tweakDraft = { ...DEFAULT_TWEAK_DRAFT };
+		discardDialogOpen = false;
 		contrastSelection = null;
 		contrastDragHover = null;
 		contrastPointerDragging = false;
@@ -173,13 +243,13 @@
 	}
 
 	function startContrastFromShortcut() {
-		if (contrastMode || colorblindMode || contrastSelection) return;
+		if (contrastMode || colorblindMode || tweakMode || contrastSelection) return;
 		contrastSelection = startContrastSelection();
 		contrastDragHover = null;
 	}
 
 	function selectContrastSource(index: number) {
-		if (contrastMode || colorblindMode || contrastSelection) return;
+		if (contrastMode || colorblindMode || tweakMode || contrastSelection) return;
 		if (!Number.isInteger(index) || index < 0 || index >= colours.length) return;
 		contrastSelection = { phase: 'awaiting-target', sourceIndex: index };
 		contrastDragHover = null;
@@ -210,7 +280,7 @@
 	}
 
 	function handleContrastDragStart(index: number) {
-		if (contrastMode || colorblindMode) return;
+		if (contrastMode || colorblindMode || tweakMode) return;
 		if (!Number.isInteger(index) || index < 0 || index >= colours.length) return;
 		contrastSelection = { phase: 'awaiting-target', sourceIndex: index };
 		contrastDragHover = null;
@@ -306,8 +376,10 @@
 				else if (action.type === 'contrast-pick') pickContrast(action.index);
 				else if (action.type === 'contrast-target') applyContrastTarget(action.target);
 				else if (action.type === 'contrast-cancel') cancelContrastSelection();
+				else if (action.type === 'tweak-cancel') requestTweakCancel();
 			},
-			contrastSelection
+			contrastSelection,
+			tweakActive
 		);
 	}
 
@@ -337,7 +409,7 @@
 		}}
 		onColorblind={openColorblind}
 		onTweak={openTweak}
-		onBack={backToDefault}
+		onBack={handleBack}
 		onTweakConfirm={confirmTweak}
 	/>
 
@@ -361,6 +433,7 @@
 							? 'in'
 							: null}
 				{@const split = colorblindSplits?.[index] ?? null}
+				{@const tweakView = tweakPreview?.[index] ?? null}
 				<SwatchCard
 					{hex}
 					{index}
@@ -370,6 +443,7 @@
 					contrast={contrastModel}
 					{contrastDrag}
 					{split}
+					tweak={tweakView}
 					contrastTargetDisabled={colours.length >= MAX_SLOTS}
 					onRemove={() => removeColour(index)}
 					onToggleLock={() => toggleLock(index)}
@@ -392,4 +466,14 @@
 			{/each}
 		{/key}
 	</main>
+
+	<Dialog
+		bind:open={discardDialogOpen}
+		title={m.tweak_discard_title()}
+		description={m.tweak_discard_description()}
+		cancelLabel={m.action_cancel()}
+		confirmLabel={m.tweak_discard_confirm()}
+		confirmTone="danger"
+		onConfirm={discardTweak}
+	/>
 </div>

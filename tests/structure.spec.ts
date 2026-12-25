@@ -64,6 +64,34 @@ describe('module structure', () => {
 		);
 	});
 
+	it('keeps Tweak preview and slider controls on the shared components', () => {
+		const paletteComponents = readdirSync(join(root, 'src/lib/components/palette')).filter((name) =>
+			name.endsWith('.svelte')
+		);
+		expect(paletteComponents.filter((name) => /tweak|preview/i.test(name))).toEqual([]);
+		const kitComponents = readdirSync(join(root, 'src/lib/components/kit')).filter((name) =>
+			name.endsWith('.svelte')
+		);
+		expect(kitComponents.filter((name) => /slider/i.test(name))).toEqual(['Slider.svelte']);
+		const splitView = readFileSync(
+			join(root, 'src/lib/components/palette/SplitView.svelte'),
+			'utf8'
+		);
+		expect(splitView).toContain("kind: 'colorblind'");
+		expect(splitView).toContain("kind: 'tweak'");
+		const swatchCard = readFileSync(
+			join(root, 'src/lib/components/palette/SwatchCard.svelte'),
+			'utf8'
+		);
+		expect(swatchCard).toContain('<SplitView kind="colorblind"');
+		expect(swatchCard).toContain('<SplitView kind="tweak"');
+		const paletteAdjustment = readFileSync(
+			join(root, 'src/lib/components/kit/PaletteAdjustment.svelte'),
+			'utf8'
+		);
+		expect(paletteAdjustment).toContain("from './Slider.svelte'");
+	});
+
 	it('never imports the local training corpus into runtime modules', () => {
 		const runtimeFiles = [
 			...filesIn(srcLib).filter((file) => !file.includes('/paraglide/')),

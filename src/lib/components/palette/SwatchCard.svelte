@@ -31,6 +31,7 @@
 	import type { GlassTooltipPayload } from '#lib/ui/tooltip';
 	import type { ContrastSwatchView } from '#lib/palette/contrast';
 	import type { ColorblindSplitView } from '#lib/palette/colorblind';
+	import type { TweakPreviewView } from '#lib/palette/tweak';
 	import {
 		CONTRAST_DRAG_MIME,
 		hasContrastDragType,
@@ -46,6 +47,7 @@
 		contrast?: ContrastSwatchView | null;
 		contrastDrag?: 'out' | 'in' | null;
 		split?: ColorblindSplitView | null;
+		tweak?: TweakPreviewView | null;
 		contrastTargetDisabled?: boolean;
 		onRemove: () => void;
 		onToggleLock: () => void;
@@ -75,6 +77,7 @@
 		contrast = null,
 		contrastDrag = null,
 		split = null,
+		tweak = null,
 		contrastTargetDisabled = false,
 		onRemove,
 		onToggleLock,
@@ -112,7 +115,10 @@
 	let hexLabel = $derived(formatHex(hex));
 	let colourName = $derived(nearestColorName(hexLabel) ?? hexLabel.slice(1).toUpperCase());
 	let isContrast = $derived(!disabled && contrast !== null);
-	let isSplit = $derived(!disabled && !isContrast && split !== null);
+	let isColorblindSplit = $derived(!disabled && !isContrast && split !== null);
+	let isTweakSplit = $derived(!disabled && !isContrast && tweak !== null);
+	let isSplit = $derived(isColorblindSplit || isTweakSplit);
+	let splitPreviewHex = $derived(split?.simulatedHex ?? tweak?.previewHex ?? null);
 	let isContrastDragOut = $derived(!disabled && !isContrast && !isSplit && contrastDrag === 'out');
 	let isContrastDragIn = $derived(!disabled && !isContrast && !isSplit && contrastDrag === 'in');
 	let isContrastDrag = $derived(isContrastDragOut || isContrastDragIn);
@@ -192,6 +198,20 @@
 		if (refocus) void tick().then(() => editButton?.focus());
 	}
 
+	const ESCAPE_OWNERS = 'input, textarea, select, [contenteditable="true"], [role="menu"]';
+
+	function targetOwnsEscape(target: EventTarget | null): boolean {
+		return target instanceof Element && target.closest(ESCAPE_OWNERS) !== null;
+	}
+
+	function pickerEscapeCapture(event: KeyboardEvent) {
+		if (!pickerOpen || event.key !== 'Escape') return;
+		if (targetOwnsEscape(event.target)) return;
+		event.preventDefault();
+		event.stopPropagation();
+		closePicker(true);
+	}
+
 	function pickerKeydown(event: KeyboardEvent) {
 		keyboardModality = true;
 		const target = document.activeElement;
@@ -199,6 +219,7 @@
 			focused = true;
 		}
 		if (!pickerOpen || event.key !== 'Escape') return;
+		if (targetOwnsEscape(event.target)) return;
 		closePicker(true);
 	}
 
@@ -334,7 +355,11 @@
 	}
 </script>
 
-<svelte:window onkeydown={pickerKeydown} onpointerdown={outsidePointerdown} />
+<svelte:window
+	onkeydowncapture={pickerEscapeCapture}
+	onkeydown={pickerKeydown}
+	onpointerdown={outsidePointerdown}
+/>
 
 <!-- svelte-ignore a11y_role_supports_aria_props -->
 <div
@@ -368,7 +393,7 @@
 	<SwatchOverlay {hex} class="relative size-full">
 		<SwatchSurface
 			{hex}
-			splitHex={isSplit && split ? split.simulatedHex : null}
+			splitHex={isSplit ? splitPreviewHex : null}
 			splitPickerOpen={isSplit && pickerOpen}
 			notchOpen={notchActive}
 			{notchWidth}
@@ -483,7 +508,7 @@
 						<ColorName name={colourName} />
 					</div>
 				</div>
-			{:else if isSplit && split}
+			{:else if isSplit}
 				<div class="relative flex size-full min-h-0 flex-col items-center">
 					{#if interactive && dropSide === 'before'}
 						<span class="pointer-events-none absolute inset-y-0 left-0 z-[20] w-[3px] bg-app-accent"
@@ -493,7 +518,11 @@
 							class="pointer-events-none absolute inset-y-0 right-0 z-[20] w-[3px] bg-app-accent"
 						></span>
 					{/if}
-					<SplitView model={split} {onCopyHex} />
+					{#if isColorblindSplit && split}
+						<SplitView kind="colorblind" model={split} {onCopyHex} />
+					{:else if isTweakSplit && tweak}
+						<SplitView kind="tweak" model={tweak} {onCopyHex} />
+					{/if}
 					{#if interactive && pickerOpen}
 						<div
 							bind:this={pickerFrame}
