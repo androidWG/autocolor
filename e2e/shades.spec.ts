@@ -231,12 +231,15 @@ test.describe('Shades view', () => {
 		await expect(card.getByRole('button', { name: 'Shades' })).toBeFocused();
 		expect(snapshotOf(await readStored(page))).toEqual(snapshotOf(before));
 
-		// Base row click exits without mutation.
+		// Base row pointer click exits without mutation, focus forcing or tooltip.
 		const openAgain = await openShades(page, 0);
 		await openAgain.baseRow.click();
 		await expect(card).toHaveAttribute('data-view', 'default');
 		await expect(card).not.toHaveAttribute('data-shades-open', /.*/);
-		await expect(card.getByRole('button', { name: 'Shades' })).toBeFocused();
+		await expect(card.locator('.material-swatch-controls')).toHaveCount(1);
+		await expect(card.getByRole('button', { name: 'Shades' })).not.toBeFocused();
+		const shadesTooltips = page.getByRole('tooltip').filter({ hasText: 'Shades' });
+		await expect(shadesTooltips).toHaveCount(0);
 		expect(snapshotOf(await readStored(page))).toEqual(snapshotOf(before));
 
 		// Keyboard open, then base row Space and Enter both exit without mutation or regeneration.
@@ -269,7 +272,9 @@ test.describe('Shades view', () => {
 		await expect(card).not.toHaveAttribute('data-shades-open', /.*/);
 		await expect(card.locator('[data-shades-view]')).toHaveCount(0);
 		await expect(card).toHaveCSS('background-color', rgbCss('2684ba'));
-		await expect(card.getByRole('button', { name: 'Shades' })).toBeFocused();
+		await expect(card.getByRole('button', { name: 'Shades' })).not.toBeFocused();
+		const shadesTooltips = page.getByRole('tooltip').filter({ hasText: 'Shades' });
+		await expect(shadesTooltips).toHaveCount(0);
 		await expect.poll(async () => (await readStored(page)).colours[0]).toBe('2684ba');
 		let stored = await readStored(page);
 		expect(stored.locked).toEqual(before.locked);
@@ -749,7 +754,8 @@ test.describe('Shades view', () => {
 		await expect(header).toHaveAttribute('data-mode', 'tweak');
 		await expect(card).not.toHaveAttribute('data-shades-open', /.*/);
 		await expect(card.locator('[data-split-part="preview"]')).toBeVisible();
-		await expect(card.getByRole('button', { name: 'Shades' })).toBeFocused();
+		await expect(card.getByRole('button', { name: 'Shades' })).not.toBeFocused();
+		await expect(page.getByRole('tooltip').filter({ hasText: 'Shades' })).toHaveCount(0);
 	});
 
 	test('2 and 16 swatch palettes open Shades without page overflow', async ({ page }) => {
@@ -787,6 +793,46 @@ test.describe('Shades view', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
 			1448
 		);
+		await expect(page.locator('[title]')).toHaveCount(0);
+	});
+});
+
+test.describe('Shades touch exits', () => {
+	test.use({ hasTouch: true });
+
+	test('touch base-row exit leaves no Shades tooltip or forced toggle focus', async ({ page }) => {
+		await seedAndReload(page);
+		const card = cardAt(page, 0);
+		const before = await readStored(page);
+
+		await card.hover();
+		await card.getByRole('button', { name: 'Shades' }).click();
+		await expect(card).toHaveAttribute('data-view', 'shades');
+		const baseRow = card.locator('[data-shade-row][data-selected="true"]');
+		await expect(baseRow).toBeFocused();
+		await baseRow.tap();
+		await expect(card).toHaveAttribute('data-view', 'default');
+		await expect(card).not.toHaveAttribute('data-shades-open', /.*/);
+		await expect(page.getByRole('tooltip').filter({ hasText: 'Shades' })).toHaveCount(0);
+		await expect(card.getByRole('button', { name: 'Shades' })).not.toBeFocused();
+		expect(snapshotOf(await readStored(page))).toEqual(snapshotOf(before));
+	});
+
+	test('touch non-base shade selection leaves no Shades tooltip or forced toggle focus', async ({
+		page
+	}) => {
+		await seedAndReload(page);
+		const card = cardAt(page, 0);
+
+		await card.hover();
+		await card.getByRole('button', { name: 'Shades' }).click();
+		await expect(card).toHaveAttribute('data-view', 'shades');
+		await rowWithHex(card, '2684ba').tap();
+		await expect(card).toHaveAttribute('data-view', 'default');
+		await expect(card).not.toHaveAttribute('data-shades-open', /.*/);
+		await expect.poll(async () => (await readStored(page)).colours[0]).toBe('2684ba');
+		await expect(page.getByRole('tooltip').filter({ hasText: 'Shades' })).toHaveCount(0);
+		await expect(card.getByRole('button', { name: 'Shades' })).not.toBeFocused();
 		await expect(page.locator('[title]')).toHaveCount(0);
 	});
 });

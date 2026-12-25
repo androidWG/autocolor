@@ -8,6 +8,12 @@ import SwatchCardHarness from './helpers/SwatchCardHarness.svelte';
 import PaletteHarness from './helpers/PaletteHarness.svelte';
 import '../src/routes/layout.css';
 
+function hasShadesTooltip(): boolean {
+	return Array.from(document.querySelectorAll('[role="tooltip"]')).some(
+		(tooltip) => tooltip.textContent?.trim() === 'Shades'
+	);
+}
+
 describe('SwatchCard', () => {
 	it('renders the hex chip and nearest colour name over a dark swatch with light overlay tone', async () => {
 		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
@@ -197,7 +203,7 @@ describe('SwatchCard', () => {
 		expect(onContrastDragEnd).toHaveBeenCalledOnce();
 	});
 
-	it('replaces the Controls copy button with a Shades toggle, opens the ladder and exits via the base row', async () => {
+	it('replaces the Controls copy button with a Shades toggle, opens the ladder and exits via the base row without pointer refocus', async () => {
 		const onShadeSelect = vi.fn();
 		const screen = await render(SwatchCardHarness, { hex: '2274a5', onShadeSelect });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
@@ -235,7 +241,9 @@ describe('SwatchCard', () => {
 		const returnedToggle = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
 		expect(returnedToggle).not.toBeNull();
 		expect(returnedToggle.getAttribute('aria-pressed')).toBe('false');
-		await expect.poll(() => document.activeElement).toBe(returnedToggle);
+		expect(returnedToggle.getAttribute('data-state')).toBe('closed');
+		expect(document.activeElement).not.toBe(returnedToggle);
+		expect(hasShadesTooltip()).toBe(false);
 		expect(onShadeSelect).not.toHaveBeenCalled();
 		expect(card.querySelector('[data-shades-view]')).toBeNull();
 		expect(card.querySelector('.material-swatch-controls')).not.toBeNull();
@@ -842,10 +850,12 @@ describe('SwatchCard', () => {
 		expect(card.dataset.locked).toBe('false');
 		const returned = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
 		expect(returned.getAttribute('aria-pressed')).toBe('false');
-		await expect.poll(() => document.activeElement).toBe(returned);
+		expect(returned.getAttribute('data-state')).toBe('closed');
+		expect(document.activeElement).not.toBe(returned);
+		expect(hasShadesTooltip()).toBe(false);
 	});
 
-	it('commits a non-base shade once, closes Shades, keeps locks and refocuses the remounted toggle', async () => {
+	it('commits a non-base shade once, closes Shades, keeps locks and avoids pointer refocus/tooltip', async () => {
 		const onShadeSelect = vi.fn();
 		const onToggleLock = vi.fn();
 		const onHexChange = vi.fn();
@@ -873,6 +883,26 @@ describe('SwatchCard', () => {
 		await expect.poll(() => card.style.backgroundColor).toBe('rgb(38, 132, 186)');
 		const returned = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
 		expect(returned.getAttribute('aria-pressed')).toBe('false');
+		expect(returned.getAttribute('data-state')).toBe('closed');
+		expect(document.activeElement).not.toBe(returned);
+		expect(hasShadesTooltip()).toBe(false);
+	});
+
+	it('returns focus to the toggle on keyboard base-row exit after a pointer open', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		const selectedRow = card.querySelector<HTMLButtonElement>(
+			'[data-shade-row][data-selected="true"]'
+		)!;
+		await expect.poll(() => document.activeElement).toBe(selectedRow);
+
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => card.dataset.view).toBe('default');
+		expect(card.dataset.shadesOpen).toBeUndefined();
+		const returned = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
 		await expect.poll(() => document.activeElement).toBe(returned);
 	});
 
@@ -1001,7 +1031,9 @@ describe('SwatchCard', () => {
 		expect(card.querySelector('[data-split-part="original"]')).not.toBeNull();
 		expect(card.querySelector('svg[viewBox="0 0 16 36"]')).not.toBeNull();
 		const returnedToggle = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
-		await expect.poll(() => document.activeElement).toBe(returnedToggle);
+		expect(returnedToggle.getAttribute('data-state')).toBe('closed');
+		expect(document.activeElement).not.toBe(returnedToggle);
+		expect(hasShadesTooltip()).toBe(false);
 	});
 
 	it('closes Shades on Disabled entry without stealing focus', async () => {

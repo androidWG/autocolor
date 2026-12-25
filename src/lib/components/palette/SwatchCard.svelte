@@ -230,7 +230,7 @@
 
 	function closeShades({ refocus = false }: { refocus?: boolean } = {}) {
 		shadesOpen = false;
-		if (!refocus) return;
+		if (!refocus || !keyboardModality) return;
 		returningFocus = true;
 		void tick().then(() => {
 			shadesButton?.focus();
@@ -250,9 +250,9 @@
 		return target instanceof Element && target.closest(ESCAPE_OWNERS) !== null;
 	}
 
-	function cardEscapeCapture(event: KeyboardEvent) {
-		if (event.key !== 'Escape') return;
+	function cardKeydownCapture(event: KeyboardEvent) {
 		keyboardModality = true;
+		if (event.key !== 'Escape') return;
 		if (pickerOpen) {
 			if (targetOwnsEscape(event.target)) return;
 			event.preventDefault();
@@ -414,7 +414,7 @@
 </script>
 
 <svelte:window
-	onkeydowncapture={cardEscapeCapture}
+	onkeydowncapture={cardKeydownCapture}
 	onkeydown={pickerKeydown}
 	onpointerdown={outsidePointerdown}
 />
