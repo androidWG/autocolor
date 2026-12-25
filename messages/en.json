@@ -117,6 +117,8 @@
 	"tool_contrast": "Check contrast",
 	"tool_copy_hex": "Copy color Hex Code",
 	"tool_shades": "Shades",
+	"shades_row_use": "Use {hex} (ΔL {delta})",
+	"shades_base_exit": "Close shades — base {hex}",
 	"picker_title": "Colour picker",
 	"picker_close": "Close colour picker",
 	"picker_format_label": "Colour format",

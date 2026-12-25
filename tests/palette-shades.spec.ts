@@ -51,6 +51,35 @@ describe('normaliseShadeAnchors', () => {
 	});
 });
 
+describe('shade anchor lifecycle alignment', () => {
+	it('preserves an anchor when undo restores a prior shade in the same ramp', () => {
+		const currentAnchors = ['2274a5', null];
+		const restoredColours = ['2684ba', 'e7eb90'];
+		expect(normaliseShadeAnchors(restoredColours, currentAnchors)).toEqual(['2274a5', null]);
+	});
+
+	it('clears stale anchors after manual edits, generation or a stale restore', () => {
+		expect(normaliseShadeAnchors(['e7eb90', '2274a5'], ['2274a5', '2274a5'])).toEqual([
+			null,
+			'2274a5'
+		]);
+		expect(normaliseShadeAnchors(['e7eb90'], [null])).toEqual([null]);
+	});
+
+	it('truncates or pads positional anchors when undo changes palette length', () => {
+		expect(normaliseShadeAnchors(['2684ba', 'e7eb90'], ['2274a5', 'e7eb90', '2274a5'])).toEqual([
+			'2274a5',
+			'e7eb90'
+		]);
+		expect(normaliseShadeAnchors(['2684ba', 'e7eb90', 'ffffff', '000000'], ['2274a5'])).toEqual([
+			'2274a5',
+			null,
+			null,
+			null
+		]);
+	});
+});
+
 describe('selectShadeColour', () => {
 	it('stores the prior base as the anchor on the first shade selection', () => {
 		const colours = Object.freeze(['2274a5', 'e7eb90']);

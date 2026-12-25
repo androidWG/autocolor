@@ -3,6 +3,7 @@ import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { formatPickerColor } from '#lib/color/color';
 import { contrastViewFor } from '#lib/palette/contrast';
+import { colorblindSplitPalette } from '#lib/palette/colorblind';
 import SwatchCardHarness from './helpers/SwatchCardHarness.svelte';
 import PaletteHarness from './helpers/PaletteHarness.svelte';
 import '../src/routes/layout.css';
@@ -196,8 +197,9 @@ describe('SwatchCard', () => {
 		expect(onContrastDragEnd).toHaveBeenCalledOnce();
 	});
 
-	it('replaces the Controls copy button with a Shades toggle and tooltip', async () => {
-		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+	it('replaces the Controls copy button with a Shades toggle, opens the ladder and exits via the base row', async () => {
+		const onShadeSelect = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onShadeSelect });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
 		await page.elementLocator(card).hover();
 		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
@@ -206,16 +208,37 @@ describe('SwatchCard', () => {
 		expect(shades).not.toBeNull();
 		expect(shades.getAttribute('aria-pressed')).toBe('false');
 		expect(shades.getAttribute('title')).toBeNull();
+		const ladderId = shades.getAttribute('aria-controls');
+		expect(ladderId).toBeTruthy();
 		await page.elementLocator(shades).hover();
 		const tooltip = page.getByRole('tooltip');
 		await expect.element(tooltip).toBeVisible();
 		await expect.element(tooltip).toHaveTextContent('Shades');
+
 		await page.elementLocator(shades).click();
-		await expect.poll(() => shades.getAttribute('aria-pressed')).toBe('true');
-		expect(card.dataset.shadesOpen).toBe('true');
-		await page.elementLocator(shades).click();
-		await expect.poll(() => shades.getAttribute('aria-pressed')).toBe('false');
-		expect(card.dataset.shadesOpen).toBeUndefined();
+		await expect.poll(() => card.dataset.shadesOpen).toBe('true');
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		expect(card.querySelector('button[aria-label="Shades"]')).toBeNull();
+		const ladder = card.querySelector<HTMLElement>('[data-shades-view]')!;
+		expect(ladder).not.toBeNull();
+		expect(ladder.id).toBe(ladderId);
+		const selectedRow = card.querySelector<HTMLButtonElement>(
+			'[data-shade-row][data-selected="true"]'
+		)!;
+		await expect.poll(() => document.activeElement).toBe(selectedRow);
+		expect(selectedRow.getAttribute('aria-label')).toBe('Close shades — base 2274A5');
+
+		await page.elementLocator(selectedRow).click();
+		await expect.poll(() => card.dataset.shadesOpen).toBeUndefined();
+		await expect.poll(() => card.dataset.view).toBe('default');
+		const returnedToggle = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
+		expect(returnedToggle).not.toBeNull();
+		expect(returnedToggle.getAttribute('aria-pressed')).toBe('false');
+		await expect.poll(() => document.activeElement).toBe(returnedToggle);
+		expect(onShadeSelect).not.toHaveBeenCalled();
+		expect(card.querySelector('[data-shades-view]')).toBeNull();
+		expect(card.querySelector('.material-swatch-controls')).not.toBeNull();
 	});
 
 	it('keeps the hex chip and picker copy paths working', async () => {
@@ -444,28 +467,37 @@ describe('SwatchCard', () => {
 		const onContrastSelect = vi.fn();
 		const screen = await render(SwatchCardHarness, { hex: '2274a5', onContrastSelect });
 		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
-		const path = () => card.querySelector('svg path')!.getAttribute('d') ?? '';
 		const grip = card.querySelector<HTMLElement>('[aria-label="Drag"]')!;
 		const actions = grip.parentElement!;
 		await page.elementLocator(card).hover();
 		await screen.getByRole('button', { name: 'Shades' }).click();
-		await expect.poll(() => path()).not.toContain('V 25');
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		expect(card.querySelector('.motion-swatch-surface')).toBeNull();
 		expect(actions.inert).toBe(true);
+		expect(actions.dataset.actionsState).toBe('closed');
 		await expect.poll(() => getComputedStyle(actions).opacity).toBe('0');
 		grip.focus();
 		expect(document.activeElement).not.toBe(grip);
 		await userEvent.keyboard('{Tab}');
 		expect(actions.contains(document.activeElement)).toBe(false);
 		expect(onContrastSelect).not.toHaveBeenCalled();
+		await page.elementLocator(card.querySelector<HTMLElement>('[data-shade-row]')!).hover();
+		expect(actions.dataset.actionsState).toBe('closed');
+		expect(actions.inert).toBe(true);
 		grip.dispatchEvent(
 			new DragEvent('dragstart', { bubbles: true, dataTransfer: new DataTransfer() })
 		);
 		await expect.poll(() => grip.dataset.dragging).toBe('true');
-		expect(path()).not.toContain('V 25');
+		expect(card.querySelector('.motion-swatch-surface')).toBeNull();
 		expect(actions.inert).toBe(true);
 		grip.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
-		await screen.getByRole('button', { name: 'Shades' }).click();
-		await expect.poll(() => path()).toContain('V 25');
+		const base = card.querySelector<HTMLButtonElement>('[data-shade-row][data-selected="true"]')!;
+		await page.elementLocator(base).click();
+		await expect.poll(() => card.dataset.view).toBe('default');
+		await page.elementLocator(card).hover();
+		await expect
+			.poll(() => card.querySelector('.motion-swatch-surface path')?.getAttribute('d') ?? '')
+			.toContain('V 25');
 		expect(actions.inert).toBe(false);
 	});
 
@@ -727,6 +759,7 @@ describe('SwatchCard', () => {
 		await expect.poll(() => card.dataset.view).toBe('contrast');
 		expect(card.dataset.shadesOpen).toBeUndefined();
 		expect(card.dataset.pickerOpen).toBeUndefined();
+		expect(card.querySelector('[data-shades-view]')).toBeNull();
 		expect(card.querySelector('.material-swatch-controls')).toBeNull();
 		expect(card.querySelector('button[aria-label="Unlock"]')).toBeNull();
 		expect(card.querySelector('[data-glyph="closed"]')).toBeNull();
@@ -745,5 +778,269 @@ describe('SwatchCard', () => {
 		await expect.poll(() => card.dataset.view).toBe('contrast');
 		expect(card.dataset.pickerOpen).toBeUndefined();
 		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
+	});
+
+	it('removes Controls and swatch chrome in Shades and keeps Actions hidden and unfocusable', async () => {
+		const onShadeSelect = vi.fn();
+		const onToggleLock = vi.fn();
+		const onHexChange = vi.fn();
+		const screen = await render(SwatchCardHarness, {
+			hex: '2274a5',
+			onShadeSelect,
+			onToggleLock,
+			onHexChange
+		});
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		const toggle = controls.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
+		const ladderId = toggle.getAttribute('aria-controls');
+		await page.elementLocator(toggle).click();
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		expect(card.dataset.shadesOpen).toBe('true');
+
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		for (const label of ['Remove', 'Shades', 'Lock', 'Unlock', 'Edit']) {
+			expect(card.querySelector(`button[aria-label="${label}"]`)).toBeNull();
+		}
+		expect(card.querySelector('.motion-swatch-surface')).toBeNull();
+		expect(card.querySelector('.material-color-code')).toBeNull();
+		expect(
+			card.querySelector('button[aria-label="Add colour between these two colours"]')
+		).toBeNull();
+		expect(card.querySelector('[data-split-part]')).toBeNull();
+		expect(card.querySelector('svg[viewBox="0 0 16 36"]')).toBeNull();
+		const ladder = card.querySelector<HTMLElement>('[data-shades-view]')!;
+		expect(ladder.id).toBe(ladderId);
+		expect(ladder.querySelectorAll('[data-shade-row]')).toHaveLength(25);
+		const selectedRow = card.querySelector<HTMLButtonElement>(
+			'[data-shade-row][data-selected="true"]'
+		)!;
+		await expect.poll(() => document.activeElement).toBe(selectedRow);
+
+		const actions = card.querySelector<HTMLElement>('.material-swatch-actions')!;
+		expect(actions.inert).toBe(true);
+		expect(actions.dataset.actionsState).toBe('closed');
+		await expect.poll(() => getComputedStyle(actions).opacity).toBe('0');
+		const grip = actions.querySelector<HTMLElement>('[aria-label="Drag"]')!;
+		grip.focus();
+		expect(document.activeElement).not.toBe(grip);
+		const contrast = actions.querySelector<HTMLButtonElement>(
+			'button[aria-label="Check contrast"]'
+		)!;
+		contrast.focus();
+		expect(document.activeElement).not.toBe(contrast);
+		await userEvent.keyboard('{Tab}');
+		expect(actions.contains(document.activeElement)).toBe(false);
+
+		await page.elementLocator(selectedRow).click();
+		await expect.poll(() => card.dataset.view).toBe('default');
+		expect(card.dataset.shadesOpen).toBeUndefined();
+		expect(onShadeSelect).not.toHaveBeenCalled();
+		expect(onToggleLock).not.toHaveBeenCalled();
+		expect(onHexChange).not.toHaveBeenCalled();
+		expect(card.dataset.locked).toBe('false');
+		const returned = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
+		expect(returned.getAttribute('aria-pressed')).toBe('false');
+		await expect.poll(() => document.activeElement).toBe(returned);
+	});
+
+	it('commits a non-base shade once, closes Shades, keeps locks and refocuses the remounted toggle', async () => {
+		const onShadeSelect = vi.fn();
+		const onToggleLock = vi.fn();
+		const onHexChange = vi.fn();
+		const screen = await render(SwatchCardHarness, {
+			hex: '2274a5',
+			onShadeSelect,
+			onToggleLock,
+			onHexChange
+		});
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		const rows = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-shade-row]'));
+		const lighter = rows.find((row) => row.getAttribute('aria-label')?.includes('2684BA'))!;
+		expect(lighter.getAttribute('aria-label')).toBe('Use 2684BA (ΔL +0.060)');
+		await page.elementLocator(lighter).click();
+		await expect.poll(() => card.dataset.view).toBe('default');
+		expect(card.dataset.shadesOpen).toBeUndefined();
+		expect(onShadeSelect).toHaveBeenCalledTimes(1);
+		expect(onShadeSelect).toHaveBeenCalledWith('2684ba');
+		expect(onToggleLock).not.toHaveBeenCalled();
+		expect(onHexChange).not.toHaveBeenCalled();
+		expect(card.dataset.locked).toBe('false');
+		await expect.poll(() => card.style.backgroundColor).toBe('rgb(38, 132, 186)');
+		const returned = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
+		expect(returned.getAttribute('aria-pressed')).toBe('false');
+		await expect.poll(() => document.activeElement).toBe(returned);
+	});
+
+	it('closes Shades on Escape only while focus is inside the card and returns focus to the toggle', async () => {
+		const onShadeSelect = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onShadeSelect });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		const selectedRow = card.querySelector<HTMLButtonElement>(
+			'[data-shade-row][data-selected="true"]'
+		)!;
+		await expect.poll(() => document.activeElement).toBe(selectedRow);
+
+		const seen: KeyboardEvent[] = [];
+		const listener = (event: KeyboardEvent) => seen.push(event);
+		window.addEventListener('keydown', listener);
+		const outside = document.createElement('button');
+		outside.type = 'button';
+		document.body.append(outside);
+		try {
+			const insideEscape = new KeyboardEvent('keydown', {
+				key: 'Escape',
+				code: 'Escape',
+				bubbles: true,
+				cancelable: true
+			});
+			selectedRow.dispatchEvent(insideEscape);
+			expect(insideEscape.defaultPrevented).toBe(true);
+			expect(seen).toHaveLength(0);
+			await expect.poll(() => card.dataset.view).toBe('default');
+			expect(card.dataset.shadesOpen).toBeUndefined();
+			const returned = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
+			await expect.poll(() => document.activeElement).toBe(returned);
+			expect(onShadeSelect).not.toHaveBeenCalled();
+
+			await page.elementLocator(card).hover();
+			await page.elementLocator(returned).click();
+			await expect.poll(() => card.dataset.view).toBe('shades');
+			const reopenedRow = card.querySelector<HTMLButtonElement>(
+				'[data-shade-row][data-selected="true"]'
+			)!;
+			await expect.poll(() => document.activeElement).toBe(reopenedRow);
+			outside.focus();
+			const outsideEscape = new KeyboardEvent('keydown', {
+				key: 'Escape',
+				code: 'Escape',
+				bubbles: true,
+				cancelable: true
+			});
+			outside.dispatchEvent(outsideEscape);
+			expect(outsideEscape.defaultPrevented).toBe(false);
+			expect(seen).toHaveLength(1);
+			expect(card.dataset.view).toBe('shades');
+			expect(card.dataset.shadesOpen).toBe('true');
+		} finally {
+			window.removeEventListener('keydown', listener);
+			outside.remove();
+		}
+	});
+
+	it('closes Shades when entering split mode and returns to split after exiting Shades opened from split', async () => {
+		const splitModel = colorblindSplitPalette(['2274a5', 'e7eb90'], 'protanopia')[0];
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		expect(card.querySelector('[data-shades-view]')).not.toBeNull();
+
+		await screen.rerender({ hex: '2274a5', split: splitModel });
+		await expect.poll(() => card.dataset.view).toBe('split');
+		expect(card.dataset.shadesOpen).toBeUndefined();
+		expect(card.querySelector('[data-shades-view]')).toBeNull();
+		expect(card.querySelector('.material-swatch-controls')).not.toBeNull();
+		expect(card.querySelector('[data-split-part="original"]')).not.toBeNull();
+
+		await page.elementLocator(card).hover();
+		await expect
+			.poll(() =>
+				card.querySelector('.material-swatch-controls')?.getAttribute('data-controls-state')
+			)
+			.toBe('open');
+		const splitToggle = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
+		await page.elementLocator(splitToggle).click();
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		expect(card.dataset.shadesOpen).toBe('true');
+		expect(card.querySelector('[data-shades-view]')).not.toBeNull();
+		expect(card.querySelector('[data-split-part]')).toBeNull();
+		expect(card.querySelector('svg[viewBox="0 0 16 36"]')).toBeNull();
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		const actions = card.querySelector<HTMLElement>('.material-swatch-actions')!;
+		expect(actions.inert).toBe(true);
+		expect(actions.dataset.actionsState).toBe('closed');
+
+		const baseRow = card.querySelector<HTMLButtonElement>(
+			'[data-shade-row][data-selected="true"]'
+		)!;
+		await page.elementLocator(baseRow).click();
+		await expect.poll(() => card.dataset.view).toBe('split');
+		expect(card.dataset.shadesOpen).toBeUndefined();
+		expect(card.querySelector('[data-shades-view]')).toBeNull();
+		expect(card.querySelector('[data-split-part="original"]')).not.toBeNull();
+		expect(card.querySelector('svg[viewBox="0 0 16 36"]')).not.toBeNull();
+		const returnedToggle = card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
+		await expect.poll(() => document.activeElement).toBe(returnedToggle);
+	});
+
+	it('closes Shades on Disabled entry without stealing focus', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		await screen.rerender({ hex: '2274a5', disabled: true });
+		await expect.poll(() => card.dataset.view).toBe('disabled');
+		expect(card.dataset.shadesOpen).toBeUndefined();
+		expect(card.querySelector('[data-shades-view]')).toBeNull();
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		expect(card.querySelector('button')).toBeNull();
+	});
+
+	it('keeps focused shade-row Space/Enter from reaching window shortcuts while digits and L/U still do', async () => {
+		const onShadeSelect = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onShadeSelect });
+		const card = screen.container.querySelector<HTMLElement>('[role="listitem"]')!;
+		await page.elementLocator(card).hover();
+		await screen.getByRole('button', { name: 'Shades' }).click();
+		await expect.poll(() => card.dataset.view).toBe('shades');
+		const seen: string[] = [];
+		const listener = (event: KeyboardEvent) => seen.push(event.key);
+		window.addEventListener('keydown', listener);
+		try {
+			const rows = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-shade-row]'));
+			const nonBase = rows.find((row) => row.getAttribute('aria-label')?.includes('2684BA'))!;
+			nonBase.focus();
+			await userEvent.keyboard('{Enter}');
+			expect(onShadeSelect).toHaveBeenCalledTimes(1);
+			expect(onShadeSelect).toHaveBeenCalledWith('2684ba');
+			expect(seen).toEqual([]);
+			await expect.poll(() => card.dataset.view).toBe('default');
+
+			await page.elementLocator(card).hover();
+			await screen.getByRole('button', { name: 'Shades' }).click();
+			await expect.poll(() => card.dataset.view).toBe('shades');
+			const base = card.querySelector<HTMLButtonElement>('[data-shade-row][data-selected="true"]')!;
+			await expect.poll(() => document.activeElement).toBe(base);
+			await userEvent.keyboard(' ');
+			expect(seen).toEqual([]);
+			expect(onShadeSelect).toHaveBeenCalledTimes(1);
+			await expect.poll(() => card.dataset.view).toBe('default');
+
+			await page.elementLocator(card).hover();
+			await screen.getByRole('button', { name: 'Shades' }).click();
+			await expect.poll(() => card.dataset.view).toBe('shades');
+			const focusedRow = card.querySelector<HTMLButtonElement>(
+				'[data-shade-row][data-selected="true"]'
+			)!;
+			await expect.poll(() => document.activeElement).toBe(focusedRow);
+			for (const key of ['2', 'l', 'u']) {
+				focusedRow.dispatchEvent(
+					new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+				);
+			}
+			expect(seen).toEqual(['2', 'l', 'u']);
+		} finally {
+			window.removeEventListener('keydown', listener);
+		}
 	});
 });

@@ -60,6 +60,7 @@ export interface PersistedState {
 	contrastPair: ContrastPair;
 	tweakDraft: TweakDraft;
 	history: PaletteHistory;
+	shadeAnchors: (string | null)[];
 }
 
 export interface LegacyStateV1 {
@@ -102,6 +103,20 @@ function parseColours(value: unknown): string[] | null {
 function parseLocked(value: unknown, count: number): boolean[] {
 	if (!Array.isArray(value)) return Array.from({ length: count }, () => false);
 	return Array.from({ length: count }, (_, index) => Boolean(value[index]));
+}
+
+/** Structurally align shade anchors to the palette length; invalid entries become null. */
+export function parseShadeAnchors(value: unknown, count: number): (string | null)[] {
+	const entries: unknown[] = Array.isArray(value) ? (value as unknown[]) : [];
+	return Array.from({ length: count }, (_, index) => {
+		const entry = entries[index];
+		if (typeof entry !== 'string') return null;
+		try {
+			return normaliseHex(entry);
+		} catch {
+			return null;
+		}
+	});
 }
 
 function parseHistory(value: unknown): PaletteHistory {
@@ -155,7 +170,8 @@ export function normaliseV2State(value: unknown): PersistedState | null {
 		colorFormat: oneOf(COLOR_FORMATS, value.colorFormat) ? value.colorFormat : 'hex',
 		contrastPair: normaliseContrastPair(value.contrastPair, colours.length),
 		tweakDraft: sanitizeTweakDraft(value.tweakDraft),
-		history: parseHistory(value.history)
+		history: parseHistory(value.history),
+		shadeAnchors: parseShadeAnchors(value.shadeAnchors, colours.length)
 	};
 }
 
@@ -189,7 +205,8 @@ export function migrateV1ToV2(legacy: LegacyStateV1): PersistedState {
 		colorFormat: 'hex',
 		contrastPair: [0, 1],
 		tweakDraft: { ...DEFAULT_TWEAK_DRAFT },
-		history: []
+		history: [],
+		shadeAnchors: legacy.colours.map(() => null)
 	};
 }
 
@@ -222,6 +239,7 @@ export function createDefaultState(theme: ThemePreference = 'system'): Persisted
 		colorFormat: 'hex',
 		contrastPair: [0, 1],
 		tweakDraft: { ...DEFAULT_TWEAK_DRAFT },
-		history: []
+		history: [],
+		shadeAnchors: colours.map(() => null)
 	};
 }

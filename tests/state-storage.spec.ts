@@ -49,7 +49,8 @@ const V2_STATE: PersistedState = {
 	colorFormat: 'lab',
 	contrastPair: [1, 0],
 	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 },
-	history: [['1d2b2a', '2f6f6a']]
+	history: [['1d2b2a', '2f6f6a']],
+	shadeAnchors: ['2274a5', null]
 };
 
 describe('state storage and migration', () => {
@@ -82,7 +83,8 @@ describe('state storage and migration', () => {
 			colorFormat: 'hex',
 			contrastPair: [0, 1],
 			tweakDraft: DEFAULT_TWEAK_DRAFT,
-			history: []
+			history: [],
+			shadeAnchors: [null, null, null, null, null]
 		});
 	});
 
@@ -134,6 +136,43 @@ describe('state storage and migration', () => {
 			['1d2b2a', '2f6f6a'],
 			['2274a5', 'e7eb90']
 		]);
+	});
+
+	it('loads older v2 states without shade anchors as nulls and sanitises corrupt anchors', () => {
+		const withoutAnchors = { ...V2_STATE, shadeAnchors: undefined };
+		const oldStorage = memoryStorage({ [STATE_STORAGE_KEY]: JSON.stringify(withoutAnchors) });
+		expect(loadPersistedState(oldStorage).state?.shadeAnchors).toEqual([null, null]);
+
+		for (const shadeAnchors of ['corrupt', 12, {}, ['not-a-colour', 42]]) {
+			const storage = memoryStorage({
+				[STATE_STORAGE_KEY]: JSON.stringify({ ...V2_STATE, shadeAnchors })
+			});
+			const loaded = loadPersistedState(storage).state;
+			expect(loaded?.shadeAnchors).toEqual([null, null]);
+		}
+		const mixedStorage = memoryStorage({
+			[STATE_STORAGE_KEY]: JSON.stringify({ ...V2_STATE, shadeAnchors: ['#2274A5', 'nope'] })
+		});
+		expect(loadPersistedState(mixedStorage).state?.shadeAnchors).toEqual(['2274a5', null]);
+	});
+
+	it('saves shade anchors aligned to the palette length', () => {
+		const storage = memoryStorage();
+		expect(
+			savePersistedState(
+				{ ...V2_STATE, shadeAnchors: ['#2274A5', null, 'ffffff', 'extra'] },
+				storage
+			)
+		).toBe(true);
+		expect(loadPersistedState(storage).state?.shadeAnchors).toEqual(['2274a5', null]);
+
+		expect(
+			savePersistedState(
+				{ ...V2_STATE, colours: ['1d2b2a', '2f6f6a', '8fd0c0'], shadeAnchors: ['#2274A5'] },
+				storage
+			)
+		).toBe(true);
+		expect(loadPersistedState(storage).state?.shadeAnchors).toEqual(['2274a5', null, null]);
 	});
 
 	it('persists history across reloads and caps it when saving', () => {
@@ -191,6 +230,7 @@ describe('state storage and migration', () => {
 		expect(state.method).toBe('AUTO');
 		expect(state.contrastPair).toEqual([0, 1]);
 		expect(state.history).toEqual([]);
+		expect(state.shadeAnchors).toEqual([null, null, null, null, null]);
 	});
 
 	it('updates only the persisted theme preference', () => {
@@ -200,6 +240,7 @@ describe('state storage and migration', () => {
 		expect(updated?.theme).toBe('light');
 		expect(updated?.colours).toEqual(V2_STATE.colours);
 		expect(updated?.tweakDraft).toEqual(V2_STATE.tweakDraft);
+		expect(updated?.shadeAnchors).toEqual(V2_STATE.shadeAnchors);
 
 		const fresh = memoryStorage();
 		expect(updatePersistedTheme('dark', fresh)).toBe(true);

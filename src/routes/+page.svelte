@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import { randomHex } from '#lib/color/color';
+	import { normaliseHex, randomHex } from '#lib/color/color';
 	import { isNeutralTweak, tweakPalette } from '#lib/color/tweak';
 	import type { ColorblindMode } from '#lib/color/colorblind';
 	import { generate } from '#lib/generate/generator';
@@ -23,6 +23,7 @@
 	import { contrastViewFor } from '#lib/palette/contrast';
 	import { colorblindSplitPalette } from '#lib/palette/colorblind';
 	import { recordColoursChange, undoColours } from '#lib/palette/history';
+	import { normaliseShadeAnchors, selectShadeColour } from '#lib/palette/shades';
 	import { tweakPreviewPalette } from '#lib/palette/tweak';
 	import {
 		pickContrastIndex,
@@ -58,6 +59,7 @@
 	let tweakActive = $state(initial.tweakActive);
 	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
 	let history = $state<string[][]>([]);
+	let shadeAnchors = $state<(string | null)[]>([...initial.shadeAnchors]);
 	let discardDialogOpen = $state(false);
 	let dialogWasOpen = false;
 	let contrastSelection = $state<ContrastSelection | null>(null);
@@ -89,7 +91,8 @@
 			contrastPair: [contrastPair[0], contrastPair[1]],
 			tweakActive,
 			tweakDraft: { ...tweakDraft },
-			history: history.map((snapshot) => [...snapshot])
+			history: history.map((snapshot) => [...snapshot]),
+			shadeAnchors: [...shadeAnchors]
 		};
 	}
 
@@ -114,6 +117,7 @@
 		tweakActive = tweakLive;
 		tweakDraft = tweakLive ? { ...saved.tweakDraft } : { ...DEFAULT_TWEAK_DRAFT };
 		history = saved.history.map((snapshot) => [...snapshot]);
+		shadeAnchors = normaliseShadeAnchors(saved.colours, saved.shadeAnchors);
 		discardDialogOpen = false;
 		setThemePreference(saved.theme, document.documentElement);
 		return true;
@@ -129,11 +133,17 @@
 		if (!undone) return;
 		const lengthChanged = undone.colours.length !== colours.length;
 		const currentLocks = locked;
+		const currentAnchors = shadeAnchors;
 		history = undone.history;
 		colours = undone.colours;
 		locked = Array.from({ length: undone.colours.length }, (_, index) =>
 			Boolean(currentLocks[index])
 		);
+		const alignedAnchors = Array.from(
+			{ length: undone.colours.length },
+			(_, index) => currentAnchors[index] ?? null
+		);
+		shadeAnchors = normaliseShadeAnchors(undone.colours, alignedAnchors);
 		if (lengthChanged) version += 1;
 	}
 
@@ -146,20 +156,26 @@
 		} catch {
 			return;
 		}
-		replaceColours(
-			next.map((colour) => colour ?? randomHex()),
-			record
+		const nextColours = next.map((colour) => colour ?? randomHex());
+		const nextAnchors = nextColours.map((_, index) =>
+			locked[index] ? (shadeAnchors[index] ?? null) : null
 		);
+		replaceColours(nextColours, record);
+		shadeAnchors = nextAnchors;
 	}
 
-	function applyResult(result: {
-		colours: string[];
-		locked: boolean[];
-		changed: boolean;
-	}): boolean {
+	function applyResult(
+		result: {
+			colours: string[];
+			locked: boolean[];
+			changed: boolean;
+		},
+		nextAnchors?: (string | null)[]
+	): boolean {
 		if (!result.changed) return false;
 		replaceColours(result.colours);
 		locked = result.locked;
+		if (nextAnchors) shadeAnchors = nextAnchors;
 		return true;
 	}
 
@@ -231,7 +247,13 @@
 	function confirmTweak() {
 		if (!tweakActive) return;
 		cancelContrastSelection();
-		replaceColours(tweakPalette(colours, locked, tweakDraft));
+		const nextColours = tweakPalette(colours, locked, tweakDraft);
+		const nextAnchors = colours.map((colour, index) => {
+			if (locked[index]) return shadeAnchors[index] ?? null;
+			return nextColours[index] === colour ? (shadeAnchors[index] ?? null) : null;
+		});
+		replaceColours(nextColours);
+		shadeAnchors = nextAnchors;
 		tweakDraft = { ...DEFAULT_TWEAK_DRAFT };
 		tweakActive = false;
 		activeView = 'default';
@@ -298,8 +320,15 @@
 		if (!contrastSelection || contrastSelection.phase !== 'awaiting-target') return;
 		const result = addContrastTarget(colours, locked, contrastSelection.sourceIndex, target);
 		if (!result) return;
+		const insertAt = result.pair[1];
+		const nextAnchors = [
+			...shadeAnchors.slice(0, insertAt).map((anchor) => anchor ?? null),
+			null,
+			...shadeAnchors.slice(insertAt).map((anchor) => anchor ?? null)
+		];
 		replaceColours(result.colours);
 		locked = result.locked;
+		shadeAnchors = nextAnchors;
 		version += 1;
 		completeContrastPair(result.pair);
 	}
@@ -360,14 +389,32 @@
 	}
 
 	function updateColour(index: number, value: string) {
-		applyResult(updateColourSlot(colours, locked, index, value));
+		const result = updateColourSlot(colours, locked, index, value);
+		if (!result.changed) return;
+		const colourChanged = result.colours[index] !== normaliseHex(colours[index]);
+		const nextAnchors = colourChanged
+			? shadeAnchors.map((anchor, current) => (current === index ? null : (anchor ?? null)))
+			: undefined;
+		applyResult(result, nextAnchors);
+	}
+
+	function selectShade(index: number, shadeHex: string) {
+		const result = selectShadeColour(colours, shadeAnchors, index, shadeHex);
+		if (!result) return;
+		replaceColours(result.colours);
+		shadeAnchors = result.shadeAnchors;
 	}
 
 	function addColourAfter(index: number) {
 		cancelContrastSelection();
 		const result = addMidpoint(colours, locked, index);
 		if (!result) return;
-		applyResult(result);
+		const nextAnchors = [
+			...shadeAnchors.slice(0, index + 1).map((anchor) => anchor ?? null),
+			null,
+			...shadeAnchors.slice(index + 1).map((anchor) => anchor ?? null)
+		];
+		applyResult(result, nextAnchors);
 		version += 1;
 	}
 
@@ -375,13 +422,24 @@
 		cancelContrastSelection();
 		const result = removeAt(colours, locked, index);
 		if (!result) return;
-		applyResult(result);
+		const nextAnchors = shadeAnchors
+			.filter((_, current) => current !== index)
+			.map((anchor) => anchor ?? null);
+		applyResult(result, nextAnchors);
 		version += 1;
 	}
 
 	function moveColour(from: number, to: number) {
 		cancelContrastSelection();
-		if (applyResult(moveSlot(colours, locked, from, to))) version += 1;
+		const result = moveSlot(colours, locked, from, to);
+		if (!result.changed) {
+			applyResult(result);
+			return;
+		}
+		const nextAnchors = shadeAnchors.map((anchor) => anchor ?? null);
+		const [moved = null] = nextAnchors.splice(from, 1);
+		nextAnchors.splice(to, 0, moved);
+		if (applyResult(result, nextAnchors)) version += 1;
 	}
 
 	async function copyText(text: string) {
@@ -488,6 +546,8 @@
 					{colorFormat}
 					onFormatChange={(next: PickerColorFormat) => (colorFormat = next)}
 					onCopyText={(text: string) => copyText(text)}
+					shadeAnchor={shadeAnchors[index] ?? null}
+					onShadeSelect={(value: string) => selectShade(index, value)}
 				/>
 			{/each}
 		{/key}

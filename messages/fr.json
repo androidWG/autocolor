@@ -155,5 +155,7 @@
 	"contrast_pill_label": "Vérification de base du contraste",
 	"contrast_target_black": "Comparer avec le noir pur",
 	"contrast_target_white": "Comparer avec le blanc pur",
-	"contrast_target_result": "{target}, {result}"
+	"contrast_target_result": "{target}, {result}",
+	"shades_row_use": "Utiliser {hex} (ΔL {delta})",
+	"shades_base_exit": "Fermer les nuances — base {hex}"
 }

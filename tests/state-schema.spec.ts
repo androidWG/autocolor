@@ -23,7 +23,8 @@ const V2_STATE: PersistedState = {
 	colorFormat: 'rgb',
 	contrastPair: [1, 0],
 	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 },
-	history: [['1d2b2a', '2f6f6a']]
+	history: [['1d2b2a', '2f6f6a']],
+	shadeAnchors: ['2274a5', null]
 };
 
 describe('state v2 validation', () => {
@@ -76,6 +77,35 @@ describe('state v2 validation', () => {
 			temperature: DEFAULT_TWEAK_DRAFT.temperature
 		});
 		expect(normalised?.history).toEqual([]);
+		expect(normalised?.shadeAnchors).toEqual([null, null]);
+	});
+
+	it('normalises additive shade anchors structurally against palette length', () => {
+		expect(
+			normaliseV2State({ ...V2_STATE, shadeAnchors: ['#2274A5', 'nope', 'extra'] })?.shadeAnchors
+		).toEqual(['2274a5', null]);
+		expect(normaliseV2State({ ...V2_STATE, shadeAnchors: ['2274a5'] })?.shadeAnchors).toEqual([
+			'2274a5',
+			null
+		]);
+		expect(
+			normaliseV2State({
+				...V2_STATE,
+				colours: ['1d2b2a', '2f6f6a', '8fd0c0'],
+				shadeAnchors: ['#ABC']
+			})?.shadeAnchors
+		).toEqual(['aabbcc', null, null]);
+		for (const shadeAnchors of [undefined, null, 'corrupt', 12, {}]) {
+			expect(normaliseV2State({ ...V2_STATE, shadeAnchors })?.shadeAnchors).toEqual([null, null]);
+		}
+		expect(normaliseV2State({ ...V2_STATE, shadeAnchors: ['2274a5', 42] })?.shadeAnchors).toEqual([
+			'2274a5',
+			null
+		]);
+		expect(normaliseV2State({ ...V2_STATE, shadeAnchors: [null, ''] })?.shadeAnchors).toEqual([
+			null,
+			null
+		]);
 	});
 
 	it('validates history snapshots, skips invalid entries and caps the stack', () => {
@@ -148,6 +178,7 @@ describe('state schema helpers', () => {
 		expect(migrated?.colours).toEqual(['1d2b2a', '2f6f6a']);
 		expect(migrated?.contrastPair).toEqual([0, 1]);
 		expect(migrated?.history).toEqual([]);
+		expect(migrated?.shadeAnchors).toEqual([null, null]);
 		expect(STATE_MIGRATIONS[99]).toBeUndefined();
 	});
 

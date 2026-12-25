@@ -6,6 +6,7 @@ import {
 	migrateV1ToV2,
 	normaliseContrastPair,
 	parseLegacyV1State,
+	parseShadeAnchors,
 	parseV2State,
 	type LoadedState,
 	type PersistedState
@@ -28,7 +29,8 @@ export function savePersistedState(
 		const safeState: PersistedState = {
 			...state,
 			contrastPair: normaliseContrastPair(state.contrastPair, state.colours.length),
-			history
+			history,
+			shadeAnchors: parseShadeAnchors(state.shadeAnchors, state.colours.length)
 		};
 		storage.setItem(STATE_STORAGE_KEY, JSON.stringify(safeState));
 		return true;

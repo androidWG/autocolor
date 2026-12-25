@@ -58,6 +58,15 @@ it('provides Tweak adjustment, preview and discard messages in every locale', ()
 	expect(en.kit_dialog_confirm).toBe('Discard');
 });
 
+it('provides shade row and base exit messages in every locale', () => {
+	expect(en.shades_row_use).toBe('Use {hex} (ΔL {delta})');
+	expect(pt.shades_row_use).toBe('Usar {hex} (ΔL {delta})');
+	expect(fr.shades_row_use).toBe('Utiliser {hex} (ΔL {delta})');
+	expect(en.shades_base_exit).toBe('Close shades — base {hex}');
+	expect(pt.shades_base_exit).toBe('Fechar tons — base {hex}');
+	expect(fr.shades_base_exit).toBe('Fermer les nuances — base {hex}');
+});
+
 it('provides pure-colour contrast target tooltips in every locale', () => {
 	expect(en.contrast_target_black).toBe('Compare with pure black');
 	expect(en.contrast_target_white).toBe('Compare with pure white');

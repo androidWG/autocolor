@@ -62,6 +62,7 @@ describe('module structure', () => {
 		}
 		expect(existsSync(join(root, 'src/lib/components/palette/SwatchSurface.svelte'))).toBe(true);
 		expect(existsSync(join(root, 'src/lib/components/palette/SplitView.svelte'))).toBe(true);
+		expect(existsSync(join(root, 'src/lib/components/palette/ShadesView.svelte'))).toBe(true);
 		expect(existsSync(join(root, 'src/lib/components/palette/BasicContrastPill.svelte'))).toBe(
 			true
 		);

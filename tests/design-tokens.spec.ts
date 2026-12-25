@@ -453,6 +453,39 @@ describe('material tokens and kit guardrails', () => {
 		expect(components).not.toContain('data-controls-layout');
 	});
 
+	it('keeps the color-shade visibility recipe inside the components layer with a base-only dot', () => {
+		const components = materials.slice(materials.indexOf('@layer components {'));
+		const beforeLayer = materials.slice(0, materials.indexOf('@layer components {'));
+		expect(beforeLayer).not.toContain('.material-color-shade');
+		expect(components).toContain('.material-color-shade {');
+		expect(components).toContain(
+			".material-color-shade[data-selected='true'] .material-color-shade-dot"
+		);
+		expect(components).toContain(
+			".material-color-shade[data-selected='true'] .material-color-shade-label"
+		);
+		expect(components).toContain('.material-color-shade-label');
+		expect(components).toContain('.material-color-shade-delta');
+		const recipe = components.slice(
+			components.indexOf('.material-color-shade {'),
+			components.indexOf('.material-picker-card {')
+		);
+		expect(recipe).toContain('outline: 2px solid var(--scheme-ink);');
+		expect(recipe).not.toMatch(/#[0-9a-f]{3,8}/i);
+		expect(recipe).not.toContain('transition');
+		expect(recipe).not.toContain('animation');
+		const dotBlocks = Array.from(
+			recipe.matchAll(/([^{}]+\.material-color-shade-dot[^{}]*)\{([^{}]*)\}/g)
+		);
+		expect(dotBlocks.length).toBeGreaterThanOrEqual(2);
+		for (const [, selector, body] of dotBlocks) {
+			expect(selector).not.toMatch(/:hover|:focus-visible/);
+			if (body.includes('visibility: visible') || body.includes('opacity: 1')) {
+				expect(selector).toContain("data-selected='true'");
+			}
+		}
+	});
+
 	it('keeps dialog close-free with a centered title and no divider line', () => {
 		const dialog = kitComponents.find((entry) => entry.name === 'Dialog.svelte')?.source ?? '';
 		expect(dialog).not.toContain('XIcon');

@@ -37,6 +37,8 @@
 		colorFormat?: PickerColorFormat;
 		onFormatChange?: (format: PickerColorFormat) => void;
 		onCopyText?: (text: string) => void;
+		shadeAnchor?: string | null;
+		onShadeSelect?: (hex: string) => void;
 	};
 
 	let {
@@ -67,7 +69,9 @@
 		onContrastCancel = () => {},
 		colorFormat: initialFormat = 'hex',
 		onFormatChange = () => {},
-		onCopyText = () => {}
+		onCopyText = () => {},
+		shadeAnchor = null,
+		onShadeSelect = () => {}
 	}: Props = $props();
 
 	let format = $state<PickerColorFormat>(untrack(() => initialFormat));
@@ -115,6 +119,11 @@
 				onFormatChange(next);
 			}}
 			{onCopyText}
+			{shadeAnchor}
+			onShadeSelect={(value: string) => {
+				currentHex = value;
+				onShadeSelect(value);
+			}}
 		/>
 		{#if pair}
 			<SwatchCard

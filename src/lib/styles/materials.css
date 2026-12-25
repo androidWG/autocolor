@@ -781,6 +781,46 @@
 		background-image: linear-gradient(90deg, var(--slider-stops));
 	}
 
+	.material-color-shade {
+		outline: none;
+	}
+
+	.material-color-shade:focus-visible {
+		outline: 2px solid var(--scheme-ink);
+		outline-offset: -2px;
+	}
+
+	.material-color-shade-dot,
+	.material-color-shade-label,
+	.material-color-shade-delta {
+		visibility: hidden;
+		opacity: 0;
+	}
+
+	.material-color-shade[data-selected='true'] .material-color-shade-dot {
+		visibility: visible;
+		opacity: 1;
+	}
+
+	.material-color-shade[data-selected='true'] .material-color-shade-label {
+		visibility: visible;
+		opacity: 1;
+	}
+
+	.material-color-shade[data-selected='true']:is(:hover, :focus-visible)
+		.material-color-shade-delta {
+		visibility: visible;
+		opacity: 1;
+	}
+
+	.material-color-shade:not([data-selected='true']):is(:hover, :focus-visible)
+		.material-color-shade-label,
+	.material-color-shade:not([data-selected='true']):is(:hover, :focus-visible)
+		.material-color-shade-delta {
+		visibility: visible;
+		opacity: 1;
+	}
+
 	.material-picker-card {
 		@apply material;
 		width: 200px;

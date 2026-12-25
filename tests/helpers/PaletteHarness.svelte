@@ -11,12 +11,14 @@
 		type ContrastSelection,
 		type ContrastTarget
 	} from '#lib/palette/contrast-selection';
+	import { selectShadeColour } from '#lib/palette/shades';
 	import { MAX_SLOTS } from '#lib/state/schema';
 	import SwatchCard from '#lib/components/palette/SwatchCard.svelte';
 
 	type Props = {
 		colours?: string[];
 		locked?: boolean[];
+		shadeAnchors?: (string | null)[];
 		theme?: 'light' | 'dark';
 		colorFormat?: PickerColorFormat;
 	};
@@ -24,12 +26,16 @@
 	let {
 		colours: initialColours = ['1d2b2a', '8fd0c0'],
 		locked: initialLocked = [false, false],
+		shadeAnchors: initialShadeAnchors = [],
 		theme = 'light',
 		colorFormat: initialFormat = 'hex'
 	}: Props = $props();
 
 	let colours = $state<string[]>(untrack(() => [...initialColours]));
 	let locked = $state<boolean[]>(untrack(() => [...initialLocked]));
+	let shadeAnchors = $state<(string | null)[]>(
+		untrack(() => initialColours.map((_, index) => initialShadeAnchors[index] ?? null))
+	);
 	let version = $state(0);
 	let colorFormat = $state<PickerColorFormat>(untrack(() => initialFormat));
 	let contrastPair = $state<[number, number] | null>(null);
@@ -69,6 +75,13 @@
 
 	function setHex(index: number, value: string) {
 		colours = colours.map((colour, current) => (current === index ? value : colour));
+	}
+
+	function selectShade(index: number, value: string) {
+		const result = selectShadeColour(colours, shadeAnchors, index, value);
+		if (!result) return;
+		colours = result.colours;
+		shadeAnchors = result.shadeAnchors;
 	}
 
 	function cancelContrastSelection() {
@@ -223,6 +236,8 @@
 						{colorFormat}
 						onFormatChange={(next: PickerColorFormat) => (colorFormat = next)}
 						onCopyText={() => {}}
+						shadeAnchor={shadeAnchors[index] ?? null}
+						onShadeSelect={(value: string) => selectShade(index, value)}
 					/>
 				{/each}
 			{/key}

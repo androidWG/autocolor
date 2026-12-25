@@ -306,10 +306,22 @@ describe('SwatchCard Tweak split preview', () => {
 		await expect.element(page.getByRole('tooltip')).toHaveTextContent('Copy color Hex Code');
 
 		await screen.getByRole('button', { name: 'Shades' }).click();
-		expect(card.dataset.shadesOpen).toBe('true');
+		await expect.poll(() => card.dataset.shadesOpen).toBe('true');
+		expect(card.dataset.view).toBe('shades');
+		expect(card.querySelector('[data-shades-view]')).not.toBeNull();
+		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		expect(card.querySelector('[data-split-part]')).toBeNull();
 		expect(actions.inert).toBe(true);
-		await screen.getByRole('button', { name: 'Shades' }).click();
+		const baseRow = card.querySelector<HTMLButtonElement>(
+			'[data-shade-row][data-selected="true"]'
+		)!;
+		await page.elementLocator(baseRow).click();
+		await expect.poll(() => card.dataset.shadesOpen).toBeUndefined();
+		expect(card.dataset.view).toBe('split');
+		expect(card.querySelector('[data-shades-view]')).toBeNull();
+		expect(card.querySelector('.material-swatch-controls')).not.toBeNull();
 		expect(actions.inert).toBe(false);
+		await page.elementLocator(card).hover();
 		await screen.getByRole('button', { name: 'Lock' }).click();
 		expect(onToggleLock).toHaveBeenCalledWith(true);
 		await screen.getByRole('button', { name: 'Remove' }).click();
