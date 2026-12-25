@@ -53,9 +53,9 @@ describe('tweak preview palette', () => {
 	});
 
 	it('propagates invalid hex errors through the shared colour parser', () => {
-		expect(() =>
-			tweakPreviewPalette(['not-a-colour'], [false], neutral({ hue: 10 }))
-		).toThrow('bad hex:');
+		expect(() => tweakPreviewPalette(['not-a-colour'], [false], neutral({ hue: 10 }))).toThrow(
+			'bad hex:'
+		);
 		expect(() => tweakPreviewPalette(['not-a-colour'], [true], DEFAULT_TWEAK)).toThrow('bad hex:');
 	});
 });

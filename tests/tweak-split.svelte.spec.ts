@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { contrastViewFor } from '#lib/palette/contrast';
 import { CONTRAST_DRAG_MIME } from '#lib/palette/contrast-selection';
+import type { TweakValues } from '#lib/color/tweak';
 import { tweakPreviewPalette } from '#lib/palette/tweak';
 import { overlayToneFor } from '#lib/state/overlay';
 import { SPLIT_ROUND_NOTCH_RADIUS, SPLIT_SWATCH_GAP, splitSwatchPath } from '#lib/ui/notch';
@@ -13,7 +14,7 @@ import '../src/routes/layout.css';
 const TWEAK = { hue: 30, saturation: -20, brightness: 10, temperature: 40 } as const;
 const ROUND_NOTCH_DEPTH = SPLIT_ROUND_NOTCH_RADIUS - SPLIT_SWATCH_GAP / 2;
 
-function previewOf(hex = '2274a5', locked = false, tweak = TWEAK): string {
+function previewOf(hex = '2274a5', locked = false, tweak: TweakValues = TWEAK): string {
 	return tweakPreviewPalette([hex], [locked], tweak)[0].previewHex;
 }
 

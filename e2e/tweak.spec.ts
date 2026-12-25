@@ -355,7 +355,7 @@ test('Tweak Back, discard dialog Cancel/Escape/Discard and clean Back follow the
 
 	// Back with a non-neutral draft opens the discard dialog and keeps editing alive.
 	await header.getByRole('button', { name: 'Back' }).click();
-	let dialog = page.getByRole('dialog', { name: 'Confirm' });
+	const dialog = page.getByRole('dialog', { name: 'Confirm' });
 	await expect(dialog).toBeVisible();
 	await expect(dialog).toContainText('Are you sure you want to discard all tweaks to the palette?');
 	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
@@ -521,7 +521,7 @@ test('Tweak palette shortcuts stay live on committed state while typing and cont
 			return state.colours[0] === 'e7eb90' && state.colours[1] !== '632b30';
 		})
 		.toBe(true);
-	let stored = await readStored(page);
+	const stored = await readStored(page);
 	expect(stored.locked).toEqual(BASE_LOCKED);
 	expect(stored.tweakDraft).toEqual(TWEAK);
 	expect(stored.tweakActive).toBe(true);

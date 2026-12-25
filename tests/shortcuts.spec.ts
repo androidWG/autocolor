@@ -3,9 +3,9 @@ import { handleShortcutEvent, shortcutFor } from '#lib/browser/shortcuts';
 
 describe('tweak mode keyboard shortcuts', () => {
 	it('maps Escape to tweak cancel while keeping palette shortcuts live on committed state', () => {
-		expect(
-			shortcutFor({ key: 'Escape', code: 'Escape', slotCount: 5, tweakActive: true })
-		).toEqual({ type: 'tweak-cancel' });
+		expect(shortcutFor({ key: 'Escape', code: 'Escape', slotCount: 5, tweakActive: true })).toEqual(
+			{ type: 'tweak-cancel' }
+		);
 		expect(shortcutFor({ key: ' ', code: 'Space', slotCount: 5, tweakActive: true })).toEqual({
 			type: 'regenerate'
 		});
@@ -69,15 +69,16 @@ describe('tweak mode keyboard shortcuts', () => {
 		// Existing callers omit the fifth argument and keep their non-tweak behavior.
 		expect(handleShortcutEvent(event, 5, action)).toBe(false);
 
+		const spacePreventDefault = vi.fn();
 		const space = {
 			...event,
 			key: ' ',
 			code: 'Space',
-			preventDefault: vi.fn()
+			preventDefault: spacePreventDefault
 		} as unknown as KeyboardEvent;
 		expect(handleShortcutEvent(space, 5, action, null, true)).toBe(true);
 		expect(action).toHaveBeenLastCalledWith({ type: 'regenerate' });
-		expect(space.preventDefault).toHaveBeenCalledOnce();
+		expect(spacePreventDefault).toHaveBeenCalledOnce();
 	});
 
 	it('keeps modifier, menu-space and input/menu/dialog suppression first', () => {

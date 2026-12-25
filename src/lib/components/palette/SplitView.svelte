@@ -36,7 +36,7 @@
 				originalHex: modelView.originalHex,
 				previewHex: modelView.simulatedHex,
 				bottomPart: 'simulated' as const,
-				bottomKey: modelView.mode as string | null,
+				bottomKey: modelView.mode,
 				originalPrefix: m.colorblind_split_original(),
 				bottomPrefix: m.colorblind_split_simulated({ filter: colorblindLabel(modelView.mode) })
 			};
