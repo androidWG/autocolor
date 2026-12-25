@@ -12,18 +12,19 @@ The control session never implements features. It verifies completed work, prepa
 ## Hard invariants
 
 - Never edit source files, tests, config, or git history in another agent's worktree. Verification is read-only for source and git history.
-- Control may merge or remove a worktree only after explicit `/step-confirm` or explicit user approval, and only after re-checking the verified SHA, cleanliness, and base branch. Never push and never force a merge.
+- Control may merge or remove a worktree only after explicit `/step-confirm` or explicit user approval, and only after re-checking the verified SHA, cleanliness, and base branch. Exception: when verification PASSES and the step has no visible UI changes, control automatically runs confirm mode and merges without waiting for `/step-confirm`. Never push and never force a merge.
 - Never claim verification passed without running the required gates in the worktree.
 - Never skip verification of a newer worktree and move to the next step.
 - Never spawn an implementation subagent for an L/XL step whose plan is missing or unapproved.
-- Never reuse a plan subagent session. Every plan attempt uses a fresh subagent.
+- Spawn a fresh `oracle` subagent for each new plan. Reuse that same plan `oracle` session (pass its `sessionID`) for plan revisions after validation gaps or Plannotator annotations; do not spawn a fresh oracle for the review loop. Start a fresh oracle only for a new plan/step.
 - Every implementation step (S/M/L/XL) gets a fresh implementation subagent and its own worktree. Reuse that implementation child only for fixes to that same step. Fixer lanes are internal to that implementation child, share the same worktree, and never replace the single step worktree.
 - Never rely on an agent's “done” claim. Inspect commits, file edits, docs, and gate output.
-- Never touch user-owned files: `TODO.md`, `.idea/`, or user screenshots/videos.
+- Never touch user-owned files: `TODO.md`, `.idea/`, or user screenshots/videos. Exception: during confirm mode, the main `redesign` workspace changes may be temporarily stashed and restored as specified below.
 - Never mark a plan approved based on prose or a chat summary. Approval comes from Plannotator (`approved` decision) or the user explicitly answering in chat after review.
-- Never treat an implementation report, passing tests, or a running dev server as user confirmation. Merge only on `/step-confirm` or explicit user approval after dev-server review.
+- Never treat an implementation report, passing tests, or a running dev server as user confirmation. Merge only on `/step-confirm` or explicit user approval after dev-server review. For steps with no visible UI changes, verification PASS is the gate and triggers automatic confirm without waiting for `/step-confirm`.
 - After verification, always include the next roadmap step's size (`S`/`M`/`L`/`XL`) whenever mentioning the next step; never give only its id or title.
-- The control session uses the native `shell` tool with `background: true` for the review dev server. Stop that server only during `/step-confirm`; never stop it during verification or fix cycles. Stop it by process group using the recorded PID.
+- Skip starting the review dev server for steps with no visible UI changes at all (pure logic, colour math, data, tests, docs, tooling). Show how that was determined in the verification report. On PASS, automatically proceed with confirm mode instead of waiting for `/step-confirm`.
+- The control session uses the native `shell` tool with `background: true` for the review dev server. Stop that server only during confirm mode; never stop it during verification or fix cycles. Stop it by process group using the recorded PID.
 - If verification fails, do not start the dev server, plan the next step, or merge. Send defects back to the implementation subagent and re-verify after fixes.
 - `/step-next` spawns the implementation subagent directly. Do not add a second prompt-preview confirmation and do not use `handoff_session`.
 
@@ -31,9 +32,9 @@ The control session never implements features. It verifies completed work, prepa
 
 Triggered by the user or an implementation completion:
 
-- `/step-verify` or “agent is done”: **verify** current agent work. On pass, start the background dev server and wait for user review. On fail, send defects back to the same implementation subagent.
+- `/step-verify` or “agent is done”: **verify** current agent work. On PASS with visible UI changes, start the background dev server and wait for user review. On PASS with no visible UI changes, skip the server and automatically run confirm mode. On fail, send defects back to the same implementation subagent.
 - `/step-next` or “what's next” / “handoff <step>”: **next**; run status and the next required action: plan gate, or spawn implementation subagent when ready.
-- `/step-confirm` or explicit approval (“looks good”, “merge it”) after dev-server review: **confirm**; stop server, re-check, fast-forward merge, remove worktree and its branch.
+- `/step-confirm` or explicit approval (“looks good”, “merge it”) after dev-server review: **confirm**; stop server, re-check, merge into `redesign` (fast-forward, or normal merge commit automatically if needed), remove worktree and its branch. Also triggered automatically from verify PASS for steps with no visible UI changes.
 - “where are we” / “status”: **status**, read-only.
 - “plan <step>”: run plan mode only.
 - “handoff <step>”: run handoff mode only.
@@ -71,7 +72,7 @@ Read-only. Report:
 - Active implementation child/worktree with directory, branch/HEAD, and whether it is merged.
 - Active review dev server: shell ID, PID, worktree, and whether running.
 - Main workspace dirty files relevant to the loop.
-- Whether the next action is verify, plan/Plannotator, dev-server review, confirm, or handoff.
+- Whether the next action is verify, plan/Plannotator, dev-server review (when the step has visible UI changes), confirm, or handoff.
 
 Do not edit files, stop servers, or spawn agents in status mode.
 
@@ -156,7 +157,7 @@ Return a concise verification report:
 - Commands run and results (`pnpm check`, lint caveat if any, test counts, build, E2E).
 - Scope/docs/supersedes findings.
 - Worktree cleanliness and whether it is merged.
-- Review dev-server status and shell ID/PID/output path when started.
+- Review dev-server status and shell ID/PID/output path when started, or that it was skipped because the step has no visible UI changes (state the evidence).
 - Next roadmap step with its size (`S`/`M`/`L`/`XL`) and plan state once this step is confirmed. Whenever mentioning the next step after verification, always include its size.
 
 On FAIL:
@@ -166,7 +167,8 @@ On FAIL:
 
 On PASS:
 
-- Start the review dev server in the verified worktree using the native OpenCode `shell` tool with `background: true`:
+- Decide whether the step has any visible UI change at all (layout, markup, styling, visible copy, interactions, motion, theme, or browser-observable output). Pure logic, colour math, data, tests, docs, and tooling with no user-visible effect count as no visible UI change.
+- If there are visible UI changes, start the review dev server in the verified worktree using the native OpenCode `shell` tool with `background: true`:
 
   ```sh
   cd <absolute-worktree-path> && pnpm dev
@@ -174,10 +176,12 @@ On PASS:
 
   Record the returned `shellID`, `PID`, and output path. Do not manually redirect output, parse ports, or write a ready-to-paste command; the user can check the dev server themselves.
 
-- Report PASS, verified SHA, gate results, that the dev server is running, and its PID/shell ID. Then wait for the user's review.
-- Do not stop the server during review/fix cycles. Do not plan the next step or merge until `/step-confirm`.
-- If the user rejects or sends feedback, forward it to the same implementation child session, keep the server running, and re-verify after the child finishes. Do not stop the server for fixes. If a review server for this worktree is already running after a fix cycle, reuse it; do not start a duplicate.
-- If the next step is L/XL with `Plan: pending`, do not run plan mode yet; wait for `/step-confirm` to merge this worktree first, then `/step-next` can plan.
+- Report PASS, verified SHA, gate results, and either that the dev server is running with its PID/shell ID, or that no visible UI changes exist and the dev server was skipped.
+- With visible UI changes: wait for the user's review and `/step-confirm`. Do not auto-confirm, plan the next step, or merge yet.
+- With no visible UI changes: immediately proceed to **confirm** mode automatically after reporting PASS. Do not wait for `/step-confirm`; merge/cleanup only if the confirm re-checks still pass, then report the merged SHA, cleanup result, and the next step's full-scope overview.
+- Do not stop the server during review/fix cycles.
+- If the user rejects or sends feedback, forward it to the same implementation child session, keep the server running (if one was started), and re-verify after the child finishes. Do not stop the server for fixes. If a review server for this worktree is already running after a fix cycle, reuse it; do not start a duplicate.
+- If the next step is L/XL with `Plan: pending`, do not run plan mode yet; ensure this worktree is confirmed/merged first (automatically for no-UI steps), then wait for `/step-next` to plan.
 
 ## Mode: plan
 
@@ -185,7 +189,7 @@ Only for L/XL steps with a pending plan. Produce `docs/plans/<step>-<slug>.md`; 
 
 ### 1. Spawn a fresh plan subagent
 
-Always spawn a fresh `oracle` subagent for each plan attempt (`subagent` with `agent: oracle`). Never reuse a previous session.
+Spawn a fresh `oracle` subagent for the initial plan of a step (`subagent` with `agent: oracle`). Reuse that same `oracle` session for plan revisions during the Plannotator review loop; do not spawn a new oracle for each revision.
 
 Give the subagent:
 
@@ -195,7 +199,7 @@ Give the subagent:
 - Related prior plan(s) and completed-step notes.
 - Figma node/frame references from the roadmap.
 - The plan template and all required sections.
-- Rule: inspect only the current Figma `App` nodes/states/components/comments needed for the step on a new plan, or when feedback challenges its audit facts. On annotation revisions, the fresh `oracle` reopens only affected nodes/states/comments unless annotations question earlier facts. Never use the `Animation` page for layout, look, or geometry; it is timing/easing reference only.
+- Rule: inspect only the current Figma `App` nodes/states/components/comments needed for the step on a new plan, or when feedback challenges its audit facts. On annotation revisions, the existing `oracle` reopens only affected nodes/states/comments unless annotations question earlier facts. Never use the `Animation` page for layout, look, or geometry; it is timing/easing reference only.
 - Rule: put every blocking UX/design/semantics question in the plan document using Plannotator question blocks (`:::question`, `:::question-multi`, `:::question-text`) with a `Recommended:` choice where appropriate. Do not move blocking questions only into chat.
 - Rule: decision-complete, not code-complete. Resolve unknowns and Figma facts, state/schema/persistence contract, component props/seams, locale keys (en/pt/fr with matching parameter names), supersedes/delete-after table, 2–4 runnable slices with checkpoints, verification matrix, and risks/open questions.
 - Rule: `oracle` is read-only and cannot edit files. Return the complete plan markdown in the final response. Do not edit, create, or commit files.
@@ -214,21 +218,29 @@ Before opening Plannotator:
 - Open UX questions are in Plannotator question blocks, not only prose.
 - No source files were modified by the plan subagent.
 
-If incomplete, spawn a fresh `oracle` subagent with the concrete gaps, write its returned revision, and revalidate. Do not open implementation.
+If incomplete, send the concrete gaps to the existing `oracle` session, write its returned revision, and revalidate. Do not open implementation.
 
 ### 3. Plannotator gate
 
-Always review the plan with Plannotator. Use the `plannotator` tool if it is available; otherwise use the CLI:
+Always review the plan with Plannotator. Start the gate as a managed background shell so it stays alive while the user reviews (use the `plannotator` tool only if it exposes the local port; otherwise use the CLI):
 
 ```sh
 plannotator annotate docs/plans/<step>-<slug>.md --gate --json
 ```
 
-Wait for the reviewer decision; use a long timeout or managed background process with logs under `/tmp/opencode/`, and clean it up. Do not stop early or scrape the browser UI. Parse the JSON decision, not prose text.
+Keep the Plannotator shell running in the background; do not stop it while waiting. Read the local URL/port that Plannotator prints; use that exact port, never a guessed one. Expose the review page over the tailnet:
+
+```sh
+tailscale serve --bg --https=443 http://127.0.0.1:<port>
+```
+
+Keep the tailscale serve mapping active for the whole review loop. Wait for the reviewer decision; use a long timeout or managed background process with logs under `/tmp/opencode/`, and clean up the Plannotator shell afterward. Do not scrape the browser UI. Parse the JSON decision, not prose text.
 
 - `approved`: plan is approved. Proceed to update the roadmap marker.
-- `annotated` / feedback: send all annotations and question answers to a fresh `oracle` subagent. It reopens only affected Figma nodes unless feedback challenges earlier audit facts. Write its returned revision to the plan document, revalidate the plan, then open Plannotator again. Repeat until `approved`. Only tiny mechanical doc fixes may be applied directly by the control session.
+- `annotated` / feedback: send all annotations and question answers to the existing `oracle` session (same `sessionID`). It reopens only affected Figma nodes unless feedback challenges earlier audit facts. Write its returned revision to the plan document, revalidate the plan, then open Plannotator again. If the restarted Plannotator reports a different port, update the tailscale serve target to that port. Repeat until `approved`. Only tiny mechanical doc fixes may be applied directly by the control session.
 - `dismissed` / no approval / unanswered blocking questions: stop and report. Do not hand off.
+
+When the plan review is finished (`approved`, `dismissed`, or stopped), stop the tailscale serve mapping you started (`tailscale serve reset`, or remove only the 443 mapping if other mappings exist) and clean up the Plannotator background shell. Do this before updating the roadmap marker and ending the turn.
 
 When the plan is approved, update `REDESIGN_ROADMAP.md`:
 
@@ -277,20 +289,22 @@ Do not merge or delete worktrees as part of handoff.
 
 ## Mode: confirm
 
-Goal: complete the review gate for a verified worktree. Trigger only from `/step-confirm` or explicit user approval after the dev-server checkpoint.
+Goal: complete the review gate for a verified worktree. Trigger from `/step-confirm`, explicit user approval after the dev-server checkpoint, or automatically from verify PASS when the step has no visible UI changes.
 
 ### 1. Handle early or already-complete cases
 
-- If verification has not passed or the dev server has not been started yet, ask the user with the OpenCode `question` tool to confirm whether to proceed with the merge despite the pending verification/dev-server gate. Without explicit confirmation, stop.
+- If verification has not passed yet, or the step has visible UI changes and the dev server has not been started, ask the user with the OpenCode `question` tool to confirm whether to proceed with the merge despite the pending verification/dev-server gate. Without explicit confirmation, stop.
+- If the step has no visible UI changes and verification passed, the missing dev server is expected; proceed without asking (this includes automatic confirm from verify PASS).
 - If the worktree is already merged into `redesign`: stop the review dev server if it is running, then remove the existing worktree (and its branch if present); do not merge again.
-- If no dev server is running: ignore that and proceed with the merge/deletion.
+- If no dev server is running (including an intentional skip for no visible UI changes): ignore that and proceed with the merge/deletion.
 
 ### 2. Re-check before touching git
 
 - Identify the worktree and its verified HEAD SHA. If verification never ran and the user explicitly confirmed the early-merge override, treat the current clean HEAD as the explicit merge target.
 - Check the worktree is clean.
-- Check `redesign` is still at the verified worktree base. If `redesign` has advanced and fast-forward is impossible, stop, inform the user, and offer a normal merge-commit fallback via the `question` tool. Do not force or rewrite history; proceed with a merge commit only if the user accepts.
-- If the worktree is dirty, was modified after the verified SHA, or cannot be merged safely, stop and report; never force removal or merge.
+- Check the main workspace is on `redesign`; never stash another branch. If it has uncommitted changes, temporarily stash them including untracked files with `git stash push --include-untracked -m "roadmap-control confirm <step>"`. Confirm the stash was created, record it, and stop before merging if stashing fails. Stash only the main `redesign` workspace, never the verified worktree.
+- Check `redesign` is still at the verified worktree base. If `redesign` has advanced and fast-forward is impossible, keep the stash and automatically try a normal merge commit without asking for approval. If that merge succeeds, continue cleanup. If it conflicts, fails, or is blocked, stop and report; do not force or rewrite history, and leave the stash intact.
+- If the worktree is dirty, was modified after the verified SHA, or cannot be merged safely, restore any stash and stop; never force removal or merge.
 
 ### 3. Stop the review dev server
 
@@ -307,11 +321,14 @@ Goal: complete the review gate for a verified worktree. Trigger only from `/step
 ### 4. Merge and clean up
 
 - Default merge is fast-forward into `redesign` from the verified worktree HEAD; no push.
-- If the user accepted the base-advanced fallback, perform a normal merge commit instead.
-- On merge conflict or unexpected state, stop and report; do not resolve by force.
+- If fast-forward is impossible, perform a normal merge commit automatically without asking for approval. Never force or rewrite history.
+- If the merge conflicts, fails, or is blocked, stop and report; do not resolve by force. Leave the stash intact for the user and report that it was not restored.
 - Remove the worktree with the native `tools.opencode.worktree_remove` without `force`.
 - Delete the worktree-local branch if one exists; never delete `redesign`.
-- Report the merged commit SHA, server stop result, worktree removal, and that nothing was pushed. Wait for `/step-next` before advancing the roadmap.
+- Restore the main-workspace stash with `git stash pop` after the merge and cleanup succeed. If restoring conflicts, stop and report, do not drop the stash, and never force; report both the merged SHA and the unresolved stash.
+- Report the merged commit SHA, stash restoration result (including no stash needed), server stop result, worktree removal, and that nothing was pushed.
+- Immediately after, read the next roadmap step and report its full-scope overview: its id, title, and size (`S`/`M`/`L`/`XL`), plan state, plus what it adds, changes, and removes. Describe behavior and UI outcomes, not specific files.
+- Wait for `/step-next` before advancing the roadmap or starting the next step.
 
 ## Implementation-session contract
 
@@ -331,18 +348,21 @@ Include this contract in every implementation subagent prompt. It is the impleme
 12. **Feedback loop.** If a Plannotator review was part of this work, implement all annotations and answers, then re-open Plannotator review and wait for approval before declaring done. If control sends verification or user-review feedback, address it in this same child session, update commits and docs, re-run gates, and report back. Do not skip re-review.
 13. **Roadmap/docs closeout.** In the worktree, update the roadmap step checkbox, Progress log with files/decisions/verification, Current position/next up, Design notes if changed, plan status, and `AGENTS.md` architecture map for added/moved/deleted modules/components/styles/scripts. Record supersedes/removals.
 14. **Verification cadence.** During edits and lane integration, run focused tests/checks for touched areas. Once the parent considers the step done, run the full required gates once in the worktree before reporting: `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm build`; run `pnpm test:e2e` for user-flow/CSS/layout/visual changes; run `pnpm check:prior` if prior/trainer/corpus changed. Report pre-existing lint caveats explicitly (e.g. untracked `TODO.md`), and verify changed files with ESLint/Prettier. Control independently reruns required gates; do not treat parent logs as verification. Do not claim done with failing gates.
-15. **Commits and report.** Use focused Conventional Commits. Do not merge, push, remove the worktree, or start a dev server. Leave the worktree clean with no scratch/user files. Final report: step done, commits/SHAs, files touched, commands/results, deviations/decisions, remaining issues, worktree path, blocking questions, and not-merged status.
+15. **Commits and report.** Use focused Conventional Commits. Do not merge, push, remove the worktree, or start a dev server. Leave the worktree clean with no scratch/user files. Final report: step done, commits/SHAs, files touched, commands/results, deviations/decisions, remaining issues, worktree path, blocking questions, whether the step has any visible UI changes, and not-merged status.
 
 ## Failure and escalation rules
 
 - Verify fail → send defects to the same implementation child session; do not start dev server, plan next step, or merge; re-verify after the child fixes.
 - User rejects dev-server review → do not stop the server here; send feedback to the same child, keep the server running, and re-verify after fixes.
-- Plan incomplete or Figma facts missing → fresh plan subagent revision; do not open Plannotator until the plan passes local checks.
-- Plannotator annotations/answers → apply as a fresh plan revision, revalidate, re-open Plannotator until approved.
-- Unmerged/unconfirmed prerequisite worktree or stale base → stop; wait for `/step-confirm` or ask user to fix state.
-- `redesign` advanced before confirm → inform user; offer merge-commit fallback instead of fast-forward; never force.
+- Plan incomplete or Figma facts missing → send a revision request to the existing plan oracle session; do not open Plannotator until the plan passes local checks.
+- Plan review loop → reuse the existing oracle session for annotations/answers; revalidate and re-open Plannotator until approved. Stop tailscale serve when the review finishes.
+- Unmerged/unconfirmed prerequisite worktree or stale base → stop; wait for confirmation (or the automatic confirm after verify PASS on a no-UI step) or ask the user to fix state.
+- `redesign` advanced before confirm → attempt a normal merge commit automatically (keep stash); never force. Stop and report only if the merge conflicts, fails, or is blocked.
 - Worktree already merged → stop dev server if running and remove worktree only.
+- Main `redesign` stash fails → stop before merge and report; never merge with an unrecorded dirty workspace.
+- Stash pop conflicts after merge → stop and report; leave the stash intact, never force restore or drop it.
 - Dev server not running on confirm → ignore and proceed with merge/deletion.
+- Step has no visible UI changes → verification skips starting the dev server; on PASS it automatically runs confirm mode and merges without waiting for `/step-confirm`. Confirm does not treat the absent server as a pending gate. Visible UI changes still require user review and `/step-confirm`.
 - Dev-server process-group stop fails → ask user to stop it in OpenCode UI before removing worktree.
 - Ambiguous step/worktree or missing plan → ask with the OpenCode `question` tool.
 - No auto-merge, no force push, no force worktree removal, no destructive git commands.
