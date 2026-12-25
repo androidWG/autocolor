@@ -77,7 +77,7 @@ async function splitLabels(card: Locator): Promise<[string, string]> {
 	return [texts[0]?.trim() ?? '', texts[1]?.trim() ?? ''];
 }
 
-test('undo reverses committed edits, generate, reorder and add while leaving locks untouched', async ({
+test('undo reverses committed edits, generate, reorder and add while keeping current locks aligned', async ({
 	page
 }) => {
 	await seedAndReload(page, { locked: BASE_LOCKS });
@@ -137,17 +137,57 @@ test('undo reverses committed edits, generate, reorder and add while leaving loc
 	expect(stored.locked).toEqual(lockedAfterToggle);
 	expect(stored.history).toEqual([]);
 
-	// Add midpoint records a snapshot too.
+	// Add midpoint records a snapshot too; undo keeps current positional locks aligned.
 	await page.mouse.move(4, 4);
 	await cards.nth(0).hover();
 	await cards.nth(0).getByRole('button', { name: 'Add colour between these two colours' }).click();
 	await expect(cards).toHaveCount(6);
-	const added = await readStored(page);
+	let added = await readStored(page);
 	expect(added.history?.[0]).toEqual(BASE_COLOURS);
+	expect(added.locked).toEqual([true, false, true, false, false, false]);
+
+	// A lock toggle after add is current lock state, not history; undo must truncate it.
+	await page.locator('h1').click();
+	await page.keyboard.press('2');
+	await expect.poll(async () => (await readStored(page)).locked[1]).toBe(true);
+	added = await readStored(page);
+	expect(added.locked).toEqual([true, true, true, false, false, false]);
+
 	await undo(page);
 	await expect(cards).toHaveCount(5);
 	await expect.poll(async () => (await readStored(page)).colours).toEqual(BASE_COLOURS);
-	expect((await readStored(page)).locked).toEqual(added.locked);
+	stored = await readStored(page);
+	expect(stored.locked).toHaveLength(stored.colours.length);
+	expect(stored.locked).toEqual([true, true, true, false, false]);
+	expect(stored.locked).not.toEqual(lockedAfterToggle);
+	expect(stored.history).toEqual([]);
+});
+
+test('undo after remove pads locks to the restored length without restoring old snapshots', async ({
+	page
+}) => {
+	const colours = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
+	const locks = [true, false, false, true, true];
+	await seedAndReload(page, { colours, locked: locks });
+	const cards = page.locator('#palette [role="listitem"]');
+
+	await page.mouse.move(4, 4);
+	await cards.nth(1).hover();
+	await cards.nth(1).getByRole('button', { name: 'Remove' }).click();
+	await expect(cards).toHaveCount(4);
+	let stored = await readStored(page);
+	expect(stored.colours).toEqual(['e7eb90', '8fd0c0', 'c16a48', 'ceb700']);
+	expect(stored.locked).toEqual([true, false, true, true]);
+	expect(stored.history?.[0]).toEqual(colours);
+
+	await undo(page);
+	await expect(cards).toHaveCount(5);
+	await expect.poll(async () => (await readStored(page)).colours).toEqual(colours);
+	stored = await readStored(page);
+	expect(stored.locked).toHaveLength(stored.colours.length);
+	expect(stored.locked).toEqual([true, false, true, true, false]);
+	expect(stored.locked).not.toEqual(locks);
+	expect(stored.history).toEqual([]);
 });
 
 test('Tweak Confirm undo restores the pre-Confirm explicit edit and another undo reverts it', async ({

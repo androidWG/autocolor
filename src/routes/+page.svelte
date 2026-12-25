@@ -128,8 +128,12 @@
 		const undone = undoColours(history);
 		if (!undone) return;
 		const lengthChanged = undone.colours.length !== colours.length;
+		const currentLocks = locked;
 		history = undone.history;
 		colours = undone.colours;
+		locked = Array.from({ length: undone.colours.length }, (_, index) =>
+			Boolean(currentLocks[index])
+		);
 		if (lengthChanged) version += 1;
 	}
 
