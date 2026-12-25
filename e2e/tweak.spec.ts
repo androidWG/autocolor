@@ -589,7 +589,7 @@ test('Tweak discard dialog follows the dark app theme', async ({ page }) => {
 	const dialog = page.getByRole('dialog', { name: 'Confirm' });
 	await expect(dialog).toBeVisible();
 	expect(await dialog.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
-		'rgba(0, 0, 0, 0.25098)'
+		'rgba(0, 0, 0, 0.25)'
 	);
 	await expect(dialog.getByRole('heading', { name: 'Confirm' })).toHaveCSS(
 		'color',
