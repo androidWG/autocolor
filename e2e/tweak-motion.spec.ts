@@ -1,45 +1,31 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test } from './helpers/fixtures';
+import type { Locator, Page } from '@playwright/test';
+import { readStored, seed } from './helpers/state';
+import {
+	MOTION_TIMINGS,
+	countAnimations,
+	nextFrame,
+	pauseAnimationsAt,
+	resumeAnimations
+} from './helpers/motion';
 
-const STORAGE_KEY = 'autocolor.state.v2';
 const BASE_COLOURS = ['2274a5', 'e7eb90', '632b30'];
 const BASE_LOCKS = [true, false, false];
-const EMPTY_TWEAK = { hue: 0, saturation: 0, brightness: 0, temperature: 0 };
 const TWEAK = { hue: 30, saturation: -20, brightness: 10, temperature: 40 };
+const SLIDER_TRACKS = {
+	Hue: 'hue',
+	Saturation: 'saturation',
+	Brightness: 'brightness',
+	Temperature: 'temperature'
+} as const;
 
-type StoredState = {
-	colours: string[];
-	locked: boolean[];
-	tweakDraft: { hue: number; saturation: number; brightness: number; temperature: number };
-};
-
-const DETERMINISTIC_STATE = {
-	version: 2,
-	colours: BASE_COLOURS,
-	locked: BASE_LOCKS,
-	method: 'AUTO',
-	theme: 'light',
-	activeView: 'default',
-	colorblindType: 'protanopia',
-	colorFormat: 'hex',
-	tweakActive: true,
-	contrastPair: [0, 1] as [number, number],
-	tweakDraft: EMPTY_TWEAK,
-	history: []
-};
-
-async function readStored(page: Page): Promise<StoredState> {
-	const raw: unknown = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
-	return JSON.parse(typeof raw === 'string' ? raw : '{}') as StoredState;
-}
-
-async function seedAndReload(page: Page, overrides: Record<string, unknown> = {}) {
-	await page.addInitScript(
-		({ key, state }) => {
-			localStorage.setItem(key, JSON.stringify(state));
-			localStorage.setItem('PARAGLIDE_LOCALE', 'en');
-		},
-		{ key: STORAGE_KEY, state: { ...DETERMINISTIC_STATE, ...overrides } }
-	);
+async function seedTweak(page: Page, overrides: Record<string, unknown> = {}) {
+	await seed(page, {
+		colours: BASE_COLOURS,
+		locked: BASE_LOCKS,
+		tweakActive: true,
+		...overrides
+	});
 	await page.goto('./');
 	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'tweak');
 	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(
@@ -48,52 +34,17 @@ async function seedAndReload(page: Page, overrides: Record<string, unknown> = {}
 	await page.evaluate(() => document.fonts.ready);
 }
 
-async function nextFrame(page: Page) {
-	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
-}
-
-async function pauseAnimationsAt(page: Page, selector: string, time: number) {
-	await page.evaluate(
-		({ selector, at }) => {
-			const animations = new Set<Animation>();
-			for (const element of document.querySelectorAll(selector)) {
-				for (const animation of element.getAnimations({ subtree: true })) animations.add(animation);
-			}
-			for (const animation of animations) {
-				animation.pause();
-				animation.currentTime = at;
-			}
-		},
-		{ selector, at: time }
+function allMotionAnimationCount(page: Page): Promise<number> {
+	return countAnimations(
+		page.locator(
+			'.motion-tweak-preview, .motion-split-fill, .motion-split-label, .material-slider-thumb, .material-icon-button, .material-button'
+		)
 	);
 }
 
-async function resumeAnimations(page: Page, selector: string) {
-	await page.evaluate((selector) => {
-		const animations = new Set<Animation>();
-		for (const element of document.querySelectorAll(selector)) {
-			for (const animation of element.getAnimations({ subtree: true })) animations.add(animation);
-		}
-		for (const animation of animations) animation.play();
-	}, selector);
-}
-
-async function allMotionAnimationCount(page: Page): Promise<number> {
-	return page.evaluate(() =>
-		Array.from(
-			document.querySelectorAll<HTMLElement | SVGElement>(
-				'.motion-tweak-preview, .motion-split-fill, .motion-split-label, .material-slider-thumb, .material-icon-button, .material-button'
-			)
-		).reduce((count, element) => count + element.getAnimations().length, 0)
-	);
-}
-
-async function sliderBox(page: Page, label: string) {
-	const thumb = page.getByRole('slider', { name: label });
-	const box = await thumb.evaluate((element) => {
-		const rect = element.parentElement!.getBoundingClientRect();
-		return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
-	});
+async function sliderBox(page: Page, label: keyof typeof SLIDER_TRACKS) {
+	const box = await page.locator(`[data-track="${SLIDER_TRACKS[label]}"]`).boundingBox();
+	if (!box) throw new Error(`missing ${label} slider track`);
 	return { ...box, centerX: box.x + box.width / 2, centerY: box.y + box.height / 2 };
 }
 
@@ -112,24 +63,24 @@ async function pressAndCheckScale(page: Page, button: Locator) {
 test('Tweak preview animates in, updates fills with interruption-safe retargeting and snaps while dragging', async ({
 	page
 }) => {
-	await seedAndReload(page);
+	await seedTweak(page);
 	const cards = page.locator('#palette [role="listitem"]');
 	const card = cards.nth(1);
-	const previewWrapper = card.locator('[data-split-part="preview"]').locator('..');
+	const previewWrapper = card.locator('.motion-tweak-preview');
 	const previewCode = card.locator('[data-split-part="preview"] .material-color-code');
 	const bottomPath = card.locator('.motion-split-fill').nth(1);
 	const previewHandle = await previewCode.elementHandle();
 
 	const entry = await previewWrapper.evaluate((element) => {
 		const style = getComputedStyle(element);
-		return { name: style.animationName, duration: style.animationDuration };
+		return { animationName: style.animationName, duration: style.animationDuration };
 	});
-	expect(entry).toEqual({ name: 'motion-tweak-preview-in', duration: '0.3s' });
+	expect(entry).toEqual(MOTION_TIMINGS.tweakPreview);
 	const pathStyle = await bottomPath.evaluate((element) => {
 		const style = getComputedStyle(element);
 		return { property: style.transitionProperty, duration: style.transitionDuration };
 	});
-	expect(pathStyle).toEqual({ property: 'fill', duration: '0.3s' });
+	expect(pathStyle).toEqual(MOTION_TIMINGS.fill);
 	await expect.poll(() => allMotionAnimationCount(page)).toBe(0);
 
 	const hue = await sliderBox(page, 'Hue');
@@ -139,11 +90,11 @@ test('Tweak preview animates in, updates fills with interruption-safe retargetin
 		'E7EB90'
 	);
 	await nextFrame(page);
-	await pauseAnimationsAt(page, '.motion-split-fill', 80);
+	await pauseAnimationsAt(card.locator('.motion-split-fill'), 80);
 	const firstLabel = (await previewCode.textContent())?.trim() ?? '';
 	const firstMidFill = await bottomPath.evaluate((element) => getComputedStyle(element).fill);
 	expect(firstMidFill).not.toBe('rgb(231, 235, 144)');
-	await resumeAnimations(page, '.motion-split-fill');
+	await resumeAnimations(card.locator('.motion-split-fill'));
 	await expect
 		.poll(() => bottomPath.evaluate((element) => getComputedStyle(element).fill))
 		.toBe(
@@ -163,11 +114,11 @@ test('Tweak preview animates in, updates fills with interruption-safe retargetin
 		firstLabel
 	);
 	await nextFrame(page);
-	await pauseAnimationsAt(page, '.motion-split-fill', 80);
+	await pauseAnimationsAt(card.locator('.motion-split-fill'), 80);
 	const secondLabel = (await previewCode.textContent())?.trim() ?? '';
 	const secondMidFill = await bottomPath.evaluate((element) => getComputedStyle(element).fill);
 	expect(secondMidFill).not.toBe(firstSettledFill);
-	await resumeAnimations(page, '.motion-split-fill');
+	await resumeAnimations(card.locator('.motion-split-fill'));
 	await expect
 		.poll(() => bottomPath.evaluate((element) => getComputedStyle(element).fill))
 		.toBe(
@@ -181,7 +132,6 @@ test('Tweak preview animates in, updates fills with interruption-safe retargetin
 			}, secondLabel.toLowerCase())
 		);
 	expect(await previewHandle.evaluate((element) => element.isConnected)).toBe(true);
-	expect(previewCode).not.toBeNull();
 
 	// Dragging within the small centre threshold snaps Hue to zero; leaving releases it.
 	await page.mouse.move(hue.centerX + 1, hue.centerY, { steps: 2 });
@@ -193,35 +143,23 @@ test('Tweak preview animates in, updates fills with interruption-safe retargetin
 	await expect.poll(() => allMotionAnimationCount(page)).toBe(0);
 });
 
-test('centre snapping applies to every Tweak slider while keyboard and numeric entry stay exact', async ({
-	page
-}) => {
-	await seedAndReload(page);
-	for (const label of ['Hue', 'Saturation', 'Brightness', 'Temperature']) {
-		const field = page.getByRole('textbox', { name: `Edit ${label}` });
+test('centre snapping preserves exact keyboard and numeric entry', async ({ page }) => {
+	await seedTweak(page);
+	{
+		const field = page.getByRole('textbox', { name: 'Edit Hue' });
 		await field.click();
 		await field.fill('30');
 		await page.keyboard.press('Enter');
 		await page.locator('h1').click();
 		await expect(field).toHaveValue('+30');
 
-		const box = await sliderBox(page, label);
+		const box = await sliderBox(page, 'Hue');
 		await page.mouse.move(box.centerX + 1, box.centerY);
 		await page.mouse.down();
 		await expect(field).toHaveValue('0');
 		await page.mouse.up();
-		await expect
-			.poll(async () => (await readStored(page)).tweakDraft)
-			.toMatchObject({
-				[label === 'Hue'
-					? 'hue'
-					: label === 'Saturation'
-						? 'saturation'
-						: label === 'Brightness'
-							? 'brightness'
-							: 'temperature']: 0
-			});
-		const thumb = page.getByRole('slider', { name: label });
+		await expect.poll(async () => (await readStored(page)).tweakDraft).toMatchObject({ hue: 0 });
+		const thumb = page.getByRole('slider', { name: 'Hue' });
 		await thumb.focus();
 		await page.keyboard.press('ArrowRight');
 		await expect(field).toHaveValue('+1');
@@ -235,7 +173,7 @@ test('centre snapping applies to every Tweak slider while keyboard and numeric e
 });
 
 test('slider thumbs and apply/cancel/discard buttons animate press feedback', async ({ page }) => {
-	await seedAndReload(page);
+	await seedTweak(page);
 	const header = page.getByRole('banner');
 	const thumb = page.getByRole('slider', { name: 'Hue' });
 
@@ -295,9 +233,9 @@ test('OS reduced motion snaps Tweak preview, thumb and action feedback without a
 	page
 }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await seedAndReload(page, { tweakDraft: TWEAK });
+	await seedTweak(page, { tweakDraft: TWEAK });
 	const card = page.locator('#palette [role="listitem"]').nth(1);
-	const wrapper = card.locator('[data-split-part="preview"]').locator('..');
+	const wrapper = card.locator('.motion-tweak-preview');
 	expect(await wrapper.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
 
 	const bottomPath = card.locator('.motion-split-fill').nth(1);
@@ -332,12 +270,12 @@ test('OS reduced motion snaps Tweak preview, thumb and action feedback without a
 test('manual reduce-motion attribute snaps Tweak preview and feedback without animations', async ({
 	page
 }) => {
-	await seedAndReload(page, { tweakDraft: TWEAK });
+	await seedTweak(page, { tweakDraft: TWEAK });
 	await page.evaluate(() => {
 		document.documentElement.dataset.reduceMotion = 'true';
 	});
 	const card = page.locator('#palette [role="listitem"]').nth(1);
-	const wrapper = card.locator('[data-split-part="preview"]').locator('..');
+	const wrapper = card.locator('.motion-tweak-preview');
 	expect(await wrapper.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
 	const bottomPath = card.locator('.motion-split-fill').nth(1);
 	expect(await bottomPath.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe(

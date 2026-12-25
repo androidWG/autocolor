@@ -5,8 +5,8 @@ import Dialog from '#lib/components/kit/Dialog.svelte';
 import '../src/routes/layout.css';
 
 describe('Dialog', () => {
-	it('opens with data-state, moves focus inside, and closes on Escape', async () => {
-		await render(Dialog, {
+	it('opens with data-state, links title/description, traps focus inside, and closes on Escape', async () => {
+		const screen = await render(Dialog, {
 			open: true,
 			title: 'Test dialog',
 			description: 'Body copy',
@@ -36,27 +36,58 @@ describe('Dialog', () => {
 		expect(cancelStyle.getPropertyValue('--motion-action-in-delay')).toBe('100ms');
 		expect(confirmStyle.getPropertyValue('--motion-action-in-delay')).toBe('0ms');
 
+		const title = screen.getByText('Test dialog').element();
+		const description = screen.getByText('Body copy').element();
+		expect(title.id).not.toBe('');
+		expect(node.getAttribute('aria-labelledby')).toBe(title.id);
+		expect(description.id).not.toBe('');
+		expect(node.getAttribute('aria-describedby')).toBe(description.id);
+
+		const buttons = Array.from(node.querySelectorAll('button'));
 		await vi.waitFor(() => {
-			expect(node.contains(document.activeElement)).toBe(true);
+			expect(document.activeElement).toBe(buttons[0]);
 		});
+		buttons[1].focus();
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).toBe(buttons[0]);
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		expect(document.activeElement).toBe(buttons[1]);
 
 		await userEvent.keyboard('{Escape}');
 		await expect.element(dialog).not.toBeInTheDocument();
 	});
 
-	it('closes through cancel and confirm callbacks', async () => {
-		let cancelled = 0;
-		await render(Dialog, {
+	it('closes through confirm and cancel callbacks', async () => {
+		const confirmCancel = vi.fn();
+		const confirm = vi.fn();
+		const confirmScreen = await render(Dialog, {
 			open: true,
 			title: 'Confirm action',
 			cancelLabel: 'Cancel',
 			confirmLabel: 'Confirm',
-			onCancel: () => {
-				cancelled += 1;
-			}
+			onCancel: confirmCancel,
+			onConfirm: confirm
+		});
+		await page.getByRole('button', { name: 'Confirm' }).click();
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+		expect(confirm).toHaveBeenCalledTimes(1);
+		expect(confirmCancel).not.toHaveBeenCalled();
+		await confirmScreen.unmount();
+
+		const cancelConfirm = vi.fn();
+		const cancel = vi.fn();
+		const cancelScreen = await render(Dialog, {
+			open: true,
+			title: 'Confirm action',
+			cancelLabel: 'Cancel',
+			confirmLabel: 'Confirm',
+			onCancel: cancel,
+			onConfirm: cancelConfirm
 		});
 		await page.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-		expect(cancelled).toBe(1);
+		expect(cancel).toHaveBeenCalledTimes(1);
+		expect(cancelConfirm).not.toHaveBeenCalled();
+		await cancelScreen.unmount();
 	});
 });

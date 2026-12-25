@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { TOOLTIP_DELAY_MS } from '#lib/ui/tooltip';
@@ -40,10 +40,16 @@ describe('GlassTooltip via IconButton', () => {
 	it('waits the 500ms provider delay before opening on hover', async () => {
 		expect(TOOLTIP_DELAY_MS).toBe(500);
 		await render(TooltipProvider, { label: 'Settings', delay: TOOLTIP_DELAY_MS });
-		const button = page.getByRole('button', { name: 'Settings' });
-		await button.hover();
-		await new Promise((resolve) => setTimeout(resolve, 200));
-		expect(document.querySelector('[role="tooltip"]')).toBeNull();
+		const button = page.getByRole('button', { name: 'Settings' }).element();
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			button.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+			await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS - 1);
+			expect(document.querySelector('[role="tooltip"]')).toBeNull();
+			await vi.advanceTimersByTimeAsync(1);
+		} finally {
+			vi.useRealTimers();
+		}
 		await expect.element(page.getByRole('tooltip')).toBeVisible();
 		await expect.element(page.getByRole('tooltip')).toHaveTextContent('Settings');
 	});

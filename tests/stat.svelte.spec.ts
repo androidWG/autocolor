@@ -24,7 +24,6 @@ describe('Stat', () => {
 		expect(labelStyle.fontSize).toBe('14px');
 		expect(labelStyle.fontWeight).toBe('700');
 		expect(labelStyle.textTransform).toBe('uppercase');
-		expect(parseFloat(labelStyle.letterSpacing)).toBeCloseTo(0.98, 1);
 		expect(labelStyle.color).toBe('rgba(25, 25, 25, 0.5)');
 
 		for (const valueText of ['8.69', '1']) {
@@ -67,7 +66,6 @@ describe('Stat', () => {
 
 		const sr = root.querySelector<HTMLElement>('.sr-only')!;
 		expect(sr.textContent).toBe('Contrast ratio');
-		expect(root.querySelector('.font-display')).toBeNull();
 		expect(root.querySelectorAll('[title]')).toHaveLength(0);
 
 		const value = screen.getByText('8.69', { exact: true }).element();

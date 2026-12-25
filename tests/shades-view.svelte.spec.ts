@@ -181,6 +181,8 @@ describe('ShadesView', () => {
 
 		await page.elementLocator(other).hover();
 		await expect.poll(() => getComputedStyle(otherParts.label).visibility).toBe('visible');
+		expect(otherParts.label.textContent?.trim()).toBe('2684BA');
+		expect(otherParts.delta.textContent?.trim()).toBe('+0.060');
 		expect(getComputedStyle(otherParts.delta).visibility).toBe('visible');
 		expect(getComputedStyle(otherParts.delta).opacity).toBe('1');
 		expect(getComputedStyle(otherParts.dot).visibility).toBe('hidden');
@@ -200,6 +202,8 @@ describe('ShadesView', () => {
 		await userEvent.keyboard('{Tab}');
 		await expect.poll(() => document.activeElement).toBe(first);
 		expect(first.matches(':focus-visible')).toBe(true);
+		expect(firstParts.label.textContent?.trim()).toBe('FFFFFF');
+		expect(firstParts.delta.textContent?.trim()).toMatch(/^\+\d\.\d{3}$/);
 		expect(getComputedStyle(firstParts.label).visibility).toBe('visible');
 		expect(getComputedStyle(firstParts.delta).visibility).toBe('visible');
 		expect(getComputedStyle(firstParts.dot).visibility).toBe('hidden');

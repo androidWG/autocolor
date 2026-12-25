@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+	DEFAULT_CONTRAST_PAIR,
 	DEFAULT_TWEAK_DRAFT,
 	MAX_SLOTS,
+	normaliseContrastPair,
 	normaliseV2State,
 	parseV2State,
 	STATE_MIGRATIONS,
@@ -24,6 +26,10 @@ const V2_STATE: PersistedState = {
 	contrastPair: [1, 0],
 	tweakDraft: { hue: 12, saturation: -20, brightness: 5, temperature: -8 },
 	history: [['1d2b2a', '2f6f6a']],
+	// Structurally valid anchor fixture: schema parsing only normalises hex and
+	// aligns length. Ramp membership is owned by palette/shades
+	// normaliseShadeAnchors, so '2274a5' must survive here even though '1d2b2a'
+	// is not a row of its ramp.
 	shadeAnchors: ['2274a5', null]
 };
 
@@ -145,25 +151,51 @@ describe('state v2 validation', () => {
 			parseV2State(JSON.stringify({ version: 2, colours: ['aabbcc', 'not-a-colour'] }))
 		).toBeNull();
 	});
-});
 
-it('defaults absent or unsupported picker format in existing v2 data', () => {
-	for (const bad of [undefined, 'unknown', 12]) {
-		expect(parseV2State(JSON.stringify({ ...V2_STATE, colorFormat: bad }))).toMatchObject({
-			colorFormat: 'hex'
-		});
-	}
-});
+	it('accepts distinct in-range contrast pairs and falls back for malformed pairs', () => {
+		expect(normaliseContrastPair([1, 3], 4)).toEqual([1, 3]);
+		expect(normaliseContrastPair([0, 1], 2)).toEqual([0, 1]);
+		expect(normaliseContrastPair([4, 0], 5)).toEqual([4, 0]);
+		const invalid: unknown[] = [
+			undefined,
+			null,
+			'0,1',
+			[0],
+			[0, 1, 2],
+			[0, 0],
+			[0, 4],
+			[-1, 0],
+			[0.5, 1],
+			['0', 1],
+			[Number.NaN, 1],
+			[0, true]
+		];
+		for (const value of invalid) {
+			const pair = normaliseContrastPair(value, 4);
+			expect(pair).toEqual([0, 1]);
+			expect(pair).toEqual([...DEFAULT_CONTRAST_PAIR]);
+			expect(pair).not.toBe(DEFAULT_CONTRAST_PAIR);
+		}
+	});
 
-it('defaults missing contrast pairs and rejects invalid stored pairs', () => {
-	for (const pair of [undefined, [0, 0], [0, 2], [-1, 0], [0.5, 1], [0, 1, 2]]) {
-		expect(parseV2State(JSON.stringify({ ...V2_STATE, contrastPair: pair }))?.contrastPair).toEqual(
-			[0, 1]
-		);
-	}
-	expect(parseV2State(JSON.stringify({ ...V2_STATE, contrastPair: [1, 0] }))?.contrastPair).toEqual(
-		[1, 0]
-	);
+	it('defaults absent or unsupported picker format in existing v2 data', () => {
+		for (const bad of [undefined, 'unknown', 12]) {
+			expect(parseV2State(JSON.stringify({ ...V2_STATE, colorFormat: bad }))).toMatchObject({
+				colorFormat: 'hex'
+			});
+		}
+	});
+
+	it('defaults missing contrast pairs and rejects invalid stored pairs', () => {
+		for (const pair of [undefined, [0, 0], [0, 2], [-1, 0], [0.5, 1], [0, 1, 2]]) {
+			expect(
+				parseV2State(JSON.stringify({ ...V2_STATE, contrastPair: pair }))?.contrastPair
+			).toEqual([0, 1]);
+		}
+		expect(
+			parseV2State(JSON.stringify({ ...V2_STATE, contrastPair: [1, 0] }))?.contrastPair
+		).toEqual([1, 0]);
+	});
 });
 
 describe('state schema helpers', () => {

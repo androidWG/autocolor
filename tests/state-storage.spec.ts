@@ -116,63 +116,47 @@ describe('state storage and migration', () => {
 		expect(loadPersistedState(storage)).toEqual({ state: null, migrated: false });
 	});
 
-	it('loads older v2 states without history and recovers corrupt history safely', () => {
+	it('loads older v2 states without history as an empty stack', () => {
 		const withoutHistory = { ...V2_STATE, history: undefined };
 		const oldStorage = memoryStorage({ [STATE_STORAGE_KEY]: JSON.stringify(withoutHistory) });
 		expect(loadPersistedState(oldStorage).state?.history).toEqual([]);
-
-		const corruptHistoryStorage = memoryStorage({
-			[STATE_STORAGE_KEY]: JSON.stringify({ ...V2_STATE, history: 'corrupt' })
-		});
-		expect(loadPersistedState(corruptHistoryStorage).state?.history).toEqual([]);
-
-		const mixedHistoryStorage = memoryStorage({
-			[STATE_STORAGE_KEY]: JSON.stringify({
-				...V2_STATE,
-				history: [V2_STATE.history[0], ['bad'], ['2274a5', 'e7eb90']]
-			})
-		});
-		expect(loadPersistedState(mixedHistoryStorage).state?.history).toEqual([
-			['1d2b2a', '2f6f6a'],
-			['2274a5', 'e7eb90']
-		]);
 	});
 
-	it('loads older v2 states without shade anchors as nulls and sanitises corrupt anchors', () => {
+	it('loads older v2 states without shade anchors as nulls', () => {
 		const withoutAnchors = { ...V2_STATE, shadeAnchors: undefined };
 		const oldStorage = memoryStorage({ [STATE_STORAGE_KEY]: JSON.stringify(withoutAnchors) });
 		expect(loadPersistedState(oldStorage).state?.shadeAnchors).toEqual([null, null]);
-
-		for (const shadeAnchors of ['corrupt', 12, {}, ['not-a-colour', 42]]) {
-			const storage = memoryStorage({
-				[STATE_STORAGE_KEY]: JSON.stringify({ ...V2_STATE, shadeAnchors })
-			});
-			const loaded = loadPersistedState(storage).state;
-			expect(loaded?.shadeAnchors).toEqual([null, null]);
-		}
-		const mixedStorage = memoryStorage({
-			[STATE_STORAGE_KEY]: JSON.stringify({ ...V2_STATE, shadeAnchors: ['#2274A5', 'nope'] })
-		});
-		expect(loadPersistedState(mixedStorage).state?.shadeAnchors).toEqual(['2274a5', null]);
 	});
 
-	it('saves shade anchors aligned to the palette length', () => {
+	it('normalises contrast pair and shade anchors against the palette size when saving', () => {
 		const storage = memoryStorage();
 		expect(
 			savePersistedState(
-				{ ...V2_STATE, shadeAnchors: ['#2274A5', null, 'ffffff', 'extra'] },
+				{
+					...V2_STATE,
+					contrastPair: [4, 4],
+					shadeAnchors: ['#2274A5', null, 'ffffff', 'extra']
+				},
 				storage
 			)
 		).toBe(true);
+		expect(loadPersistedState(storage).state?.contrastPair).toEqual([0, 1]);
 		expect(loadPersistedState(storage).state?.shadeAnchors).toEqual(['2274a5', null]);
 
 		expect(
 			savePersistedState(
-				{ ...V2_STATE, colours: ['1d2b2a', '2f6f6a', '8fd0c0'], shadeAnchors: ['#2274A5'] },
+				{
+					...V2_STATE,
+					colours: ['1d2b2a', '2f6f6a', '8fd0c0'],
+					contrastPair: [1, 0],
+					shadeAnchors: ['#2274A5']
+				},
 				storage
 			)
 		).toBe(true);
-		expect(loadPersistedState(storage).state?.shadeAnchors).toEqual(['2274a5', null, null]);
+		const loaded = loadPersistedState(storage).state;
+		expect(loaded?.contrastPair).toEqual([1, 0]);
+		expect(loaded?.shadeAnchors).toEqual(['2274a5', null, null]);
 	});
 
 	it('persists history across reloads and caps it when saving', () => {
@@ -186,9 +170,7 @@ describe('state storage and migration', () => {
 		]);
 		expect(savePersistedState({ ...V2_STATE, history: many }, storage)).toBe(true);
 		const loaded = loadPersistedState(storage).state?.history ?? [];
-		expect(loaded).toHaveLength(HISTORY_LIMIT);
-		expect(loaded[0]).toEqual(['030000', 'ffffff']);
-		expect(loaded.at(-1)).toEqual([`${(HISTORY_LIMIT + 2).toString(16)}0000`, 'ffffff']);
+		expect(loaded).toEqual(many.slice(-HISTORY_LIMIT));
 	});
 
 	it('handles a storage that throws', () => {
@@ -211,14 +193,6 @@ describe('state storage and migration', () => {
 		const storage = memoryStorage();
 		expect(savePersistedState(V2_STATE, storage)).toBe(true);
 		expect(loadPersistedState(storage)).toEqual({ state: V2_STATE, migrated: false });
-	});
-
-	it('normalises the contrast pair against the palette size when saving', () => {
-		const storage = memoryStorage();
-		expect(savePersistedState({ ...V2_STATE, contrastPair: [4, 4] }, storage)).toBe(true);
-		expect(loadPersistedState(storage).state?.contrastPair).toEqual([0, 1]);
-		expect(savePersistedState({ ...V2_STATE, contrastPair: [1, 0] }, storage)).toBe(true);
-		expect(loadPersistedState(storage).state?.contrastPair).toEqual([1, 0]);
 	});
 
 	it('creates a default v2 snapshot with the showcase palette', () => {

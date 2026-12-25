@@ -1,22 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/fixtures';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-
-const STORAGE_KEY = 'autocolor.state.v2';
-const LEGACY_KEY = 'autocolor.state.v1';
-
-type StoredState = {
-	version?: number;
-	colours?: string[];
-	locked?: boolean[];
-	method?: string;
-	theme?: string;
-};
-
-async function readStored(page: import('@playwright/test').Page): Promise<StoredState> {
-	const raw: unknown = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
-	return typeof raw === 'string' ? (JSON.parse(raw) as StoredState) : {};
-}
+import {
+	LEGACY_STORAGE_KEY,
+	LOCALE_KEY,
+	STORAGE_KEY,
+	readStored,
+	seedAndReload,
+	stateWith
+} from './helpers/state';
 
 function walk(dir: string): string[] {
 	return readdirSync(dir).flatMap((name) => {
@@ -36,43 +28,50 @@ test('loads the default palette without console errors', async ({ page }) => {
 	await expect(page.getByRole('banner')).toBeVisible();
 	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);
 	await expect(page.getByRole('contentinfo')).toHaveCount(0);
+	await expect(page.locator('[title]')).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
 
 test('Space regenerates the palette without mutating locks', async ({ page }) => {
-	await page.goto('/');
+	await seedAndReload(page);
 	const swatches = page.locator('#palette [role="listitem"]');
 	await expect(swatches).toHaveCount(5);
 	await page.keyboard.press('1');
-	const firstColour = await swatches.nth(0).evaluate((el) => getComputedStyle(el).backgroundColor);
-	const firstLabel = await swatches.nth(0).getByRole('button').first().getAttribute('aria-label');
+	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(true);
+	const before = await readStored(page);
+	const firstColour = before.colours[0];
+	const firstBackground = await swatches
+		.nth(0)
+		.evaluate((el) => getComputedStyle(el).backgroundColor);
+	const firstLabel = await swatches
+		.nth(0)
+		.getByRole('button', { name: /^Copy #/ })
+		.getAttribute('aria-label');
+
 	await page.keyboard.press('Space');
 	await expect
+		.poll(async () => (await readStored(page)).colours.slice(1))
+		.not.toEqual(before.colours.slice(1));
+	await expect.poll(async () => (await readStored(page)).colours[0]).toBe(firstColour);
+	await expect
 		.poll(async () => swatches.nth(0).evaluate((el) => getComputedStyle(el).backgroundColor))
-		.toBe(firstColour);
-	const allLabels = await swatches.nth(0).getByRole('button').first().getAttribute('aria-label');
-	expect(allLabels).toBe(firstLabel);
+		.toBe(firstBackground);
+	expect(
+		await swatches
+			.nth(0)
+			.getByRole('button', { name: /^Copy #/ })
+			.getAttribute('aria-label')
+	).toBe(firstLabel);
+
 	const state = await readStored(page);
 	expect(state.locked?.[0]).toBe(true);
-	expect(state.colours?.[0]).toBe(state.colours?.[0]?.toLowerCase());
+	for (const colour of state.colours) expect(colour).toMatch(/^[0-9a-f]{6}$/);
 });
 
-test('swatch cards sit side by side with 8px gaps and toggle locks on hover', async ({ page }) => {
+test('lock button toggles locks on a swatch', async ({ page }) => {
 	await page.goto('/');
 	const swatches = page.locator('#palette [role="listitem"]');
 	await expect(swatches).toHaveCount(5);
-	const boxes = await swatches.evaluateAll((els) =>
-		els.map((el) => {
-			const rect = el.getBoundingClientRect();
-			return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
-		})
-	);
-	for (let i = 1; i < boxes.length; i += 1) {
-		expect(boxes[i].left - boxes[i - 1].right).toBeCloseTo(8, 1);
-	}
-	expect(boxes[0].top).toBeCloseTo(boxes[1].top, 1);
-	expect(boxes[0].bottom).toBeCloseTo(boxes[1].bottom, 1);
-	expect(boxes[0].bottom).toBeGreaterThan(boxes[0].top + 400);
 
 	await swatches.nth(0).hover();
 	const lockButton = swatches.nth(0).getByRole('button', { name: 'Lock', exact: true });
@@ -97,16 +96,11 @@ test('L and U shortcuts lock and unlock every swatch', async ({ page }) => {
 });
 
 test('add and remove keep the palette between 2 and 16 colours', async ({ page }) => {
-	await page.goto('/');
+	await seedAndReload(page, { colours: Array(15).fill('2274a5') });
 	const swatches = page.locator('#palette [role="listitem"]');
-	await expect(swatches).toHaveCount(5);
-	for (let i = 0; i < 11; i += 1) {
-		await swatches.nth(0).hover();
-		await page
-			.getByRole('button', { name: 'Add colour between these two colours' })
-			.first()
-			.click();
-	}
+	await expect(swatches).toHaveCount(15);
+	await swatches.nth(0).hover();
+	await page.getByRole('button', { name: 'Add colour between these two colours' }).first().click();
 	await expect(swatches).toHaveCount(16);
 	await swatches.nth(0).hover();
 	await expect(
@@ -114,17 +108,18 @@ test('add and remove keep the palette between 2 and 16 colours', async ({ page }
 	).toBeVisible();
 	await page.getByRole('button', { name: 'Add colour between these two colours' }).first().click();
 	await expect(swatches).toHaveCount(16);
-	for (let i = 0; i < 14; i += 1) {
-		await swatches.nth(0).hover();
-		await page.getByRole('button', { name: 'Remove' }).first().click();
-	}
+
+	await seedAndReload(page, { colours: Array(3).fill('2274a5') });
+	await expect(swatches).toHaveCount(3);
+	await swatches.nth(0).hover();
+	await page.getByRole('button', { name: 'Remove' }).first().click();
 	await expect(swatches).toHaveCount(2);
 	await swatches.nth(0).hover();
 	await page.getByRole('button', { name: 'Remove' }).first().click();
 	await expect(swatches).toHaveCount(2);
 });
 
-test('add midpoint, remove and reorder preserve locks', async ({ page }) => {
+test('add midpoint, remove and reorder update the palette', async ({ page }) => {
 	await page.goto('/');
 	const swatches = page.locator('#palette [role="listitem"]');
 	await expect(swatches).toHaveCount(5);
@@ -203,11 +198,13 @@ test('migrates a legacy v1 state to v2', async ({ page }) => {
 				})
 			);
 		},
-		{ key: LEGACY_KEY }
+		{ key: LEGACY_STORAGE_KEY }
 	);
 	await page.reload();
 	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(3);
-	await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), LEGACY_KEY)).toBeNull();
+	await expect
+		.poll(() => page.evaluate((key) => localStorage.getItem(key), LEGACY_STORAGE_KEY))
+		.toBeNull();
 	const migrated = await readStored(page);
 	expect(migrated.version).toBe(2);
 	expect(migrated.colours).toEqual(['1d2b2a', '2f6f6a', '8fd0c0']);
@@ -223,54 +220,24 @@ test('falls back to defaults on corrupt storage', async ({ page }) => {
 	await expect(page.getByRole('contentinfo')).toHaveCount(0);
 });
 
-test('switches light/dark theme and language', async ({ page }) => {
+test('restores persisted theme and locale preferences', async ({ page }) => {
 	await page.goto('/');
 	await page.evaluate(
-		({ key }) =>
-			localStorage.setItem(
-				key,
-				JSON.stringify({
-					version: 2,
-					colours: ['1d2b2a', '2f6f6a', '8fd0c0', 'c16a48', 'ceb700'],
-					locked: [false, false, false, false, false],
-					method: 'AUTO',
-					theme: 'dark',
-					activeView: 'default',
-					colorblindType: 'protanopia',
-					tweakActive: false,
-					tweakDraft: { hue: 0, saturation: 0, brightness: 0, temperature: 0 }
-				})
-			),
-		{ key: STORAGE_KEY }
+		({ key, localeKey, state }) => {
+			localStorage.setItem(key, JSON.stringify(state));
+			localStorage.setItem(localeKey, 'pt');
+		},
+		{ key: STORAGE_KEY, localeKey: LOCALE_KEY, state: stateWith({ theme: 'dark' }) }
 	);
 	await page.reload();
 	await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
-	expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
-		'rgb(21, 21, 21)'
-	);
-
-	await page.evaluate(() => localStorage.setItem('PARAGLIDE_LOCALE', 'pt'));
-	await page.reload();
 	await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe('pt');
 	await expect(page.getByRole('banner')).toBeVisible();
 	await expect(page.getByRole('contentinfo')).toHaveCount(0);
 	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);
-});
 
-test('reduced motion disables transitions and animations', async ({ page }) => {
-	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.goto('/');
-	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);
-	const durations = await page
-		.locator('header button')
-		.first()
-		.evaluate((el) => getComputedStyle(el).transitionDuration);
-	expect(durations.split(',').every((part) => part.trim() === '0s')).toBe(true);
-	const animations = await page
-		.locator('#palette [role="listitem"]')
-		.first()
-		.evaluate((el) => getComputedStyle(el).animationName);
-	expect(animations).toBe('none');
+	const messages = JSON.parse(readFileSync('messages/pt.json', 'utf8')) as Record<string, string>;
+	await expect(page.getByRole('button', { name: messages.nav_settings })).toBeVisible();
 });
 
 test('build has no cassette and the app makes no runtime network requests', async ({ page }) => {

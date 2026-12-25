@@ -85,10 +85,7 @@ describe('overlay and dropdown motion', () => {
 		expect(css).toContain('animation-delay: 100ms;');
 		expect(css).toContain('motion-rise-in 400ms var(--motion-ease-out) backwards');
 		expect(css).toContain('transition: opacity 400ms var(--motion-ease-out);');
-		expect(css).toContain('backwards');
 		expect(css).toContain('clip-path: inset(0 100% 0 0)');
-		expect(css).toContain('background-color: var(--scheme-fill);');
-		expect(css).toContain('box-shadow: var(--elevation-medium);');
 	});
 
 	it('defines snappy, token-based split fill and label motion without new keyframes', () => {

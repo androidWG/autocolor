@@ -1,8 +1,10 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const srcLib = join(root, 'src/lib');
 
 function filesIn(dir: string): string[] {
@@ -12,100 +14,118 @@ function filesIn(dir: string): string[] {
 	});
 }
 
+function moduleScripts(file: string, source: string): string[] {
+	if (!file.endsWith('.svelte')) return [source];
+	return [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/g)].map((match) => match[1]);
+}
+
+interface ModuleScan {
+	specifiers: string[];
+	identifiers: Set<string>;
+}
+
+function scanModule(file: string, source: string): ModuleScan {
+	const specifiers: string[] = [];
+	const identifiers = new Set<string>();
+	const addSpecifier = (node: ts.Node | undefined) => {
+		if (!node) return;
+		if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+			specifiers.push(node.text);
+		}
+	};
+	for (const script of moduleScripts(file, source)) {
+		const ast = ts.createSourceFile(file, script, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+		const visit = (node: ts.Node) => {
+			if (ts.isIdentifier(node)) identifiers.add(node.text);
+			if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+				addSpecifier(node.moduleSpecifier);
+			} else if (ts.isImportEqualsDeclaration(node)) {
+				if (ts.isExternalModuleReference(node.moduleReference)) {
+					addSpecifier(node.moduleReference.expression);
+				}
+			} else if (ts.isCallExpression(node)) {
+				if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+					addSpecifier(node.arguments[0]);
+				} else if (ts.isIdentifier(node.expression) && node.expression.text === 'require') {
+					addSpecifier(node.arguments[0]);
+				}
+			} else if (ts.isImportTypeNode(node)) {
+				if (ts.isLiteralTypeNode(node.argument)) addSpecifier(node.argument.literal);
+			}
+			ts.forEachChild(node, visit);
+		};
+		visit(ast);
+	}
+	return { specifiers, identifiers };
+}
+
+function resolveSpecifier(file: string, specifier: string): string {
+	if (specifier.startsWith('#lib/')) return resolve(srcLib, specifier.slice('#lib/'.length));
+	if (specifier.startsWith('.')) return resolve(dirname(file), specifier);
+	return resolve(root, specifier);
+}
+
+function isCorpusTarget(file: string, specifier: string): boolean {
+	const resolved = resolveSpecifier(file, specifier);
+	const resolvedRelative = relative(root, resolved);
+	const top = resolvedRelative.split(sep)[0];
+	if (top === 'scripts' || top === 'data-local') return true;
+	return /cassette|CASSETTE_PATH/i.test(specifier) || /cassette/i.test(resolvedRelative);
+}
+
+const runtimeFiles = [
+	...filesIn(srcLib).filter((file) => !relative(root, file).split(sep).includes('paraglide')),
+	...filesIn(join(root, 'src/routes'))
+].filter((file) => /\.(ts|js|svelte)$/.test(file));
+
 describe('module structure', () => {
 	it('keeps every module in a concern folder with no files at the src/lib root', () => {
-		const entries = readdirSync(srcLib);
-		for (const entry of entries) {
+		for (const entry of readdirSync(srcLib)) {
 			expect(statSync(join(srcLib, entry)).isDirectory(), entry).toBe(true);
 		}
-		for (const path of [
-			'color/color.ts',
-			'color/color-names.ts',
-			'color/colorblind.ts',
-			'color/contrast.ts',
-			'color/tweak.ts',
-			'color/shades.ts',
-			'color/picker.ts',
-			'color/picker-session.ts',
-			'palette/index.ts',
-			'palette/colorblind.ts',
-			'palette/operations.ts',
-			'palette/contrast.ts',
-			'palette/contrast-selection.ts',
-			'palette/history.ts',
-			'palette/tweak.ts',
-			'palette/shades.ts',
-			'generate/stats.ts',
-			'generate/generator.ts',
-			'generate/auto/index.ts',
-			'labels/methods.ts',
-			'state/schema.ts',
-			'state/storage.ts',
-			'state/theme.ts',
-			'state/overlay.ts',
-			'state/surface.ts',
-			'ui/cn.ts',
-			'ui/notch.ts',
-			'ui/motion.ts',
-			'ui/slider.ts',
-			'ui/dropdown.ts',
-			'ui/navigation.ts',
-			'ui/numeric-input.ts',
-			'ui/swatch-controls.ts',
-			'ui/tooltip.ts',
-			'browser/clipboard.ts',
-			'browser/download.ts',
-			'browser/shortcuts.ts',
-			'data/prior.json'
-		]) {
-			expect(existsSync(join(srcLib, path)), path).toBe(true);
-		}
-		expect(existsSync(join(root, 'src/lib/components/palette/SwatchSurface.svelte'))).toBe(true);
-		expect(existsSync(join(root, 'src/lib/components/palette/SplitView.svelte'))).toBe(true);
-		expect(existsSync(join(root, 'src/lib/components/palette/ShadesView.svelte'))).toBe(true);
-		expect(existsSync(join(root, 'src/lib/components/palette/BasicContrastPill.svelte'))).toBe(
-			true
-		);
 	});
 
-	it('keeps Tweak preview and slider controls on the shared components', () => {
-		const paletteComponents = readdirSync(join(root, 'src/lib/components/palette')).filter((name) =>
-			name.endsWith('.svelte')
-		);
-		expect(paletteComponents.filter((name) => /tweak|preview/i.test(name))).toEqual([]);
-		const kitComponents = readdirSync(join(root, 'src/lib/components/kit')).filter((name) =>
-			name.endsWith('.svelte')
-		);
-		expect(kitComponents.filter((name) => /slider/i.test(name))).toEqual(['Slider.svelte']);
-		const splitView = readFileSync(
-			join(root, 'src/lib/components/palette/SplitView.svelte'),
-			'utf8'
-		);
-		expect(splitView).toContain("kind: 'colorblind'");
-		expect(splitView).toContain("kind: 'tweak'");
-		const swatchCard = readFileSync(
-			join(root, 'src/lib/components/palette/SwatchCard.svelte'),
-			'utf8'
-		);
-		expect(swatchCard).toContain('<SplitView kind="colorblind"');
-		expect(swatchCard).toContain('<SplitView kind="tweak"');
-		const paletteAdjustment = readFileSync(
-			join(root, 'src/lib/components/kit/PaletteAdjustment.svelte'),
-			'utf8'
-		);
-		expect(paletteAdjustment).toContain("from './Slider.svelte'");
+	it('scans every import form while ignoring comments and string literals', () => {
+		const file = join(srcLib, 'synthetic.ts');
+		const source = [
+			"// import '../../scripts/prior/corpus';",
+			"const note = 'data-local/cassette.json uses CASSETTE_PATH';",
+			"import '../../scripts/side-effect';",
+			"export * from '../../scripts/re-export';",
+			"const dynamic = import('../../scripts/dynamic');",
+			"const required = require('../../scripts/require');",
+			"type Imported = import('../../scripts/type').Shape;"
+		].join('\n');
+		const { specifiers, identifiers } = scanModule(file, source);
+		expect(specifiers).toEqual([
+			'../../scripts/side-effect',
+			'../../scripts/re-export',
+			'../../scripts/dynamic',
+			'../../scripts/require',
+			'../../scripts/type'
+		]);
+		expect(specifiers.every((specifier) => isCorpusTarget(file, specifier))).toBe(true);
+		expect(identifiers.has('CASSETTE_PATH')).toBe(false);
 	});
 
 	it('never imports the local training corpus into runtime modules', () => {
-		const runtimeFiles = [
-			...filesIn(srcLib).filter((file) => !file.includes('/paraglide/')),
-			...filesIn(join(root, 'src/routes'))
-		].filter((file) => /\.(ts|js|svelte)$/.test(file));
-		const forbidden = /data-local|cassette|CASSETTE_PATH|(?:from|import\()\s*['"][^'"]*scripts\//;
 		for (const file of runtimeFiles) {
-			expect(readFileSync(file, 'utf8'), relative(root, file)).not.toMatch(forbidden);
+			const { specifiers, identifiers } = scanModule(file, readFileSync(file, 'utf8'));
+			const relativePath = relative(root, file);
+			for (const specifier of specifiers) {
+				expect(isCorpusTarget(file, specifier), `${relativePath} imports ${specifier}`).toBe(false);
+			}
+			expect(identifiers.has('CASSETTE_PATH'), `${relativePath} references CASSETTE_PATH`).toBe(
+				false
+			);
 		}
-		const prior = readFileSync(join(srcLib, 'generate/auto/prior.ts'), 'utf8');
-		expect(prior).toContain("from '../../data/prior.json'");
+
+		const prior = join(srcLib, 'generate/auto/prior.ts');
+		const priorImports = scanModule(prior, readFileSync(prior, 'utf8')).specifiers;
+		const bundledPrior = join(srcLib, 'data/prior.json');
+		expect(
+			priorImports.some((specifier) => resolveSpecifier(prior, specifier) === bundledPrior),
+			'src/lib/generate/auto/prior.ts imports the bundled prior artifact'
+		).toBe(true);
 	});
 });

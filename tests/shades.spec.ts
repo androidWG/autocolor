@@ -115,8 +115,8 @@ describe('shadeRamp', () => {
 	});
 
 	it('throws for invalid anchors', () => {
-		expect(() => shadeRamp('not-a-colour')).toThrow();
-		expect(() => shadeRamp('')).toThrow();
+		expect(() => shadeRamp('not-a-colour')).toThrow('bad hex:');
+		expect(() => shadeRamp('')).toThrow('bad hex:');
 	});
 });
 
@@ -134,7 +134,7 @@ describe('shadeAnchorFor', () => {
 	});
 
 	it('throws for an invalid current colour', () => {
-		expect(() => shadeAnchorFor('nope', '2274a5')).toThrow();
+		expect(() => shadeAnchorFor('nope', '2274a5')).toThrow('bad hex:');
 	});
 });
 
@@ -185,13 +185,13 @@ describe('shadeLadder', () => {
 		}
 	});
 
-	it('returns deterministic, finite, immutable results', () => {
+	it('returns deterministic, finite results', () => {
 		const first = shadeLadder('2274a5', '2274a5');
 		const second = shadeLadder('2274a5', '2274a5');
 		expect(first).toEqual(second);
+		expect(first).not.toBe(second);
 		expect(first.rows.every((row) => Number.isFinite(row.deltaL))).toBe(true);
 		expect(first.rows.every((row) => isHex(row.hex))).toBe(true);
-		expect(Object.isFrozen(first)).toBe(false);
 	});
 });
 

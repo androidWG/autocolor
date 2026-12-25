@@ -42,7 +42,7 @@ describe('nearestColorName', () => {
 		expect(nearestColorName('')).toBeNull();
 	});
 
-	it('ships a compact bundled table and memoizes default lookups', () => {
+	it('ships a compact bundled table and returns the same nearest name for equivalent hex input', () => {
 		expect(COLOR_NAMES.length).toBeGreaterThan(1000);
 		expect(COLOR_NAMES.length).toBeLessThan(6000);
 		const first = nearestColorName('2274a5');

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { Tooltip } from 'bits-ui';
 	import ColorPicker from '#lib/components/kit/ColorPicker.svelte';
 	import type { PickerColorFormat } from '#lib/color/color';
@@ -17,8 +16,8 @@
 	};
 
 	let {
-		value: initialValue = '2274a5',
-		format: initialFormat = 'hex',
+		value = '2274a5',
+		format = 'hex',
 		tone = 'dark',
 		theme = 'light',
 		height = 'auto',
@@ -27,16 +26,8 @@
 		oncopy = () => {}
 	}: Props = $props();
 
-	let value = $state(untrack(() => initialValue));
-	let format = $state(untrack(() => initialFormat));
-
-	$effect(() => {
-		const update = (event: Event) => {
-			value = String((event as CustomEvent<string>).detail);
-		};
-		window.addEventListener('autocolor:test-external', update);
-		return () => window.removeEventListener('autocolor:test-external', update);
-	});
+	let currentValue = $derived(value);
+	let currentFormat = $derived(format);
 </script>
 
 <Tooltip.Provider delayDuration={0}>
@@ -46,15 +37,15 @@
 		data-theme={theme}
 	>
 		<ColorPicker
-			{value}
-			{format}
+			value={currentValue}
+			format={currentFormat}
 			{tone}
 			onchange={(hex: string) => {
-				value = hex;
+				currentValue = hex;
 				onchange(hex);
 			}}
 			onformatchange={(next: PickerColorFormat) => {
-				format = next;
+				currentFormat = next;
 				onformatchange(next);
 			}}
 			{oncopy}

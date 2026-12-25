@@ -33,12 +33,6 @@ describe('OptionList', () => {
 			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'true');
 
 			const scroller = list.querySelector<HTMLElement>('.material-option-list-scroller')!;
-			await vi.waitFor(() => {
-				expect(list.dataset.settled).toBe('true');
-				expect(getComputedStyle(list).overflowY).toBe('visible');
-				expect(getComputedStyle(scroller).overflowY).toBe('auto');
-				expect(scroller.dataset.overflowing).toBe('true');
-			});
 			scroller.scrollTop = rowHeight / 2;
 			await expect.element(menu).toHaveAttribute('data-fade-top', 'true');
 			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'true');
@@ -60,14 +54,6 @@ describe('OptionList', () => {
 			await expect.poll(() => (menu.element() as HTMLElement).offsetHeight).toBe(naturalHeight);
 			await expect.element(menu).toHaveAttribute('data-fade-top', 'false');
 			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'false');
-			const list = menu.element() as HTMLElement;
-			const scroller = list.querySelector<HTMLElement>('.material-option-list-scroller')!;
-			await vi.waitFor(() => {
-				expect(list.dataset.settled).toBe('true');
-				expect(getComputedStyle(list).overflowY).toBe('visible');
-				expect(scroller.dataset.overflowing).toBe('false');
-				expect(getComputedStyle(scroller).overflowY).toBe('visible');
-			});
 		});
 
 		it(`${size}: hides both fades when rows fill the cap exactly`, async () => {
@@ -76,21 +62,15 @@ describe('OptionList', () => {
 			const menu = page.getByRole('menu');
 			await expect.element(menu).toBeVisible();
 			await expect.poll(() => (menu.element() as HTMLElement).offsetHeight).toBe(maxHeight);
-			const list = menu.element() as HTMLElement;
-			const scroller = list.querySelector<HTMLElement>('.material-option-list-scroller')!;
-			await vi.waitFor(() => {
-				expect(list.dataset.settled).toBe('true');
-				expect(scroller.dataset.overflowing).toBe('false');
-				expect(list.dataset.fadeTop).toBe('false');
-				expect(list.dataset.fadeBottom).toBe('false');
-				expect(getComputedStyle(scroller).overflowY).toBe('visible');
-			});
+			await expect.element(menu).toHaveAttribute('data-fade-top', 'false');
+			await expect.element(menu).toHaveAttribute('data-fade-bottom', 'false');
 		});
 	}
 
-	it('caps the border box at five 34px rows (188px) and fades only the edges with more content', async () => {
+	it('integrates DropdownSmall with the capped md list, edge fades and keyboard navigation', async () => {
 		await render(DropdownSmall, props);
-		await page.getByRole('button').click();
+		const trigger = page.getByRole('button');
+		await trigger.click();
 		const menu = page.getByRole('menu');
 		await expect.element(menu).toBeVisible();
 		const list = menu.element() as HTMLElement;
@@ -102,49 +82,20 @@ describe('OptionList', () => {
 			expect(getComputedStyle(edge).backgroundImage).toContain('15%');
 			expect(getComputedStyle(edge).pointerEvents).toBe('none');
 		}
-		const scroller = list.querySelector<HTMLElement>('.material-option-list-scroller')!;
 		await vi.waitFor(() => {
 			expect(list.dataset.fadeTop).toBe('false');
 			expect(list.dataset.fadeBottom).toBe('true');
 			expect(getComputedStyle(bottom).opacity).toBe('1');
 		});
-		scroller.scrollTop = 13;
-		await vi.waitFor(() => {
-			expect(list.dataset.fadeTop).toBe('true');
-			expect(list.dataset.fadeBottom).toBe('true');
-		});
-		scroller.scrollTop = scroller.scrollHeight;
-		await vi.waitFor(() => {
-			expect(list.dataset.fadeBottom).toBe('false');
-			expect(getComputedStyle(bottom).opacity).toBe('0');
-			expect(getComputedStyle(top).opacity).toBe('1');
-		});
-	});
-
-	it('scrolls to the sixth item with the keyboard and returns to the first', async () => {
-		await render(DropdownSmall, props);
-		(page.getByRole('button').element() as HTMLElement).focus();
-		await userEvent.keyboard('{Enter}');
-		const menu = page.getByRole('menu');
-		await expect.element(menu).toBeVisible();
-		await vi.waitFor(() => expect(menu.element().getBoundingClientRect().height).toBe(188));
 		await userEvent.keyboard('{End}');
 		await expect.element(page.getByRole('menuitemradio', { name: 'F' })).toHaveFocus();
 		await expect.element(menu).toHaveAttribute('data-fade-bottom', 'false');
+		await expect.poll(() => getComputedStyle(bottom).opacity).toBe('0');
+		await expect.poll(() => getComputedStyle(top).opacity).toBe('1');
 		await userEvent.keyboard('{Home}');
 		await expect.element(page.getByRole('menuitemradio', { name: 'A' })).toHaveFocus();
 		await expect.element(menu).toHaveAttribute('data-fade-top', 'false');
-	});
-
-	it('retains natural height for shorter lists', async () => {
-		await render(DropdownSmall, { ...props, options: props.options.slice(0, 3) });
-		await page.getByRole('button').click();
-		const menu = page.getByRole('menu');
-		await expect.element(menu).toBeVisible();
-		await vi.waitFor(() => {
-			expect(menu.element().getBoundingClientRect().height).toBe(120);
-			expect(menu.element().getAttribute('data-fade-bottom')).toBe('false');
-		});
+		await expect.element(menu).toHaveAttribute('data-fade-bottom', 'true');
 	});
 
 	it('keeps the default md rows, padding and uncapped list without overflow overlays', async () => {

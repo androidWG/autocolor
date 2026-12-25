@@ -13,7 +13,7 @@ describe('navigation mode mapping', () => {
 		expect(navigationModeFor('contrast', true)).toBe('tweak');
 	});
 
-	it('treats shades as default until that mode exists', () => {
+	it('maps the shades view to the default shell view', () => {
 		expect(navigationModeFor('shades', false)).toBe('default');
 	});
 });

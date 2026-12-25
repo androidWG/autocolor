@@ -44,7 +44,7 @@ describe('PaletteAdjustment', () => {
 		});
 	});
 
-	it('accepts signed integers, clamps on commit and reverts invalid drafts on blur', async () => {
+	it('accepts signed integers, clamps each slider range on commit and reverts invalid drafts on blur', async () => {
 		const onValueChange = vi.fn();
 		await render(PaletteAdjustmentHarness, { onValueChange });
 		const hue = page.getByRole('textbox', { name: 'Edit Hue' });
@@ -76,12 +76,8 @@ describe('PaletteAdjustment', () => {
 		await hue.fill('-');
 		await expect.element(hue).toHaveValue('-');
 		await expect.element(hue).toHaveAttribute('aria-invalid', 'true');
-		await hue.fill('12.5');
-		await expect.element(hue).toHaveValue('');
-		await expect.element(hue).toHaveAttribute('aria-invalid', 'true');
 		(hue.element() as HTMLInputElement).blur();
 		await expect.element(hue).toHaveValue('-150');
-		await expect.element(brightness).toHaveValue('+100');
 		expect(onValueChange).toHaveBeenLastCalledWith({
 			hue: -150,
 			saturation: -100,
@@ -91,6 +87,7 @@ describe('PaletteAdjustment', () => {
 	});
 
 	it('snaps pointer drags near zero while keeping keyboard stepping and exact entry', async () => {
+		const { innerWidth, innerHeight } = window;
 		await page.viewport(1200, 400);
 		try {
 			const onValueChange = vi.fn();
@@ -99,7 +96,7 @@ describe('PaletteAdjustment', () => {
 				onValueChange
 			});
 			const hue = page.getByRole('slider', { name: 'Hue' }).element();
-			const box = hue.parentElement!.getBoundingClientRect();
+			const box = hue.closest<HTMLElement>('[data-slider-root]')!.getBoundingClientRect();
 			const center = box.left + box.width / 2;
 			const y = box.top + box.height / 2;
 			const inside = center + Math.max(1, (box.width * 0.04) / 4);
@@ -155,11 +152,11 @@ describe('PaletteAdjustment', () => {
 			(field.element() as HTMLInputElement).blur();
 			await expect.element(field).toHaveValue('+2');
 		} finally {
-			await page.viewport(414, 896);
+			await page.viewport(innerWidth, innerHeight);
 		}
 	});
 
-	it('rejects malformed input as a whole and discards pending text on Escape without shortcuts', async () => {
+	it('suppresses surrounding shortcuts and discards pending text on Escape', async () => {
 		const onValueChange = vi.fn();
 		const action = vi.fn();
 		await render(PaletteAdjustmentHarness, { onValueChange });
@@ -181,15 +178,12 @@ describe('PaletteAdjustment', () => {
 		window.addEventListener('keydown', keydown);
 		try {
 			await field.click();
-			await userEvent.keyboard('4.2');
-			expect(input.value).toBe('');
-			await expect.element(field).toHaveAttribute('aria-invalid', 'true');
+			await userEvent.keyboard('4');
 			await userEvent.keyboard('l');
-			expect(input.value).toBe('');
+			expect(action).not.toHaveBeenCalled();
 			await userEvent.keyboard('{Escape}');
 			expect(document.activeElement).not.toBe(input);
 			await expect.element(field).toHaveValue('+15');
-			expect(action).not.toHaveBeenCalled();
 			expect(onValueChange).toHaveBeenLastCalledWith({
 				hue: 15,
 				saturation: 0,

@@ -54,9 +54,14 @@ describe('samplers', () => {
 		}
 	});
 
-	it('symmetricDirichlet returns the requested number of components', () => {
-		const parts = symmetricDirichlet(4, 0.7, mulberry32(5));
-		expect(parts).toHaveLength(4);
+	it('symmetricDirichlet returns length, non-negative components summing to one', () => {
+		const random = mulberry32(5);
+		for (let i = 0; i < 50; i += 1) {
+			const parts = symmetricDirichlet(4, 0.7, random);
+			expect(parts).toHaveLength(4);
+			expect(parts.every((value) => value >= 0)).toBe(true);
+			expect(parts.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 9);
+		}
 	});
 
 	it('gamma is positive and finite', () => {
@@ -77,10 +82,12 @@ describe('samplers', () => {
 		}
 	});
 
-	it('normal has roughly the requested mean', () => {
+	it('normal has roughly the requested mean and standard deviation', () => {
 		const random = mulberry32(17);
 		const values = Array.from({ length: 2000 }, () => normal(10, 2, random));
-		expect(meanSd(values).mean).toBeCloseTo(10, 0);
+		const stats = meanSd(values);
+		expect(stats.mean).toBeCloseTo(10, 0);
+		expect(stats.sd).toBeCloseTo(2, 1);
 	});
 });
 

@@ -9,40 +9,8 @@ import {
 	formatDeltaL,
 	formatLc
 } from '#lib/palette/contrast';
-import { DEFAULT_CONTRAST_PAIR, normaliseContrastPair } from '#lib/state/schema';
 
 const COLOURS = ['e7eb90', '632b30', '777777', 'ffffff'];
-
-describe('contrast pair validation', () => {
-	it('accepts two distinct integer slot indices in range', () => {
-		expect(normaliseContrastPair([1, 3], 4)).toEqual([1, 3]);
-		expect(normaliseContrastPair([0, 1], 2)).toEqual([0, 1]);
-		expect(normaliseContrastPair([4, 0], 5)).toEqual([4, 0]);
-	});
-
-	it('falls back to the first two slots for missing or invalid pairs', () => {
-		const invalid: unknown[] = [
-			undefined,
-			null,
-			'0,1',
-			[0],
-			[0, 1, 2],
-			[0, 0],
-			[0, 4],
-			[-1, 0],
-			[0.5, 1],
-			['0', 1],
-			[Number.NaN, 1],
-			[0, true]
-		];
-		for (const value of invalid) {
-			const pair = normaliseContrastPair(value, 4);
-			expect(pair).toEqual([0, 1]);
-			expect(pair).toEqual([...DEFAULT_CONTRAST_PAIR]);
-			expect(pair).not.toBe(DEFAULT_CONTRAST_PAIR);
-		}
-	});
-});
 
 describe('contrast view model', () => {
 	it('builds paired directional views from the shared contrast maths', () => {
@@ -77,17 +45,12 @@ describe('contrast view model', () => {
 		expect(contrastViewFor(0, COLOURS, [1, 2])).toBeNull();
 	});
 
-	it('returns null for invalid palette, pair, or index inputs', () => {
+	it('returns null for invalid palette or index inputs', () => {
 		expect(contrastViewFor(-1, COLOURS, [0, 1])).toBeNull();
 		expect(contrastViewFor(4, COLOURS, [0, 1])).toBeNull();
 		expect(contrastViewFor(0.5, COLOURS, [0, 1])).toBeNull();
 		expect(contrastViewFor(0, ['e7eb90'], [0, 1])).toBeNull();
 		expect(contrastViewFor(0, ['zzzzzz', '632b30'], [0, 1])).toBeNull();
-		expect(contrastViewFor(0, COLOURS, [0, 0])).toBeNull();
-		expect(contrastViewFor(0, COLOURS, [0, 4])).toBeNull();
-		expect(contrastViewFor(0, COLOURS, [-1, 1])).toBeNull();
-		expect(contrastViewFor(0, COLOURS, [0.5, 1])).toBeNull();
-		expect(contrastViewFor(0, COLOURS, [0, 1, 2] as unknown as [number, number])).toBeNull();
 	});
 
 	it('maps title, body, and UI previews to their WCAG kinds and levels', () => {

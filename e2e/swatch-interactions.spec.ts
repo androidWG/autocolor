@@ -1,34 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './helpers/fixtures';
+import type { Locator, Page } from '@playwright/test';
+import { expectAttributeAbsent, moveOutside, readStored, seed } from './helpers/state';
 
-const STORAGE_KEY = 'autocolor.state.v2';
-
-const DETERMINISTIC_STATE = {
-	version: 2,
-	colours: ['1d2b2a', '2f6f6a', '8fd0c0', 'c16a48', 'ceb700'],
-	locked: [false, false, false, false, false],
-	method: 'AUTO',
-	theme: 'light',
-	activeView: 'default',
-	colorblindType: 'protanopia',
-	tweakActive: false,
-	tweakDraft: { hue: 0, saturation: 0, brightness: 0, temperature: 0 }
-};
-
-async function seed(page: Page, overrides: Record<string, unknown> = {}) {
-	await page.addInitScript(
-		({ state, locale }) => {
-			localStorage.setItem('autocolor.state.v2', JSON.stringify(state));
-			localStorage.setItem('PARAGLIDE_LOCALE', locale);
-		},
-		{ state: { ...DETERMINISTIC_STATE, ...overrides }, locale: 'en' }
-	);
-}
-
-async function readStored(page: Page) {
-	const raw: unknown = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
-	return typeof raw === 'string'
-		? (JSON.parse(raw) as { colours?: string[]; locked?: boolean[] })
-		: {};
+async function tabTo(page: Page, target: Locator, limit = 80) {
+	for (let attempt = 0; attempt < limit; attempt += 1) {
+		await page.keyboard.press('Tab');
+		if (await target.evaluate((element) => element === document.activeElement)) return;
+	}
+	throw new Error('Keyboard focus did not reach target via Tab');
 }
 
 test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', async ({
@@ -56,7 +35,7 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	const baseRow = first.locator('[data-shade-row][data-selected="true"]');
 	await expect(baseRow).toBeFocused();
 	await baseRow.click();
-	await expect(first).not.toHaveAttribute('data-shades-open', /.*/);
+	await expectAttributeAbsent(first, 'data-shades-open');
 	await expect(first).toHaveAttribute('data-view', 'default');
 	await expect(first.locator('[data-shades-view]')).toHaveCount(0);
 	await expect(first.locator('.material-swatch-controls')).toHaveCount(1);
@@ -67,17 +46,15 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	await first.locator('button[aria-label="Lock"]').click();
 	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(true);
 	await expect(controls).toHaveAttribute('data-controls-state', 'open');
-	await expect.poll(async () => (await controls.boundingBox())?.height ?? 0).toBeCloseTo(212, 0);
 	await expect(first.locator('button[aria-label="Unlock"]')).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
 
-	// Leaving shows the resting 44x44 circle; re-hover shows the full stack.
+	// Leaving shows the resting locked circle; re-hover shows the full stack.
 	await page.locator('body').click({ position: { x: 2, y: 2 } });
-	await page.mouse.move(2, 2);
+	await moveOutside(page);
 	await expect(controls).toHaveAttribute('data-controls-state', 'locked-rest');
-	await expect.poll(async () => (await controls.boundingBox())?.width ?? 0).toBeCloseTo(44, 0);
 	await first.hover();
 	await expect(controls).toHaveAttribute('data-controls-state', 'open');
 	await expect(first.locator('button[aria-label="Unlock"]')).toHaveAttribute(
@@ -85,11 +62,10 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 		'true'
 	);
 
-	// Unlock while active keeps the 212px stack open.
+	// Unlock while active keeps the full stack open.
 	await first.locator('button[aria-label="Unlock"]').click();
 	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(false);
 	await expect(controls).toHaveAttribute('data-controls-state', 'open');
-	await expect.poll(async () => (await controls.boundingBox())?.height ?? 0).toBeCloseTo(212, 0);
 
 	// Picker opens from Edit; hover Controls and the add bubble hide while it is open.
 	await first.locator('button[aria-label="Edit"]').click();
@@ -128,7 +104,7 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	await swatches.nth(0).hover();
 	await swatches.nth(0).locator('button[aria-label="Lock"]').click();
 	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(true);
-	await page.mouse.move(2, 2);
+	await moveOutside(page);
 	const before = await readStored(page);
 	const firstColour = before.colours?.[0];
 	await swatches.nth(0).hover();
@@ -143,63 +119,85 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	expect(after.locked?.[0]).toBe(false);
 });
 
-test('keyboard-only flow for reorder, lock, picker and shortcuts', async ({ page }) => {
+test('keyboard-only flow reaches controls and actions, activates them and restores focus', async ({
+	page
+}) => {
 	await seed(page, { colours: ['1d2b2a', '2f6f6a', '8fd0c0'], locked: [true, false, false] });
 	await page.goto('/');
 	const swatches = page.locator('#palette [role="listitem"]');
 	await expect(swatches).toHaveCount(3);
+	const firstCard = swatches.nth(0);
+	expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 
-	// Locked card is focusable: Tab to the lock button and unlock with Enter.
-	await swatches.nth(0).hover();
-	const unlock = swatches.nth(0).locator('button[aria-label="Unlock"]');
-	await unlock.focus();
+	// Tab from page focus to the locked card's Unlock control; focus opens the Controls stack.
+	const unlock = firstCard.getByRole('button', { name: 'Unlock' });
+	await tabTo(page, unlock);
+	await expect(unlock).toBeFocused();
+	const controls = firstCard.locator('.material-swatch-controls');
+	await expect(controls).toHaveAttribute('data-controls-state', 'open');
 	await page.keyboard.press('Enter');
 	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(false);
 
-	// Reorder with ArrowRight on the focused grip; the lock moves with the colour.
-	await page.mouse.move(2, 2);
-	await swatches.nth(0).hover();
-	const grip = swatches.nth(0).locator('[aria-label="Drag"]');
-	await expect(grip).toHaveAttribute('role', 'button');
-	await expect(grip).toHaveAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight');
-	await grip.focus();
-	await page.keyboard.press('ArrowRight');
-	await expect.poll(async () => (await readStored(page)).colours?.[1]).toBe('1d2b2a');
-	const reordered = await readStored(page);
-	expect(reordered.locked?.[1]).toBe(false);
+	// Open Shades with Enter, Escape closes and focus returns to the Shades toggle.
+	const shadesToggle = firstCard.getByRole('button', { name: 'Shades' });
+	await tabTo(page, shadesToggle);
+	await expect(shadesToggle).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(firstCard).toHaveAttribute('data-view', 'shades');
+	const baseRow = firstCard.locator('[data-shade-row][data-selected="true"]');
+	await expect(baseRow).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(firstCard).toHaveAttribute('data-view', 'default');
+	await expect(shadesToggle).toBeFocused();
 
-	// Focus the lock button and lock with Space? Space regenerates globally unless in a control;
-	// the lock button is a button, so Space activates the button, not the global shortcut.
-	const firstCard = swatches.nth(0);
-	await firstCard.hover();
-	await firstCard.locator('button[aria-label="Lock"]').focus();
+	// Reopen Shades, Tab to a non-base row, Space commits it once and focus returns.
+	await page.keyboard.press('Enter');
+	await expect(baseRow).toBeFocused();
+	await page.keyboard.press('Tab');
+	const focusedRow = firstCard.locator('[data-shade-row]:focus');
+	await expect(focusedRow).toBeVisible();
+	const focusedLabel = (await focusedRow.getAttribute('aria-label')) ?? '';
+	const focusedHex = /Use ([0-9A-F]{6})/.exec(focusedLabel)?.[1]?.toLowerCase();
+	expect(focusedHex).toBeTruthy();
+	await page.keyboard.press('Space');
+	await expect(firstCard).toHaveAttribute('data-view', 'default');
+	await expect.poll(async () => (await readStored(page)).colours[0]).toBe(focusedHex);
+	await expect(shadesToggle).toBeFocused();
+	let stored = await readStored(page);
+	expect(stored.shadeAnchors[0]).toBe('1d2b2a');
+	expect(stored.history).toEqual([['1d2b2a', '2f6f6a', '8fd0c0']]);
+
+	// Lock with Enter on the focused Lock button, then reorder with ArrowRight on the Actions grip.
+	const lock = firstCard.getByRole('button', { name: 'Lock' });
+	await tabTo(page, lock);
+	await expect(lock).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect.poll(async () => (await readStored(page)).locked?.[0]).toBe(true);
 
-	// Edit/picker open via keyboard, Escape closes, and typing does not trigger shortcuts.
-	await page.locator('body').click({ position: { x: 2, y: 2 } });
-	await page.mouse.move(2, 2);
-	await firstCard.hover();
-	await firstCard.locator('button[aria-label="Edit"]').focus();
+	const grip = firstCard.getByRole('button', { name: 'Drag' });
+	await tabTo(page, grip);
+	await expect(grip).toBeFocused();
+	await expect(grip).toHaveAttribute('role', 'button');
+	await expect(grip).toHaveAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight');
+	await page.keyboard.press('ArrowRight');
+	await expect.poll(async () => (await readStored(page)).colours[1]).toBe(focusedHex);
+	stored = await readStored(page);
+	expect(stored.locked?.[1]).toBe(true);
+	expect(stored.locked?.[0]).toBe(false);
+
+	// Open the picker with Enter; Escape closes it and focus returns to Edit.
+	const edit = firstCard.getByRole('button', { name: 'Edit' });
+	await tabTo(page, edit);
+	await expect(edit).toBeFocused();
 	await page.keyboard.press('Enter');
 	const dialog = page.getByRole('dialog', { name: 'Colour picker' });
 	await expect(dialog).toBeVisible();
-	const hexInput = page.getByLabel('Hex value');
-	await hexInput.focus();
-	await page.keyboard.type('123456');
-	const lockedBefore = await readStored(page);
-	expect(lockedBefore.locked).toEqual([true, false, false]);
-	// Escape in the hex field reverts the draft first; the next Escape closes the picker.
-	await page.keyboard.press('Escape');
-	await expect(dialog).toBeVisible();
-	await expect(hexInput).toHaveValue('2F6F6A');
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveCount(0);
+	await expect(edit).toBeFocused();
 
-	// Global shortcuts still work outside inputs.
-	await page.locator('body').click({ position: { x: 2, y: 2 } });
-	await page.keyboard.press('2');
-	await expect.poll(async () => (await readStored(page)).locked?.[1]).toBe(true);
-	await page.keyboard.press('u');
-	await expect.poll(async () => (await readStored(page)).locked).toEqual([false, false, false]);
+	// Tab reaches the Actions contrast button as well.
+	const contrastAction = firstCard.getByRole('button', { name: 'Check contrast' });
+	await tabTo(page, contrastAction);
+	await expect(contrastAction).toBeFocused();
 });

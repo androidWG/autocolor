@@ -1,5 +1,54 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handleShortcutEvent, shortcutFor } from '#lib/browser/shortcuts';
+import { handleShortcutEvent, shortcutFor, type ShortcutInput } from '#lib/browser/shortcuts';
+
+const SUPPRESSED_SELECTORS = [
+	'input',
+	'textarea',
+	'select',
+	'[contenteditable="true"]',
+	'[role="menu"]',
+	'[role="dialog"]'
+] as const;
+
+const targetFor = (selector: string) => ({
+	closest: (query: string) => (query.includes(selector) ? ({} as Element) : null)
+});
+
+const menuTrigger = targetFor('[aria-haspopup="menu"]');
+
+type SuppressionCase = Pick<
+	ShortcutInput,
+	'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'contrast' | 'tweakActive'
+>;
+
+function expectSuppressed(cases: readonly SuppressionCase[], base: Partial<ShortcutInput> = {}) {
+	for (const selector of SUPPRESSED_SELECTORS) {
+		for (const input of cases) {
+			expect(
+				shortcutFor({ slotCount: 5, ...base, ...input, target: targetFor(selector) }),
+				`${input.key} in ${selector}`
+			).toBeNull();
+		}
+	}
+}
+
+function keyEvent(
+	key: string,
+	code: string,
+	overrides: Record<string, unknown> = {}
+): KeyboardEvent {
+	return {
+		key,
+		code,
+		metaKey: false,
+		ctrlKey: false,
+		altKey: false,
+		shiftKey: false,
+		target: null,
+		preventDefault: () => {},
+		...overrides
+	} as unknown as KeyboardEvent;
+}
 
 describe('tweak mode keyboard shortcuts', () => {
 	it('maps Escape to tweak cancel while keeping palette shortcuts live on committed state', () => {
@@ -52,17 +101,8 @@ describe('tweak mode keyboard shortcuts', () => {
 
 	it('routes the optional tweak flag through handleShortcutEvent and prevents default', () => {
 		const preventDefault = vi.fn();
-		const event = {
-			key: 'Escape',
-			code: 'Escape',
-			metaKey: false,
-			ctrlKey: false,
-			altKey: false,
-			shiftKey: false,
-			target: null,
-			preventDefault
-		} as unknown as KeyboardEvent;
 		const action = vi.fn();
+		const event = keyEvent('Escape', 'Escape', { preventDefault });
 		expect(handleShortcutEvent(event, 5, action, null, true)).toBe(true);
 		expect(action).toHaveBeenCalledWith({ type: 'tweak-cancel' });
 		expect(preventDefault).toHaveBeenCalledOnce();
@@ -70,12 +110,7 @@ describe('tweak mode keyboard shortcuts', () => {
 		expect(handleShortcutEvent(event, 5, action)).toBe(false);
 
 		const spacePreventDefault = vi.fn();
-		const space = {
-			...event,
-			key: ' ',
-			code: 'Space',
-			preventDefault: spacePreventDefault
-		} as unknown as KeyboardEvent;
+		const space = keyEvent(' ', 'Space', { preventDefault: spacePreventDefault });
 		expect(handleShortcutEvent(space, 5, action, null, true)).toBe(true);
 		expect(action).toHaveBeenLastCalledWith({ type: 'regenerate' });
 		expect(spacePreventDefault).toHaveBeenCalledOnce();
@@ -91,9 +126,6 @@ describe('tweak mode keyboard shortcuts', () => {
 				ctrlKey: true
 			})
 		).toBeNull();
-		const menuTrigger = {
-			closest: (query: string) => (query === '[aria-haspopup="menu"]' ? ({} as Element) : null)
-		};
 		expect(
 			shortcutFor({
 				key: ' ',
@@ -103,28 +135,15 @@ describe('tweak mode keyboard shortcuts', () => {
 				target: menuTrigger
 			})
 		).toBeNull();
-		const targetFor = (selector: string) => ({
-			closest: (query: string) => (query.includes(selector) ? ({} as Element) : null)
-		});
-		for (const selector of [
-			'input',
-			'textarea',
-			'select',
-			'[contenteditable="true"]',
-			'[role="menu"]',
-			'[role="dialog"]'
-		]) {
-			for (const input of [
+		expectSuppressed(
+			[
 				{ key: 'Escape', code: 'Escape' },
 				{ key: ' ', code: 'Space' },
 				{ key: '2', code: 'Digit2' },
 				{ key: 'C', code: 'KeyC', shiftKey: true }
-			] as const) {
-				expect(
-					shortcutFor({ ...input, slotCount: 5, tweakActive: true, target: targetFor(selector) })
-				).toBeNull();
-			}
-		}
+			],
+			{ tweakActive: true }
+		);
 	});
 });
 
@@ -148,28 +167,11 @@ describe('palette keyboard shortcuts', () => {
 	});
 
 	it('lets Space activate a menu trigger without generating', () => {
-		const target = {
-			closest: (query: string) => (query === '[aria-haspopup="menu"]' ? ({} as Element) : null)
-		};
-		expect(shortcutFor({ key: ' ', code: 'Space', slotCount: 5, target })).toBeNull();
+		expect(shortcutFor({ key: ' ', code: 'Space', slotCount: 5, target: menuTrigger })).toBeNull();
 	});
 
 	it('suppresses shortcuts inside inputs, menus and dialogs', () => {
-		const targetFor = (selector: string) => ({
-			closest: (query: string) => (query.includes(selector) ? ({} as Element) : null)
-		});
-		for (const selector of [
-			'input',
-			'textarea',
-			'select',
-			'[contenteditable="true"]',
-			'[role="menu"]',
-			'[role="dialog"]'
-		]) {
-			expect(
-				shortcutFor({ key: ' ', code: 'Space', slotCount: 5, target: targetFor(selector) })
-			).toBeNull();
-		}
+		expectSuppressed([{ key: ' ', code: 'Space' }]);
 	});
 
 	it('starts contrast selection with Shift+C only', () => {
@@ -186,9 +188,7 @@ describe('palette keyboard shortcuts', () => {
 				code: 'KeyC',
 				shiftKey: true,
 				slotCount: 5,
-				target: {
-					closest: (query: string) => (query.includes('input') ? ({} as Element) : null)
-				}
+				target: targetFor('input')
 			})
 		).toBeNull();
 	});
@@ -242,27 +242,13 @@ describe('palette keyboard shortcuts', () => {
 	});
 
 	it('keeps all contrast shortcuts suppressed inside inputs, menus and dialogs', () => {
-		const targetFor = (selector: string) => ({
-			closest: (query: string) => (query.includes(selector) ? ({} as Element) : null)
-		});
 		const source = { phase: 'awaiting-target', sourceIndex: 1 } as const;
-		for (const selector of [
-			'input',
-			'textarea',
-			'select',
-			'[contenteditable="true"]',
-			'[role="menu"]',
-			'[role="dialog"]'
-		]) {
-			for (const input of [
-				{ key: 'Escape', code: 'Escape', contrast: source },
-				{ key: '2', code: 'Digit2', contrast: source },
-				{ key: 'b', code: 'KeyB', contrast: source },
-				{ key: 'C', code: 'KeyC', shiftKey: true }
-			] as const) {
-				expect(shortcutFor({ ...input, slotCount: 5, target: targetFor(selector) })).toBeNull();
-			}
-		}
+		expectSuppressed([
+			{ key: 'Escape', code: 'Escape', contrast: source },
+			{ key: '2', code: 'Digit2', contrast: source },
+			{ key: 'b', code: 'KeyB', contrast: source },
+			{ key: 'C', code: 'KeyC', shiftKey: true }
+		]);
 	});
 });
 
@@ -299,37 +285,10 @@ describe('undo keyboard shortcut', () => {
 	});
 
 	it('preserves native undo inside inputs, menus, dialogs and while contrast selection is active', () => {
-		const targetFor = (selector: string) =>
-			({
-				closest: (query: string) => (query.includes(selector) ? ({} as Element) : null)
-			}) as Element;
-		for (const selector of [
-			'input',
-			'textarea',
-			'select',
-			'[contenteditable="true"]',
-			'[role="menu"]',
-			'[role="dialog"]'
-		]) {
-			expect(
-				shortcutFor({
-					key: 'z',
-					code: 'KeyZ',
-					slotCount: 5,
-					ctrlKey: true,
-					target: targetFor(selector)
-				})
-			).toBeNull();
-			expect(
-				shortcutFor({
-					key: 'z',
-					code: 'KeyZ',
-					slotCount: 5,
-					metaKey: true,
-					target: targetFor(selector)
-				})
-			).toBeNull();
-		}
+		expectSuppressed([
+			{ key: 'z', code: 'KeyZ', ctrlKey: true },
+			{ key: 'z', code: 'KeyZ', metaKey: true }
+		]);
 		const source = { phase: 'awaiting-target', sourceIndex: 1 } as const;
 		expect(
 			shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, ctrlKey: true, contrast: source })
@@ -339,16 +298,7 @@ describe('undo keyboard shortcut', () => {
 	it('routes undo through handleShortcutEvent and prevents default', () => {
 		const preventDefault = vi.fn();
 		const action = vi.fn();
-		const event = {
-			key: 'z',
-			code: 'KeyZ',
-			metaKey: false,
-			ctrlKey: true,
-			altKey: false,
-			shiftKey: false,
-			target: null,
-			preventDefault
-		} as unknown as KeyboardEvent;
+		const event = keyEvent('z', 'KeyZ', { ctrlKey: true, preventDefault });
 		expect(handleShortcutEvent(event, 5, action)).toBe(true);
 		expect(action).toHaveBeenCalledWith({ type: 'undo' });
 		expect(preventDefault).toHaveBeenCalledOnce();

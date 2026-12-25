@@ -4,11 +4,19 @@ import { render } from 'vitest-browser-svelte';
 import { COLOR_FORMATS } from '#lib/color/color';
 import DropdownSmall from '#lib/components/kit/DropdownSmall.svelte';
 import { SURFACE_CONTEXT_KEY } from '#lib/state/surface';
+import {
+	expectOpensUpward,
+	expectSelectedOmitted,
+	expectSingleSelectedFallback,
+	openMenu
+} from './helpers/menu';
 import '../src/routes/layout.css';
 
+const options = COLOR_FORMATS.map((value) => ({ value, label: value.toUpperCase() }));
+const labels = options.map((option) => option.label);
 const props = {
 	value: 'cmyk',
-	options: COLOR_FORMATS.map((value) => ({ value, label: value.toUpperCase() })),
+	options,
 	triggerLabel: 'Format',
 	onValueChange: vi.fn()
 };
@@ -36,7 +44,7 @@ describe('DropdownSmall', () => {
 		expect(getComputedStyle(chevron).color).toBe('rgb(245, 245, 245)');
 	});
 
-	it('fits the selected CMYK label, opens the Large option list capped at 188px and selects the last format', async () => {
+	it('fits the selected CMYK label, opens the md option list capped at 188px and selects the last format', async () => {
 		const onValueChange = vi.fn();
 		await render(DropdownSmall, { ...props, onValueChange });
 		const trigger = page.getByRole('button', { name: 'Format CMYK' });
@@ -45,9 +53,7 @@ describe('DropdownSmall', () => {
 		expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(67);
 		expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
 		const chevron = button.querySelector('svg')!;
-		await trigger.click();
-		const menu = page.getByRole('menu');
-		await expect.element(menu).toBeVisible();
+		const menu = await openMenu(trigger);
 		expect(chevron.getAttribute('data-open')).toBe('true');
 		expect(menu.element()).toHaveClass('motion-option-list');
 		expect(menu.element().dataset.size).toBe('md');
@@ -87,14 +93,9 @@ describe('DropdownSmall', () => {
 	it('omits the selected option and checks when showSelected is false', async () => {
 		const onValueChange = vi.fn();
 		await render(DropdownSmall, { ...props, showSelected: false, onValueChange });
-		await page.getByRole('button', { name: 'Format CMYK' }).click();
-		const menu = page.getByRole('menu');
+		const trigger = page.getByRole('button', { name: 'Format CMYK' });
+		const menu = await expectSelectedOmitted(trigger, labels, 'CMYK');
 		await expect.element(menu).toBeVisible();
-		const rows = menu.element().querySelectorAll('[role="menuitemradio"]');
-		expect(rows).toHaveLength(COLOR_FORMATS.length - 1);
-		expect(menu.element().querySelector('[role="menuitemradio"][aria-checked="true"]')).toBeNull();
-		expect(menu.element().querySelector('svg')).toBeNull();
-		await expect.element(page.getByRole('menuitemradio', { name: 'CMYK' })).not.toBeInTheDocument();
 		await page.getByRole('menuitemradio', { name: 'RGB' }).click();
 		expect(onValueChange).toHaveBeenCalledWith('rgb');
 	});
@@ -106,28 +107,18 @@ describe('DropdownSmall', () => {
 			options: [{ value: 'hex', label: 'HEX' }],
 			showSelected: false
 		});
-		await page.getByRole('button', { name: 'Format HEX' }).click();
-		const row = page.getByRole('menuitemradio', { name: 'HEX' });
-		await expect.element(row).toBeVisible();
-		expect(row.element().getAttribute('aria-checked')).toBe('true');
-		expect(getComputedStyle(row.element().querySelector('svg')!).width).toBe('18px');
+		await expectSingleSelectedFallback(page.getByRole('button', { name: 'Format HEX' }), 'HEX');
 	});
 
 	it('opens upward near the lower edge, dismisses on Escape and outside click', async () => {
 		await render(DropdownSmall, { ...props, class: 'fixed bottom-2' });
 		const trigger = page.getByRole('button', { name: 'Format CMYK' });
-		const menu = page.getByRole('menu');
-		await trigger.click();
-		await expect.element(menu).toBeVisible();
-		expect(menu.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
-			trigger.element().getBoundingClientRect().top
-		);
+		await expectOpensUpward(trigger);
 		await userEvent.keyboard('{Escape}');
-		await expect.element(menu).not.toBeInTheDocument();
-		await trigger.click();
-		await expect.element(menu).toBeVisible();
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+		await openMenu(trigger);
 		await userEvent.click(document.documentElement, { position: { x: 5, y: 5 } });
-		await expect.element(menu).not.toBeInTheDocument();
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
 	});
 
 	it('disables the trigger', async () => {
@@ -135,35 +126,28 @@ describe('DropdownSmall', () => {
 		await expect.element(page.getByRole('button', { name: 'Format CMYK' })).toBeDisabled();
 	});
 
-	for (const theme of ['light', 'dark'] as const) {
-		for (const tone of ['light', 'dark'] as const) {
-			it(`uses ${tone} overlay ink in the ${theme} app theme, including the portal`, async () => {
-				const root = document.documentElement;
-				const previous = root.dataset.theme;
-				root.dataset.theme = theme;
-				try {
-					await render(DropdownSmall, {
-						props: { ...props, tone },
-						context: new Map([[SURFACE_CONTEXT_KEY, { theme }]])
-					});
-					const trigger = page.getByRole('button', { name: 'Format CMYK' });
-					const ink = tone === 'light' ? 'rgb(245, 245, 245)' : 'rgb(25, 25, 25)';
-					expect(getComputedStyle(trigger.element()).color).toBe('rgb(245, 245, 245)');
-					expect(trigger.element().hasAttribute('data-overlay-tone')).toBe(false);
-					await trigger.click();
-					const menu = page.getByRole('menu');
-					await expect.element(menu).toBeVisible();
-					expect(menu.element().getAttribute('data-overlay-tone')).toBe(tone);
-					expect(menu.element().hasAttribute('data-theme')).toBe(false);
-					expect(getComputedStyle(menu.element()).color).toBe(ink);
-					expect(
-						getComputedStyle(page.getByRole('menuitemradio', { name: 'HEX' }).element()).color
-					).toBe(ink);
-				} finally {
-					if (previous === undefined) delete root.dataset.theme;
-					else root.dataset.theme = previous;
-				}
+	it('keeps the trigger light-ink while the portal list follows the supplied overlay tone', async () => {
+		const root = document.documentElement;
+		const previous = root.dataset.theme;
+		root.dataset.theme = 'dark';
+		try {
+			await render(DropdownSmall, {
+				props: { ...props, tone: 'light' },
+				context: new Map([[SURFACE_CONTEXT_KEY, { theme: 'dark' }]])
 			});
+			const trigger = page.getByRole('button', { name: 'Format CMYK' });
+			expect(getComputedStyle(trigger.element()).color).toBe('rgb(245, 245, 245)');
+			expect(trigger.element().hasAttribute('data-overlay-tone')).toBe(false);
+			const menu = await openMenu(trigger);
+			expect(menu.element().getAttribute('data-overlay-tone')).toBe('light');
+			expect(menu.element().hasAttribute('data-theme')).toBe(false);
+			expect(getComputedStyle(menu.element()).color).toBe('rgb(245, 245, 245)');
+			expect(
+				getComputedStyle(page.getByRole('menuitemradio', { name: 'HEX' }).element()).color
+			).toBe('rgb(245, 245, 245)');
+		} finally {
+			if (previous === undefined) delete root.dataset.theme;
+			else root.dataset.theme = previous;
 		}
-	}
+	});
 });

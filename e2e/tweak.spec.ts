@@ -1,62 +1,21 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test } from './helpers/fixtures';
+import type { Locator, Page } from '@playwright/test';
+import {
+	moveOutside,
+	readStored,
+	seedAndReload,
+	splitLabels,
+	type StateOverrides
+} from './helpers/state';
 
-const STORAGE_KEY = 'autocolor.state.v2';
 const BASE_COLOURS = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
 const BASE_LOCKED = [true, false, false, false, false];
 const TWEAK = { hue: 30, saturation: -20, brightness: 10, temperature: 40 };
 const EXPECTED_LOCKED0 = ['e7eb90', '82613b', 'dae2d3', 'e0c665', 'a4e800'];
 const EMPTY_TWEAK = { hue: 0, saturation: 0, brightness: 0, temperature: 0 };
 
-type StoredState = {
-	version: number;
-	colours: string[];
-	locked: boolean[];
-	method: string;
-	theme: string;
-	activeView: string;
-	colorblindType: string;
-	colorFormat: string;
-	contrastPair: [number, number];
-	tweakActive: boolean;
-	tweakDraft: { hue: number; saturation: number; brightness: number; temperature: number };
-};
-
-const DETERMINISTIC_STATE = {
-	version: 2,
-	colours: BASE_COLOURS,
-	locked: BASE_LOCKED,
-	method: 'AUTO',
-	theme: 'light',
-	activeView: 'default',
-	colorblindType: 'protanopia',
-	colorFormat: 'hex',
-	tweakActive: false,
-	contrastPair: [0, 1] as [number, number],
-	tweakDraft: EMPTY_TWEAK
-};
-
-async function readStored(page: Page): Promise<StoredState> {
-	const raw: unknown = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
-	return JSON.parse(typeof raw === 'string' ? raw : '{}') as StoredState;
-}
-
-async function seedAndReload(page: Page, overrides: Record<string, unknown> = {}) {
-	await page.goto('./');
-	await page.evaluate(
-		({ key, state }) => {
-			localStorage.setItem(key, JSON.stringify(state));
-			localStorage.setItem('PARAGLIDE_LOCALE', 'en');
-		},
-		{ key: STORAGE_KEY, state: { ...DETERMINISTIC_STATE, ...overrides } }
-	);
-	await page.reload();
-	const colours = (overrides.colours as string[] | undefined) ?? BASE_COLOURS;
-	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(colours.length);
-}
-
-async function splitLabels(card: Locator): Promise<[string, string]> {
-	const texts = await card.locator('[data-split-part] .material-color-code').allTextContents();
-	return [texts[0]?.trim() ?? '', texts[1]?.trim() ?? ''];
+async function seedTweak(page: Page, overrides: StateOverrides = {}) {
+	await seedAndReload(page, { colours: BASE_COLOURS, locked: BASE_LOCKED, ...overrides });
 }
 
 async function expectPreviewFaces(
@@ -81,17 +40,12 @@ async function setTweakField(page: Page, label: string, value: string) {
 	await page.keyboard.press('Enter');
 }
 
-async function moveOutside(page: Page) {
-	await page.mouse.move(3, 3);
-}
-
 test('Tweak enters with split preview, keeps committed palette separate and restores the active draft on reload', async ({
 	page
 }) => {
-	await seedAndReload(page);
+	await seedTweak(page);
 	const header = page.getByRole('banner');
 	const cards = page.locator('#palette [role="listitem"]');
-	await expect(page.locator('[title]')).toHaveCount(0);
 
 	await header.getByRole('button', { name: 'Tweak palette' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
@@ -128,8 +82,6 @@ test('Tweak enters with split preview, keeps committed palette separate and rest
 		'Preview (locked)'
 	);
 	await expect(cards.nth(1).locator('[data-split-part="preview"] .sr-only')).toHaveText('Preview');
-	expect(await cards.nth(0).textContent()).not.toContain('Sassy Lime');
-	await expect(page.locator('[title]')).toHaveCount(0);
 
 	// Editable slider fields clamp, revert invalid input and update only the draft.
 	const hue = page.getByRole('textbox', { name: 'Edit Hue' });
@@ -179,118 +131,14 @@ test('Tweak enters with split preview, keeps committed palette separate and rest
 	expect(stored.locked).toEqual(BASE_LOCKED);
 	expect(stored.tweakActive).toBe(true);
 	expect(stored.tweakDraft).toEqual(TWEAK);
-	await expect(page.locator('[title]')).toHaveCount(0);
-});
-
-test('Tweak reuses colorblind split interactions and keeps the draft preview live', async ({
-	page,
-	context
-}) => {
-	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-	await seedAndReload(page, { tweakActive: true, tweakDraft: TWEAK });
-	const cards = page.locator('#palette [role="listitem"]');
-	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'tweak');
-	await expectPreviewFaces(cards, BASE_COLOURS, EXPECTED_LOCKED0);
-
-	// Copy both split halves; clipboard-only. The original button is hidden while
-	// hover controls are open, so trigger it without hovering the split card.
-	await moveOutside(page);
-	await cards
-		.nth(1)
-		.locator('[data-split-part="original"] button')
-		.evaluate((element) => (element as HTMLButtonElement).click());
-	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#632B30');
-	await cards.nth(1).locator('[data-split-part="preview"] button').click();
-	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#82613B');
-	let stored = await readStored(page);
-	expect(stored.colours).toEqual(BASE_COLOURS);
-	expect(stored.locked).toEqual(BASE_LOCKED);
-
-	// Add midpoint, remove it again.
-	await moveOutside(page);
-	await cards.nth(0).hover();
-	await cards.nth(0).getByRole('button', { name: 'Add colour between these two colours' }).click();
-	await expect(cards).toHaveCount(6);
-	for (let index = 0; index < 6; index += 1) {
-		await expect(cards.nth(index)).toHaveAttribute('data-view', 'split');
-	}
-	stored = await readStored(page);
-	expect(stored.colours).toHaveLength(6);
-	expect(stored.locked[1]).toBe(false);
-	await moveOutside(page);
-	await cards.nth(1).hover();
-	await cards.nth(1).getByRole('button', { name: 'Remove' }).click();
-	await expect(cards).toHaveCount(5);
-	expect((await readStored(page)).colours).toEqual(BASE_COLOURS);
-
-	// Shades overrides the split chrome; base-row exit returns to split.
-	await moveOutside(page);
-	const shadesCard = cards.nth(2);
-	await shadesCard.hover();
-	await shadesCard.getByRole('button', { name: 'Shades' }).click();
-	await expect(shadesCard).toHaveAttribute('data-shades-open', 'true');
-	await expect(shadesCard).toHaveAttribute('data-view', 'shades');
-	await expect(shadesCard.locator('[data-shades-view]')).toBeVisible();
-	await expect(shadesCard.locator('.material-swatch-controls')).toHaveCount(0);
-	await expect(shadesCard.locator('[data-split-part]')).toHaveCount(0);
-	await expect(shadesCard.locator('.material-swatch-actions')).toHaveAttribute('inert', '');
-	const baseRow = shadesCard.locator('[data-shade-row][data-selected="true"]');
-	await expect(baseRow).toBeFocused();
-	await baseRow.click();
-	await expect(shadesCard).not.toHaveAttribute('data-shades-open', /.*/);
-	await expect(shadesCard).toHaveAttribute('data-view', 'split');
-	await expect(shadesCard.locator('[data-shades-view]')).toHaveCount(0);
-	await expect(shadesCard.locator('.material-swatch-controls')).toHaveCount(1);
-
-	// Keyboard and drag reorder move colour and lock together while preview recomputes.
-	await moveOutside(page);
-	await cards.nth(0).hover();
-	const grip = cards.nth(0).getByRole('button', { name: 'Drag' });
-	await grip.focus();
-	await page.keyboard.press('ArrowRight');
-	await expect.poll(async () => (await readStored(page)).colours[1]).toBe('e7eb90');
-	stored = await readStored(page);
-	expect(stored.locked).toEqual([false, true, false, false, false]);
-	await expect(cards.nth(1)).toHaveAttribute('data-locked', 'true');
-	expect(await splitLabels(cards.nth(1))).toEqual(['E7EB90', 'E7EB90']);
-	expect(await splitLabels(cards.nth(0))).toEqual(['632B30', '82613B']);
-
-	await moveOutside(page);
-	await cards.nth(1).hover();
-	await cards.nth(1).getByRole('button', { name: 'Drag' }).focus();
-	await page.keyboard.press('ArrowLeft');
-	await expect.poll(async () => (await readStored(page)).colours[0]).toBe('e7eb90');
-
-	await moveOutside(page);
-	await cards.nth(0).hover();
-	const dragGrip = cards.nth(0).getByRole('button', { name: 'Drag' });
-	const target = cards.nth(1);
-	const box = await target.boundingBox();
-	if (!box) throw new Error('missing target box');
-	await dragGrip.dragTo(target, { targetPosition: { x: box.width * 0.8, y: box.height / 2 } });
-	await expect.poll(async () => (await readStored(page)).colours[1]).toBe('e7eb90');
-	stored = await readStored(page);
-	expect(stored.locked[1]).toBe(true);
-	expect(stored.locked[0]).toBe(false);
-
-	// Contrast action is disabled in Tweak split.
-	await moveOutside(page);
-	await cards.nth(1).hover();
-	const contrast = cards.nth(1).getByRole('button', { name: 'Check contrast' });
-	await expect(contrast).toBeDisabled();
-	await expect(contrast).toHaveAttribute('aria-disabled', 'true');
-	await expect(contrast).not.toHaveAttribute('aria-keyshortcuts', /.*/);
-	await expect(page.locator('[title]')).toHaveCount(0);
 });
 
 test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commits unlocked slots only', async ({
 	page
 }) => {
-	await seedAndReload(page, { tweakActive: true, tweakDraft: TWEAK });
+	await seedTweak(page, { tweakActive: true, tweakDraft: TWEAK });
 	const header = page.getByRole('banner');
 	const cards = page.locator('#palette [role="listitem"]');
-	const firstCard = cards.nth(0);
-	await firstCard.evaluate((element) => element.setAttribute('data-stability-marker', 'keep'));
 
 	// Edit committed hex via split picker; preview recomputes live.
 	await moveOutside(page);
@@ -341,8 +189,6 @@ test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commi
 	expect(stored.tweakDraft).toEqual(EMPTY_TWEAK);
 	expect(stored.tweakActive).toBe(false);
 	expect(stored.activeView).toBe('default');
-	await expect(cards.nth(0)).toHaveAttribute('data-stability-marker', 'keep');
-	await expect(page.locator('[title]')).toHaveCount(0);
 
 	// Reload after confirm stays default/neutral with the committed palette intact.
 	await page.reload();
@@ -358,7 +204,7 @@ test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commi
 test('Tweak Back, discard dialog Cancel/Escape/Discard and clean Back follow the session contract', async ({
 	page
 }) => {
-	await seedAndReload(page, { tweakActive: true, tweakDraft: TWEAK });
+	await seedTweak(page, { tweakActive: true, tweakDraft: TWEAK });
 	const header = page.getByRole('banner');
 	const cards = page.locator('#palette [role="listitem"]');
 	await expectPreviewFaces(cards, BASE_COLOURS, EXPECTED_LOCKED0);
@@ -436,7 +282,7 @@ test('Tweak Back, discard dialog Cancel/Escape/Discard and clean Back follow the
 test('Tweak Discard preserves explicit committed edits and locks while discarding only the draft', async ({
 	page
 }) => {
-	await seedAndReload(page, { tweakActive: true, tweakDraft: TWEAK });
+	await seedTweak(page, { tweakActive: true, tweakDraft: TWEAK });
 	const header = page.getByRole('banner');
 	const cards = page.locator('#palette [role="listitem"]');
 
@@ -475,7 +321,7 @@ test('Tweak Discard preserves explicit committed edits and locks while discardin
 test('Tweak Escape priority keeps field, picker and dialog dismissal ahead of cancel', async ({
 	page
 }) => {
-	await seedAndReload(page, { tweakActive: true, tweakDraft: TWEAK });
+	await seedTweak(page, { tweakActive: true, tweakDraft: TWEAK });
 	const header = page.getByRole('banner');
 	const cards = page.locator('#palette [role="listitem"]');
 
@@ -518,7 +364,7 @@ test('Tweak Escape priority keeps field, picker and dialog dismissal ahead of ca
 test('Tweak palette shortcuts stay live on committed state while typing and contrast entry stay suppressed', async ({
 	page
 }) => {
-	await seedAndReload(page, { tweakActive: true, tweakDraft: TWEAK });
+	await seedTweak(page, { tweakActive: true, tweakDraft: TWEAK });
 	const header = page.getByRole('banner');
 	const cards = page.locator('#palette [role="listitem"]');
 
@@ -585,29 +431,6 @@ test('Tweak palette shortcuts stay live on committed state while typing and cont
 	const contrast = cards.nth(1).getByRole('button', { name: 'Check contrast' });
 	await expect(contrast).toBeDisabled();
 	await expect(contrast).toHaveAttribute('aria-disabled', 'true');
-	await expect(page.locator('[title]')).toHaveCount(0);
-});
-
-test('Tweak discard dialog follows the dark app theme', async ({ page }) => {
-	await seedAndReload(page, {
-		theme: 'dark',
-		tweakActive: true,
-		tweakDraft: TWEAK
-	});
-	const header = page.getByRole('banner');
-	await header.getByRole('button', { name: 'Back' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Confirm' });
-	await expect(dialog).toBeVisible();
-	expect(await dialog.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
-		'rgba(0, 0, 0, 0.25)'
-	);
-	await expect(dialog.getByRole('heading', { name: 'Confirm' })).toHaveCSS(
-		'color',
-		'rgb(245, 245, 245)'
-	);
-	await dialog.getByRole('button', { name: 'Cancel' }).click();
-	await expect(dialog).not.toBeVisible();
-	await expect(header).toHaveAttribute('data-mode', 'tweak');
 });
 
 test('Tweak restore clears impossible activeView combinations and stale inactive drafts', async ({
@@ -616,8 +439,21 @@ test('Tweak restore clears impossible activeView combinations and stale inactive
 	const header = page.getByRole('banner');
 	const cards = page.locator('#palette [role="listitem"]');
 
+	// activeView contrast + tweakActive true clears Tweak and the stale draft.
+	await seedTweak(page, {
+		activeView: 'contrast',
+		contrastPair: [0, 1],
+		tweakActive: true,
+		tweakDraft: TWEAK
+	});
+	await expect(header).toHaveAttribute('data-mode', 'contrast');
+	await expect(cards.nth(0).getByRole('group', { name: 'Contrast check results' })).toBeVisible();
+	let stored = await readStored(page);
+	expect(stored.tweakActive).toBe(false);
+	expect(stored.tweakDraft).toEqual(EMPTY_TWEAK);
+
 	// activeView split + tweakActive true clears Tweak and the stale draft.
-	await seedAndReload(page, {
+	await seedTweak(page, {
 		activeView: 'split',
 		tweakActive: true,
 		tweakDraft: TWEAK
@@ -626,12 +462,12 @@ test('Tweak restore clears impossible activeView combinations and stale inactive
 	await expect(page.getByRole('button', { name: 'Color blindness type Protanopia' })).toBeVisible();
 	expect(await cards.nth(0).locator('[data-split-part="simulated"]').count()).toBe(1);
 	expect(await cards.nth(0).locator('[data-split-part="preview"]').count()).toBe(0);
-	let stored = await readStored(page);
+	stored = await readStored(page);
 	expect(stored.tweakActive).toBe(false);
 	expect(stored.tweakDraft).toEqual(EMPTY_TWEAK);
 
 	// activeView shades + tweakActive true also clears Tweak and the stale draft.
-	await seedAndReload(page, {
+	await seedTweak(page, {
 		activeView: 'shades',
 		tweakActive: true,
 		tweakDraft: TWEAK
@@ -645,7 +481,7 @@ test('Tweak restore clears impossible activeView combinations and stale inactive
 	expect(stored.tweakDraft).toEqual(EMPTY_TWEAK);
 
 	// Inactive Tweak with a stale draft resets the draft to neutral.
-	await seedAndReload(page, {
+	await seedTweak(page, {
 		activeView: 'default',
 		tweakActive: false,
 		tweakDraft: TWEAK

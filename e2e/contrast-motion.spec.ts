@@ -1,39 +1,21 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './helpers/fixtures';
+import type { Page } from '@playwright/test';
+import { readStored, seed } from './helpers/state';
+import {
+	MOTION_TIMINGS,
+	nextFrame,
+	pauseAnimationsAt,
+	resumeAnimations,
+	settleAnimations
+} from './helpers/motion';
 
-const STORAGE_KEY = 'autocolor.state.v2';
+const BASE_COLOURS = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
 
-const DETERMINISTIC_STATE = {
-	version: 2,
-	colours: ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'],
-	locked: [false, false, false, false, false],
-	method: 'AUTO',
-	theme: 'light',
-	activeView: 'default',
-	colorblindType: 'protanopia',
-	colorFormat: 'hex',
-	tweakActive: false,
-	contrastPair: [0, 1] as [number, number],
-	tweakDraft: { hue: 0, saturation: 0, brightness: 0, temperature: 0 }
-};
-
-async function seedAndReload(page: Page, overrides: Record<string, unknown> = {}) {
-	await page.addInitScript(
-		({ key, state, locale }) => {
-			localStorage.setItem(key, JSON.stringify(state));
-			localStorage.setItem('PARAGLIDE_LOCALE', locale);
-		},
-		{ key: STORAGE_KEY, state: { ...DETERMINISTIC_STATE, ...overrides }, locale: 'en' }
-	);
+async function seedMotion(page: Page, overrides: Record<string, unknown> = {}) {
+	await seed(page, { colours: BASE_COLOURS, ...overrides });
 	await page.goto('/');
 	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(5);
 	await page.evaluate(() => document.fonts.ready);
-}
-
-async function readStored(page: Page) {
-	const raw: unknown = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
-	return typeof raw === 'string'
-		? (JSON.parse(raw) as { colours?: string[]; locked?: boolean[]; activeView?: string })
-		: {};
 }
 
 async function enterContrastPair(page: Page) {
@@ -46,29 +28,10 @@ async function enterContrastPair(page: Page) {
 	await expect(cards.nth(1)).toHaveAttribute('data-view', 'contrast');
 }
 
-async function pauseAnimationsAt(page: Page, time: number) {
-	await page.evaluate((at) => {
-		for (const animation of document.getAnimations()) {
-			animation.pause();
-			animation.currentTime = at;
-		}
-	}, time);
-}
-
-async function resumeAnimations(page: Page) {
-	await page.evaluate(() => {
-		for (const animation of document.getAnimations()) animation.play();
-	});
-}
-
-async function nextFrame(page: Page) {
-	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
-}
-
 test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel arrow, then reverse', async ({
 	page
 }) => {
-	await seedAndReload(page);
+	await seedMotion(page);
 	const cards = page.locator('#palette [role="listitem"]');
 	const card = cards.nth(0);
 	const actions = card.locator('.material-swatch-actions');
@@ -76,7 +39,7 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 	const path = card.locator('svg[viewBox] path').first();
 	const pathData = async () => (await path.getAttribute('d')) ?? '';
 
-	// Comment 2048633911: hovering any swatch brings the notch down like the second swatch.
+	// Hovering any swatch brings the notch down; moving away lifts it again.
 	const other = cards.nth(3);
 	const otherPath = other.locator('svg[viewBox] path').first();
 	await other.hover();
@@ -86,7 +49,7 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 
 	await card.hover();
 	await expect(actions).toHaveAttribute('data-actions-state', 'open');
-	await pauseAnimationsAt(page, 120);
+	await pauseAnimationsAt(card, 120);
 	const actionsMid = await actions.evaluate((element) => {
 		const style = getComputedStyle(element);
 		return { opacity: Number(style.opacity), transform: style.transform };
@@ -94,7 +57,7 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 	expect(actionsMid.opacity).toBeGreaterThan(0);
 	expect(actionsMid.opacity).toBeLessThan(1);
 	expect(actionsMid.transform).not.toBe('none');
-	await resumeAnimations(page);
+	await resumeAnimations(card);
 	await expect
 		.poll(() => actions.evaluate((element) => getComputedStyle(element).opacity))
 		.toBe('1');
@@ -105,7 +68,7 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 	await page.keyboard.press('Shift+C');
 	await page.keyboard.press('1');
 	await expect(card).toHaveAttribute('data-view', 'contrast-drag-out');
-	await pauseAnimationsAt(page, 120);
+	await pauseAnimationsAt(card, 120);
 	const arrow = card.locator('.motion-contrast-arrow-in');
 	await expect(arrow).toHaveCount(1);
 	const arrowMid = await arrow.evaluate((element) => {
@@ -116,8 +79,8 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 			opacity: Number(style.opacity)
 		};
 	});
-	expect(arrowMid.name).toBe('motion-rise-in');
-	expect(arrowMid.duration).toBe('0.4s');
+	expect(arrowMid.name).toBe(MOTION_TIMINGS.contrastArrow.animationName);
+	expect(arrowMid.duration).toBe(MOTION_TIMINGS.contrastArrow.duration);
 	expect(arrowMid.opacity).toBeGreaterThan(0);
 	expect(arrowMid.opacity).toBeLessThan(1);
 	const controlsMidOpacity = await controls.evaluate((element) =>
@@ -125,7 +88,7 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 	);
 	expect(controlsMidOpacity).toBeGreaterThan(0);
 	expect(controlsMidOpacity).toBeLessThan(1);
-	await resumeAnimations(page);
+	await resumeAnimations(card);
 	await expect
 		.poll(() => actions.evaluate((element) => getComputedStyle(element).opacity))
 		.toBe('0');
@@ -166,7 +129,7 @@ test('hover and Contrast Drag Out animate notch, Controls, Actions and cancel ar
 test('dragging over a contrast target brings down the notch with a down arrow and reverses on leave', async ({
 	page
 }) => {
-	await seedAndReload(page);
+	await seedMotion(page);
 	const cards = page.locator('#palette [role="listitem"]');
 	const source = cards.nth(1);
 	const target = cards.nth(3);
@@ -180,13 +143,7 @@ test('dragging over a contrast target brings down the notch with a down arrow an
 	await expect(trigger).toBeVisible();
 	const actions = source.locator('.material-swatch-actions');
 	await expect(actions).toHaveAttribute('data-actions-state', 'open');
-	await actions.evaluate(async (element) => {
-		await Promise.all(
-			element
-				.getAnimations({ subtree: true })
-				.map((animation) => animation.finished.catch(() => {}))
-		);
-	});
+	await settleAnimations(actions);
 	const sourceBox = await trigger.boundingBox();
 	const targetBox = await target.boundingBox();
 	if (!sourceBox || !targetBox) throw new Error('missing drag boxes');
@@ -206,7 +163,7 @@ test('dragging over a contrast target brings down the notch with a down arrow an
 	await expect(arrow).toHaveCount(1);
 	await expect
 		.poll(() => arrow.evaluate((element) => getComputedStyle(element).animationName))
-		.toBe('motion-rise-in');
+		.toBe(MOTION_TIMINGS.contrastArrow.animationName);
 	await expect
 		.poll(() => arrow.evaluate((element) => Number(getComputedStyle(element).opacity)))
 		.toBe(1);
@@ -240,22 +197,13 @@ test('dragging over a contrast target brings down the notch with a down arrow an
 	expect(after.colours).toEqual(before.colours);
 	expect(after.locked).toEqual(before.locked);
 	expect(after.activeView).toBe('default');
-	await expect(page.locator('[title]')).toHaveCount(0);
 });
 
-test('Contrast Check entrance choreography runs, settles without layout jank, and can be interrupted and replayed', async ({
+test('Contrast Check entrance choreography runs and reaches its paused mid-state', async ({
 	page
 }) => {
-	await seedAndReload(page);
-	const cards = page.locator('#palette [role="listitem"]');
-	const boxes = () =>
-		cards.evaluateAll((elements) =>
-			elements.map((element) => {
-				const box = element.getBoundingClientRect();
-				return { x: box.x, y: box.y, width: box.width, height: box.height };
-			})
-		);
-	const before = await boxes();
+	await seedMotion(page);
+	const palette = page.locator('#palette');
 
 	await enterContrastPair(page);
 	const motion = await page.evaluate(() => {
@@ -288,40 +236,20 @@ test('Contrast Check entrance choreography runs, settles without layout jank, an
 			codeName: getComputedStyle(codes[0]).animationName
 		};
 	});
-	expect(motion.viewName).toBe('motion-fade-in');
-	expect(motion.viewDuration).toBe('0.4s');
-	expect(motion.previews).toEqual([
-		{
-			preview: 'title',
-			name: 'motion-slide-in-top, motion-fade-in',
-			duration: '0.48s, 0.32s',
-			delay: '0s, 0s'
-		},
-		{
-			preview: 'body',
-			name: 'motion-slide-in-top, motion-fade-in',
-			duration: '0.48s, 0.32s',
-			delay: '0.06s, 0.06s'
-		},
-		{
-			preview: 'ui',
-			name: 'motion-slide-in-top, motion-fade-in',
-			duration: '0.48s, 0.32s',
-			delay: '0.1s, 0.1s'
-		}
-	]);
-	expect(motion.tagCount).toBe(10);
-	expect(new Set(motion.tagNames)).toEqual(
-		new Set(['motion-fade-in, motion-tag-rise, motion-tag-scale, motion-tag-rotate'])
-	);
-	expect(motion.tagDuration).toBe('0.32s, 0.8s, 0.64s, 0.72s');
-	expect(motion.statCount).toBe(8);
-	expect(motion.statName).toBe('motion-focus-swipe');
-	expect(motion.statDelay).toBe('0.05s');
-	expect(motion.codeCount).toBe(2);
-	expect(motion.codeName).toBe('motion-contrast-code-fade');
+	const expected = MOTION_TIMINGS.contrastEnter;
+	expect(motion.viewName).toBe(expected.viewName);
+	expect(motion.viewDuration).toBe(expected.viewDuration);
+	expect(motion.previews).toEqual(expected.previews);
+	expect(motion.tagCount).toBe(expected.tagCount);
+	expect(new Set(motion.tagNames)).toEqual(new Set(expected.tagNames));
+	expect(motion.tagDuration).toBe(expected.tagDuration);
+	expect(motion.statCount).toBe(expected.statCount);
+	expect(motion.statName).toBe(expected.statName);
+	expect(motion.statDelay).toBe(expected.statDelay);
+	expect(motion.codeCount).toBe(expected.codeCount);
+	expect(motion.codeName).toBe(expected.codeName);
 
-	await pauseAnimationsAt(page, 210);
+	await pauseAnimationsAt(palette, MOTION_TIMINGS.contrastMidTime);
 	const mid = await page.evaluate(() => {
 		const tag = document.querySelector<HTMLElement>('.motion-contrast-tag')!;
 		const stat = document.querySelector<HTMLElement>('.motion-contrast-stat')!;
@@ -341,8 +269,25 @@ test('Contrast Check entrance choreography runs, settles without layout jank, an
 	expect(mid.statOpacity).toBeLessThan(1);
 	expect(mid.statClip).toContain('inset');
 	expect(mid.codeBackground).not.toBe('rgba(0, 0, 0, 0)');
+});
 
-	await resumeAnimations(page);
+test('Contrast Check entrance settles without layout jank and can be interrupted and replayed', async ({
+	page
+}) => {
+	await seedMotion(page);
+	const palette = page.locator('#palette');
+	const cards = page.locator('#palette [role="listitem"]');
+	const boxes = () =>
+		cards.evaluateAll((elements) =>
+			elements.map((element) => {
+				const box = element.getBoundingClientRect();
+				return { x: box.x, y: box.y, width: box.width, height: box.height };
+			})
+		);
+	const before = await boxes();
+
+	await enterContrastPair(page);
+	await settleAnimations(palette);
 	const codes = page.locator('.motion-contrast-color-code');
 	await expect
 		.poll(() => codes.first().evaluate((element) => getComputedStyle(element).backgroundColor))
@@ -385,25 +330,21 @@ test('Contrast Check entrance choreography runs, settles without layout jank, an
 	expect(Math.abs(alignment.stats[0] - alignment.stats[1])).toBeLessThan(1);
 	expect(Math.abs(alignment.codes[0] - alignment.codes[1])).toBeLessThan(1);
 	await expect(page.getByRole('group', { name: 'Contrast check results' })).toHaveCount(2);
-	await expect(page.locator('[title]')).toHaveCount(0);
 
-	// Interrupt the entrance mid-flight via Back, then replay the pair.
+	// Interrupt the entrance via Back, then replay the pair.
 	await page.getByRole('button', { name: 'Back' }).click();
 	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'default');
 	await expect(page.locator('.motion-contrast-view')).toHaveCount(0);
 	await expect(cards.nth(0)).toHaveAttribute('data-view', 'default');
 	await enterContrastPair(page);
-	await pauseAnimationsAt(page, 100);
+	await pauseAnimationsAt(palette, 100);
 	expect(
 		await page
 			.locator('.motion-contrast-view')
 			.first()
-			.evaluate((element) => {
-				const style = getComputedStyle(element);
-				return style.animationName;
-			})
-	).toBe('motion-fade-in');
-	await resumeAnimations(page);
+			.evaluate((element) => getComputedStyle(element).animationName)
+	).toBe(MOTION_TIMINGS.contrastEnter.viewName);
+	await resumeAnimations(palette);
 	await expect
 		.poll(() =>
 			page
@@ -421,7 +362,7 @@ test('reduced motion snaps notch, arrow and Contrast Check entrance without anim
 	page
 }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await seedAndReload(page);
+	await seedMotion(page);
 	const cards = page.locator('#palette [role="listitem"]');
 	const card = cards.nth(0);
 	const actions = card.locator('.material-swatch-actions');
@@ -498,7 +439,7 @@ test('reduced motion snaps notch, arrow and Contrast Check entrance without anim
 test('manual reduce-motion attribute disables CSS motion and snaps the notch spring', async ({
 	page
 }) => {
-	await seedAndReload(page);
+	await seedMotion(page);
 	await page.evaluate(() => {
 		document.documentElement.dataset.reduceMotion = 'true';
 	});

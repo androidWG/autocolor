@@ -11,6 +11,17 @@ import {
 	swatchPath
 } from '#lib/ui/notch';
 
+const SPLIT_SIZE = { width: 250, height: 383 } as const;
+
+type SplitPathOptions = Omit<Parameters<typeof splitSwatchPath>[0], 'side'>;
+
+const splitPath = (side: 'top' | 'bottom', extra: Partial<SplitPathOptions> = {}) =>
+	splitSwatchPath({ ...SPLIT_SIZE, side, ...extra });
+
+const expectFinitePath = (path: string) => {
+	expect(path).not.toMatch(/NaN|undefined|Infinity/);
+};
+
 describe('swatchPath', () => {
 	it('matches the Figma contrast notch silhouette', () => {
 		const path = swatchPath({
@@ -57,7 +68,7 @@ describe('splitSwatchPath', () => {
 	});
 
 	it('matches the top-half Figma coordinates at 250×383', () => {
-		expect(splitSwatchPath({ width: 250, height: 383, side: 'top' })).toBe(
+		expect(splitPath('top')).toBe(
 			[
 				'M 24 0',
 				'H 226',
@@ -81,7 +92,7 @@ describe('splitSwatchPath', () => {
 	});
 
 	it('matches the mirrored bottom-half Figma coordinates at 250×383', () => {
-		expect(splitSwatchPath({ width: 250, height: 383, side: 'bottom' })).toBe(
+		expect(splitPath('bottom')).toBe(
 			[
 				'M 24 0',
 				'H 82',
@@ -105,32 +116,18 @@ describe('splitSwatchPath', () => {
 	});
 
 	it('applies the optional outer top notch only to the top side', () => {
-		const top = splitSwatchPath({
-			width: 250,
-			height: 383,
-			side: 'top',
-			notch: { width: 87, depth: 43, radius: 18 }
-		});
+		const notch = { width: 87, depth: 43, radius: 18 };
+		const top = splitPath('top', { notch });
 		expect(top).toContain(
 			'M 24 0 H 63.5 C 73.441 0 81.5 8.059 81.5 18 V 25 C 81.5 34.941 89.559 43 99.5 43 H 150.5 C 160.441 43 168.5 34.941 168.5 25 V 18 C 168.5 8.059 176.559 0 186.5 0 H 226'
 		);
 		expect(top).toContain('C 157.059 383 149 374.941 149 365');
 
-		const bottom = splitSwatchPath({
-			width: 250,
-			height: 383,
-			side: 'bottom',
-			notch: { width: 87, depth: 43, radius: 18 }
-		});
+		const bottom = splitPath('bottom', { notch });
 		expect(bottom).not.toContain('81.5 18');
 		expect(bottom).toContain('M 24 0 H 82');
 
-		const closed = splitSwatchPath({
-			width: 250,
-			height: 383,
-			side: 'top',
-			notch: { width: 87, depth: 0, radius: 18 }
-		});
+		const closed = splitPath('top', { notch: { ...notch, depth: 0 } });
 		expect(closed).not.toContain('81.5 18');
 		expect(closed).toContain('M 24 0 H 226');
 	});
@@ -143,11 +140,11 @@ describe('splitSwatchPath', () => {
 	});
 
 	it('cuts a rounded circular facing notch with tangent mouth fillets into both halves', () => {
-		const top = splitSwatchPath({ width: 250, height: 383, side: 'top', facing: 'round' });
-		const bottom = splitSwatchPath({ width: 250, height: 383, side: 'bottom', facing: 'round' });
+		const top = splitPath('top', { facing: 'round' });
+		const bottom = splitPath('bottom', { facing: 'round' });
 
-		expect(top).not.toBe(splitSwatchPath({ width: 250, height: 383, side: 'top' }));
-		expect(bottom).not.toBe(splitSwatchPath({ width: 250, height: 383, side: 'bottom' }));
+		expect(top).not.toBe(splitPath('top'));
+		expect(bottom).not.toBe(splitPath('bottom'));
 
 		// 78px round opening (2 * 39) centred in the 8px gap, cut 35px into each half.
 		expect(top).toContain('H 177.583');
@@ -171,14 +168,15 @@ describe('splitSwatchPath', () => {
 	});
 
 	it('scales the round facing notch with the card width and half height', () => {
-		const top = splitSwatchPath({ width: 277, height: 469, side: 'top', facing: 'round' });
-		const bottom = splitSwatchPath({ width: 277, height: 469, side: 'bottom', facing: 'round' });
+		const size = { width: 277, height: 469, facing: 'round' as const };
+		const top = splitPath('top', size);
+		const bottom = splitPath('bottom', size);
 		expect(top).toContain('H 191.083');
 		expect(top).toContain('138.5 434');
 		expect(bottom).toContain('H 85.917');
 		expect(bottom).toContain('138.5 35');
-		expect(top).not.toMatch(/NaN|undefined|Infinity/);
-		expect(bottom).not.toMatch(/NaN|undefined|Infinity/);
+		expectFinitePath(top);
+		expectFinitePath(bottom);
 	});
 
 	it('stays finite for degenerate tiny sizes', () => {
@@ -190,8 +188,7 @@ describe('splitSwatchPath', () => {
 		]) {
 			for (const side of ['top', 'bottom'] as const) {
 				for (const facing of ['notch', 'round'] as const) {
-					const path = splitSwatchPath({ width, height, side, facing });
-					expect(path).not.toMatch(/NaN|undefined|Infinity/);
+					expectFinitePath(splitSwatchPath({ width, height, side, facing }));
 				}
 			}
 		}

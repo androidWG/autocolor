@@ -397,6 +397,73 @@ describe('Slider', () => {
 		await expect.poll(() => getComputedStyle(thumb).scale).toBe('1');
 	});
 
+	it('jumps to the range minimum with Home and maximum with End', async () => {
+		const onValueChange = vi.fn();
+		const screen = await render(Slider, {
+			label: 'Hue',
+			value: 0,
+			track: 'hue',
+			min: -180,
+			max: 180,
+			onValueChange
+		});
+		const thumb = page.getByRole('slider', { name: 'Hue' }).element();
+		thumb.focus();
+		await userEvent.keyboard('{Home}');
+		expect(onValueChange).toHaveBeenLastCalledWith(-180);
+		await screen.rerender({ value: -180 });
+		await userEvent.keyboard('{End}');
+		expect(onValueChange).toHaveBeenLastCalledWith(180);
+	});
+
+	it('ignores PageUp and PageDown because the slider primitive does not bind them', async () => {
+		const onValueChange = vi.fn();
+		await render(Slider, {
+			label: 'Hue',
+			value: 0,
+			track: 'hue',
+			min: -180,
+			max: 180,
+			onValueChange
+		});
+		const thumb = page.getByRole('slider', { name: 'Hue' }).element();
+		thumb.focus();
+		await userEvent.keyboard('{PageUp}{PageDown}');
+		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
+	it('disables the editable field and ignores pointer and keyboard input', async () => {
+		const onValueChange = vi.fn();
+		await render(Slider, {
+			label: 'Hue',
+			value: 0,
+			track: 'hue',
+			min: -180,
+			max: 180,
+			disabled: true,
+			onValueChange
+		});
+		const thumb = page.getByRole('slider', { name: 'Hue' });
+		expect(thumb.element().getAttribute('aria-disabled')).toBe('true');
+		expect((thumb.element() as HTMLElement).tabIndex).toBe(-1);
+		await expect.element(page.getByRole('textbox', { name: 'Edit Hue' })).toBeDisabled();
+
+		thumb.element().focus();
+		await userEvent.keyboard('{ArrowRight}{Home}{End}');
+		const box = thumb.element().getBoundingClientRect();
+		thumb.element().dispatchEvent(
+			new PointerEvent('pointerdown', {
+				bubbles: true,
+				pointerId: 1,
+				button: 0,
+				clientX: box.left,
+				clientY: box.top
+			})
+		);
+		document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
 	it('keeps exact numeric entry and unsigned pointers free of centre snapping', async () => {
 		const onValueChange = vi.fn();
 		const screen = await render(Slider, {

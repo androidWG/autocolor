@@ -1,64 +1,19 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test } from './helpers/fixtures';
+import type { Page } from '@playwright/test';
+import { readStored, seedAndReload, splitLabels } from './helpers/state';
 
-const STORAGE_KEY = 'autocolor.state.v2';
 const BASE_COLOURS = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
 const BASE_LOCKS = [true, false, false, false, false];
 const TWEAK = { hue: 30, saturation: -20, brightness: 10, temperature: 40 };
-const EMPTY_TWEAK = { hue: 0, saturation: 0, brightness: 0, temperature: 0 };
 const SNAPSHOT = ['123456', '234567', '345678', '456789', '56789a'];
 
-type StoredState = {
-	version: number;
-	colours: string[];
-	locked: boolean[];
-	method: string;
-	theme: string;
-	activeView: string;
-	colorblindType: string;
-	colorFormat: string;
-	contrastPair: [number, number];
-	tweakActive: boolean;
-	tweakDraft: { hue: number; saturation: number; brightness: number; temperature: number };
-	history?: string[][];
-};
-
-const DETERMINISTIC_STATE = {
-	version: 2,
-	colours: BASE_COLOURS,
-	locked: BASE_LOCKS,
-	method: 'AUTO',
-	theme: 'light',
-	activeView: 'default',
-	colorblindType: 'protanopia',
-	colorFormat: 'hex',
-	tweakActive: false,
-	contrastPair: [0, 1] as [number, number],
-	tweakDraft: EMPTY_TWEAK,
-	history: []
-};
-
-async function readStored(page: Page): Promise<StoredState> {
-	const raw: unknown = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
-	return JSON.parse(typeof raw === 'string' ? raw : '{}') as StoredState;
+async function seedHistory(page: Page, overrides: Record<string, unknown> = {}) {
+	await seedAndReload(page, { colours: BASE_COLOURS, locked: BASE_LOCKS, ...overrides });
 }
 
-async function seedAndReload(page: Page, overrides: Record<string, unknown> = {}) {
-	await page.goto('./');
-	await page.evaluate(
-		({ key, state }) => {
-			localStorage.setItem(key, JSON.stringify(state));
-			localStorage.setItem('PARAGLIDE_LOCALE', 'en');
-		},
-		{ key: STORAGE_KEY, state: { ...DETERMINISTIC_STATE, ...overrides } }
-	);
-	await page.reload();
-	const colours = (overrides.colours as string[] | undefined) ?? BASE_COLOURS;
-	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(colours.length);
-}
-
-async function undo(page: Page) {
+async function undo(page: Page, chord = 'Control+z') {
 	await page.locator('h1').click();
-	await page.keyboard.press('Control+z');
+	await page.keyboard.press(chord);
 }
 
 async function editHex(page: Page, cardIndex: number, hex: string) {
@@ -68,19 +23,17 @@ async function editHex(page: Page, cardIndex: number, hex: string) {
 	await cards.nth(cardIndex).getByRole('button', { name: 'Edit' }).click();
 	await page.getByLabel('Hex value').fill(hex);
 	await page.keyboard.press('Enter');
+	await expect
+		.poll(async () => (await readStored(page)).colours[cardIndex])
+		.toBe(hex.toLowerCase());
 	await cards.nth(cardIndex).getByRole('button', { name: 'Close colour picker' }).click();
 	await expect(cards.nth(cardIndex).locator('[data-picker-frame]')).toHaveCount(0);
-}
-
-async function splitLabels(card: Locator): Promise<[string, string]> {
-	const texts = await card.locator('[data-split-part] .material-color-code').allTextContents();
-	return [texts[0]?.trim() ?? '', texts[1]?.trim() ?? ''];
 }
 
 test('undo reverses committed edits, generate, reorder and add while keeping current locks aligned', async ({
 	page
 }) => {
-	await seedAndReload(page, { locked: BASE_LOCKS });
+	await seedHistory(page, { locked: BASE_LOCKS });
 	const cards = page.locator('#palette [role="listitem"]');
 
 	// Picker hex edit adds a snapshot.
@@ -168,7 +121,7 @@ test('undo after remove pads locks to the restored length without restoring old 
 }) => {
 	const colours = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
 	const locks = [true, false, false, true, true];
-	await seedAndReload(page, { colours, locked: locks });
+	await seedHistory(page, { colours, locked: locks });
 	const cards = page.locator('#palette [role="listitem"]');
 
 	await page.mouse.move(4, 4);
@@ -193,7 +146,7 @@ test('undo after remove pads locks to the restored length without restoring old 
 test('Tweak Confirm undo restores the pre-Confirm explicit edit and another undo reverts it', async ({
 	page
 }) => {
-	await seedAndReload(page, { tweakActive: true, tweakDraft: TWEAK, locked: BASE_LOCKS });
+	await seedHistory(page, { tweakActive: true, tweakDraft: TWEAK, locked: BASE_LOCKS });
 	const header = page.getByRole('banner');
 
 	await editHex(page, 3, '123456');
@@ -232,7 +185,7 @@ test('Tweak Confirm undo restores the pre-Confirm explicit edit and another undo
 test('Tweak draft movement, cancel/discard and no-op confirms do not add history', async ({
 	page
 }) => {
-	await seedAndReload(page, { tweakActive: true, tweakDraft: TWEAK, locked: BASE_LOCKS });
+	await seedHistory(page, { tweakActive: true, tweakDraft: TWEAK, locked: BASE_LOCKS });
 	const header = page.getByRole('banner');
 
 	const hue = page.getByRole('textbox', { name: 'Edit Hue' });
@@ -279,7 +232,7 @@ test('history persists across reload, recovers from older/corrupt data and recom
 	page
 }) => {
 	// Older state without history loads with an empty stack and saves one.
-	await seedAndReload(page, { history: undefined });
+	await seedHistory(page, { history: undefined });
 	let stored = await readStored(page);
 	expect(stored.history).toEqual([]);
 	await editHex(page, 1, '123456');
@@ -289,20 +242,20 @@ test('history persists across reload, recovers from older/corrupt data and recom
 	await expect.poll(async () => (await readStored(page)).colours).toEqual(BASE_COLOURS);
 
 	// Corrupt history entries are ignored safely.
-	await seedAndReload(page, { history: [['not-a-colour'], ['123456', 'abcdef']] });
+	await seedHistory(page, { history: [['not-a-colour'], ['123456', 'abcdef']] });
 	stored = await readStored(page);
 	expect(stored.history).toEqual([['123456', 'abcdef']]);
 	await undo(page);
 	await expect.poll(async () => (await readStored(page)).colours).toEqual(['123456', 'abcdef']);
 
 	// History persists across reloads instead of only living in memory.
-	await seedAndReload(page, { history: [SNAPSHOT] });
+	await seedHistory(page, { history: [SNAPSHOT] });
 	await page.reload();
 	await undo(page);
 	await expect.poll(async () => (await readStored(page)).colours).toEqual(SNAPSHOT);
 
 	// Undo while Tweak is active recomputes the preview and keeps the draft/locks.
-	await seedAndReload(page, {
+	await seedHistory(page, {
 		tweakActive: true,
 		tweakDraft: TWEAK,
 		locked: BASE_LOCKS,
@@ -323,10 +276,17 @@ test('history persists across reload, recovers from older/corrupt data and recom
 	expect(stored.history).toEqual([]);
 });
 
+test('Meta+z undoes committed colour changes like Control+z', async ({ page }) => {
+	await seedHistory(page, { history: [SNAPSHOT] });
+	await undo(page, 'Meta+z');
+	await expect.poll(async () => (await readStored(page)).colours).toEqual(SNAPSHOT);
+	expect((await readStored(page)).history).toEqual([]);
+});
+
 test('Ctrl+Z respects native input undo, dialog focus and rejects shifted or alternate chords', async ({
 	page
 }) => {
-	await seedAndReload(page, {
+	await seedHistory(page, {
 		tweakActive: true,
 		tweakDraft: TWEAK,
 		history: [SNAPSHOT]
@@ -358,6 +318,8 @@ test('Ctrl+Z respects native input undo, dialog focus and rejects shifted or alt
 	await page.locator('h1').click();
 	await page.keyboard.press('Control+Shift+z');
 	await page.keyboard.press('Control+Alt+z');
+	await page.keyboard.press('Meta+Shift+z');
+	await page.keyboard.press('Meta+Alt+z');
 	stored = await readStored(page);
 	expect(stored.colours).toEqual(BASE_COLOURS);
 	expect(stored.history).toEqual([SNAPSHOT]);

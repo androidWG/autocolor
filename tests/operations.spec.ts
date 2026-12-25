@@ -119,8 +119,15 @@ describe('move + lock together', () => {
 	});
 
 	it('ignores no-op and out-of-range moves', () => {
-		expect(moveSlot(COLOURS, LOCKED, 1, 1).changed).toBe(false);
-		expect(moveSlot(COLOURS, LOCKED, 0, 9).colours).toEqual(COLOURS);
+		const noop = moveSlot(COLOURS, LOCKED, 1, 1);
+		expect(noop.changed).toBe(false);
+		expect(noop.colours).toEqual(COLOURS);
+		expect(noop.locked).toEqual(LOCKED);
+
+		const outOfRange = moveSlot(COLOURS, LOCKED, 0, 9);
+		expect(outOfRange.changed).toBe(false);
+		expect(outOfRange.colours).toEqual(COLOURS);
+		expect(outOfRange.locked).toEqual(LOCKED);
 	});
 });
 

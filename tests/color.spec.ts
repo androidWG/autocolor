@@ -113,19 +113,19 @@ describe('perceptual distance and mixing', () => {
 });
 
 describe('picker colour formats', () => {
-	const sample = '#2274a5';
+	const sample = '#e7eb90';
 
 	it('lists the supported formats', () => {
 		expect(COLOR_FORMATS).toEqual(['hex', 'hsb', 'hsl', 'rgb', 'cmyk', 'lab']);
 	});
 
-	it('formats the sample colour with integer channels and uppercase hex', () => {
-		expect(formatPickerColor(sample, 'hex')).toBe('#2274A5');
-		expect(formatHsb(sample)).toBe('HSB(202, 79%, 65%)');
-		expect(formatHsl(sample)).toBe('HSL(202, 66%, 39%)');
-		expect(formatRgb(sample)).toBe('RGB(34, 116, 165)');
-		expect(formatCmyk(sample)).toBe('CMYK(79%, 30%, 0%, 35%)');
-		expect(formatLab(sample)).toBe('LAB(45.8, -11.5, -33.8)');
+	it('formats the sample colour through each direct wrapper', () => {
+		expect(formatPickerColor(sample, 'hex')).toBe('#E7EB90');
+		expect(formatHsb(sample)).toBe('HSB(63, 39%, 92%)');
+		expect(formatHsl(sample)).toBe('HSL(63, 69%, 74%)');
+		expect(formatRgb(sample)).toBe('RGB(231, 235, 144)');
+		expect(formatCmyk(sample)).toBe('CMYK(2%, 0%, 39%, 8%)');
+		expect(formatLab(sample)).toBe('LAB(91.2, -11.1, 43.6)');
 	});
 
 	it('formats every format through the dispatcher', () => {
@@ -138,7 +138,7 @@ describe('picker colour formats', () => {
 			lab: formatPickerColor(sample, 'lab')
 		};
 		expect(formatted).toEqual({
-			hex: '#2274A5',
+			hex: '#E7EB90',
 			hsb: formatHsb(sample),
 			hsl: formatHsl(sample),
 			rgb: formatRgb(sample),

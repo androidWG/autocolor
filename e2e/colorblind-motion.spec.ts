@@ -1,73 +1,37 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './helpers/fixtures';
+import type { Page } from '@playwright/test';
+import { readStored, seed } from './helpers/state';
+import {
+	MOTION_TIMINGS,
+	countAnimations,
+	nextFrame,
+	pauseAnimationsAt,
+	resumeAnimations,
+	settleAnimations
+} from './helpers/motion';
 
-const STORAGE_KEY = 'autocolor.state.v2';
-
-const DETERMINISTIC_STATE = {
-	version: 2,
-	colours: ['2274a5', 'e7eb90', '632b30'],
-	locked: [true, false, false],
-	method: 'AUTO',
-	theme: 'light',
-	activeView: 'split',
-	colorblindType: 'protanopia',
-	colorFormat: 'hex',
-	tweakActive: false,
-	contrastPair: [0, 1] as [number, number],
-	tweakDraft: { hue: 0, saturation: 0, brightness: 0, temperature: 0 }
-};
-
-async function seedAndReload(page: Page, overrides: Record<string, unknown> = {}) {
-	await page.addInitScript(
-		({ key, state, locale }) => {
-			localStorage.setItem(key, JSON.stringify(state));
-			localStorage.setItem('PARAGLIDE_LOCALE', locale);
-		},
-		{ key: STORAGE_KEY, state: { ...DETERMINISTIC_STATE, ...overrides }, locale: 'en' }
-	);
-	await page.goto('/');
-	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(3);
-	await page.evaluate(() => document.fonts.ready);
-	await expect.poll(() => splitAnimationCount(page)).toBe(0);
-}
-
-async function nextFrame(page: Page) {
-	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
-}
+const BASE_COLOURS = ['2274a5', 'e7eb90', '632b30'];
+const BASE_LOCKS = [true, false, false];
 
 async function splitAnimationCount(page: Page): Promise<number> {
-	return page.evaluate(() =>
-		Array.from(
-			document.querySelectorAll<HTMLElement | SVGElement>(
-				'.motion-split-fill, .motion-split-label, [data-split-part="original"]'
-			)
-		).reduce((count, element) => count + element.getAnimations().length, 0)
+	return countAnimations(
+		page.locator('.motion-split-fill, .motion-split-label, [data-split-part="original"]')
 	);
 }
 
-async function pauseAnimationsAt(page: Page, selector: string, time: number) {
-	await page.evaluate(
-		({ selector, at }) => {
-			const animations = new Set<Animation>();
-			for (const element of document.querySelectorAll(selector)) {
-				for (const animation of element.getAnimations({ subtree: true })) animations.add(animation);
-			}
-			for (const animation of animations) {
-				animation.pause();
-				animation.currentTime = at;
-			}
-		},
-		{ selector, at: time }
+async function seedSplit(page: Page, overrides: Record<string, unknown> = {}) {
+	await seed(page, {
+		colours: BASE_COLOURS,
+		locked: BASE_LOCKS,
+		activeView: 'split',
+		...overrides
+	});
+	await page.goto('/');
+	await expect(page.locator('#palette [role="listitem"]')).toHaveCount(
+		((overrides.colours as string[] | undefined) ?? BASE_COLOURS).length
 	);
-}
-
-async function resumeAnimations(page: Page, selector: string) {
-	await page.evaluate((selector) => {
-		const animations = new Set<Animation>();
-		for (const element of document.querySelectorAll(selector)) {
-			for (const animation of element.getAnimations({ subtree: true })) animations.add(animation);
-		}
-		for (const animation of animations) animation.play();
-	}, selector);
+	await page.evaluate(() => document.fonts.ready);
+	await expect.poll(() => splitAnimationCount(page)).toBe(0);
 }
 
 async function animatedProperties(page: Page): Promise<string[]> {
@@ -90,14 +54,10 @@ async function selectFilter(page: Page, current: string, next: string) {
 	await expect(page.getByRole('button', { name: `Color blindness type ${next}` })).toBeVisible();
 }
 
-const SPLIT_SELECTOR = '.motion-split-fill, .motion-split-label';
-const HOVER_SELECTOR =
-	'.material-swatch-controls, .material-swatch-actions, .material-swatch-actions-grip, [data-split-part="original"]';
-
 test('filter changes animate split fills and labels, retarget mid-flight, and never animate backdrop blur', async ({
 	page
 }) => {
-	await seedAndReload(page);
+	await seedSplit(page);
 	const card = page.locator('#palette [role="listitem"]').first();
 	const paths = card.locator('.motion-split-fill');
 	await expect(paths).toHaveCount(2);
@@ -125,11 +85,11 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 	expect(initial).toEqual({
 		topFill: 'rgb(34, 116, 165)',
 		bottomFill: 'rgb(93, 111, 168)',
-		property: 'fill',
-		duration: '0.3s',
+		property: MOTION_TIMINGS.fill.property,
+		duration: MOTION_TIMINGS.fill.duration,
 		filter: 'none',
-		labelName: 'motion-fade-in',
-		labelDuration: '0.15s',
+		labelName: MOTION_TIMINGS.splitLabel.animationName,
+		labelDuration: MOTION_TIMINGS.splitLabel.duration,
 		labelOpacity: '1'
 	});
 	expect(initial.property).not.toContain('backdrop-filter');
@@ -140,7 +100,7 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 	await expect(menu).toBeVisible();
 	await menu.getByRole('menuitemradio', { name: 'Deuteranopia' }).click();
 	await nextFrame(page);
-	await pauseAnimationsAt(page, SPLIT_SELECTOR, 60);
+	await pauseAnimationsAt(card, 60);
 	const mid = await card.evaluate((element) => {
 		const [top, bottom] = Array.from(
 			element.querySelectorAll<SVGPathElement>('.motion-split-fill')
@@ -163,7 +123,7 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 	expect(mid.labelOpacity).toBeGreaterThan(0);
 	expect(mid.labelOpacity).toBeLessThan(1);
 	expect((await animatedProperties(page)).some((name) => /backdrop/i.test(name))).toBe(false);
-	await resumeAnimations(page, SPLIT_SELECTOR);
+	await resumeAnimations(card);
 	await expect
 		.poll(() => paths.nth(1).evaluate((element) => getComputedStyle(element).fill))
 		.toBe('rgb(75, 95, 164)');
@@ -182,16 +142,16 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 	// Rapid switch while a transition is paused retargets and settles with no stale state.
 	await selectFilter(page, 'Deuteranopia', 'Tritanopia');
 	await nextFrame(page);
-	await pauseAnimationsAt(page, SPLIT_SELECTOR, 100);
+	await pauseAnimationsAt(card, 100);
 	const interrupted = await paths.nth(1).evaluate((element) => getComputedStyle(element).fill);
 	expect(interrupted).not.toBe('rgb(75, 95, 164)');
 	expect(interrupted).not.toBe('rgb(4, 130, 131)');
 	await selectFilter(page, 'Tritanopia', 'Protanopia');
 	await nextFrame(page);
-	await pauseAnimationsAt(page, SPLIT_SELECTOR, 100);
+	await pauseAnimationsAt(card, 100);
 	const retargeted = await paths.nth(1).evaluate((element) => getComputedStyle(element).fill);
 	expect(retargeted).not.toBe('rgb(93, 111, 168)');
-	await resumeAnimations(page, SPLIT_SELECTOR);
+	await resumeAnimations(card);
 	await expect
 		.poll(() => paths.nth(1).evaluate((element) => getComputedStyle(element).fill))
 		.toBe('rgb(93, 111, 168)');
@@ -209,28 +169,36 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 	await expect.poll(() => splitAnimationCount(page)).toBe(0);
 
 	// Palette and lock state stay display-only through the animation.
-	const stored = await page.evaluate((key) => {
-		const raw = localStorage.getItem(key);
-		return raw ? (JSON.parse(raw) as { colours: string[]; locked: boolean[] }) : null;
-	}, STORAGE_KEY);
-	expect(stored?.colours).toEqual(DETERMINISTIC_STATE.colours);
-	expect(stored?.locked).toEqual(DETERMINISTIC_STATE.locked);
-	await expect(page.locator('[title]')).toHaveCount(0);
+	const stored = await readStored(page);
+	expect(stored.colours).toEqual(BASE_COLOURS);
+	expect(stored.locked).toEqual(BASE_LOCKS);
 });
 
 test('split hover controls animate reversibly while the original label hides immediately and fades back in', async ({
 	page
 }) => {
-	await seedAndReload(page);
+	await seedSplit(page);
 	const cards = page.locator('#palette [role="listitem"]');
 	const lockedCard = cards.nth(0);
 	const lockedControls = lockedCard.locator('.material-swatch-controls');
 	const lockedOriginal = lockedCard.locator('[data-split-part="original"]');
 
+	await expect(lockedOriginal).toHaveCSS(
+		'transition-property',
+		MOTION_TIMINGS.originalOpacity.property
+	);
+	await expect(lockedOriginal).toHaveCSS(
+		'transition-duration',
+		MOTION_TIMINGS.originalOpacity.duration
+	);
+	await settleAnimations(lockedCard);
+	const cardBox = (await lockedCard.boundingBox())!;
+	const restBox = (await lockedControls.boundingBox())!;
+	const restTop = restBox.y - cardBox.y;
 	await lockedCard.hover();
 	await expect(lockedControls).toHaveAttribute('data-controls-state', 'open');
 	await nextFrame(page);
-	await pauseAnimationsAt(page, HOVER_SELECTOR, 120);
+	await pauseAnimationsAt(lockedCard, 120);
 	const opening = await lockedCard.evaluate((element) => {
 		const controls = element.querySelector<HTMLElement>('.material-swatch-controls')!;
 		const original = element.querySelector<HTMLElement>('[data-split-part="original"]')!;
@@ -247,12 +215,9 @@ test('split hover controls animate reversibly while the original label hides imm
 			originalOpacity: getComputedStyle(original).opacity
 		};
 	});
-	expect(opening.width).toBeGreaterThan(44);
-	expect(opening.width).toBeLessThan(58);
-	expect(opening.height).toBeGreaterThan(44);
-	expect(opening.height).toBeLessThan(212);
-	expect(opening.top).toBeLessThan(0.5 * 946 - 112);
-	expect(opening.top).toBeGreaterThan(0.25 * 946 - 108);
+	expect(opening.width).toBeGreaterThan(restBox.width);
+	expect(opening.height).toBeGreaterThan(restBox.height);
+	expect(opening.top).toBeLessThan(restTop);
 	expect(opening.backdrop).toContain('blur(16px)');
 	expect(opening.transitionProperty).not.toContain('backdrop-filter');
 	expect(
@@ -264,15 +229,19 @@ test('split hover controls animate reversibly while the original label hides imm
 	expect(opening.originalVisibility).toBe('hidden');
 	expect(opening.originalOpacity).toBe('0');
 	expect((await animatedProperties(page)).some((name) => /backdrop/i.test(name))).toBe(false);
-	await resumeAnimations(page, HOVER_SELECTOR);
-	await expect.poll(async () => Math.round((await lockedControls.boundingBox())!.height)).toBe(212);
-	await expect.poll(async () => Math.round((await lockedControls.boundingBox())!.width)).toBe(58);
+	await resumeAnimations(lockedCard);
+	await settleAnimations(lockedCard);
+	const openBox = (await lockedControls.boundingBox())!;
+	const openTop = openBox.y - cardBox.y;
+	expect(opening.width).toBeLessThan(openBox.width);
+	expect(opening.height).toBeLessThan(openBox.height);
+	expect(opening.top).toBeGreaterThan(openTop);
 	await expect(lockedOriginal).toHaveCSS('visibility', 'hidden');
 
 	await page.mouse.move(5, 5);
 	await expect(lockedControls).toHaveAttribute('data-controls-state', 'locked-rest');
 	await nextFrame(page);
-	await pauseAnimationsAt(page, HOVER_SELECTOR, 150);
+	await pauseAnimationsAt(lockedCard, 150);
 	const closing = await lockedCard.evaluate((element) => {
 		const controls = element.querySelector<HTMLElement>('.material-swatch-controls')!;
 		const original = element.querySelector<HTMLElement>('[data-split-part="original"]')!;
@@ -284,16 +253,18 @@ test('split hover controls animate reversibly while the original label hides imm
 			originalOpacity: Number(getComputedStyle(original).opacity)
 		};
 	});
-	expect(closing.width).toBeGreaterThan(44);
-	expect(closing.width).toBeLessThan(58);
-	expect(closing.height).toBeGreaterThan(44);
-	expect(closing.height).toBeLessThan(212);
+	expect(closing.width).toBeGreaterThan(restBox.width);
+	expect(closing.width).toBeLessThan(openBox.width);
+	expect(closing.height).toBeGreaterThan(restBox.height);
+	expect(closing.height).toBeLessThan(openBox.height);
 	expect(closing.originalVisibility).toBe('visible');
 	expect(closing.originalOpacity).toBeGreaterThan(0);
 	expect(closing.originalOpacity).toBeLessThan(1);
-	await resumeAnimations(page, HOVER_SELECTOR);
-	await expect.poll(async () => Math.round((await lockedControls.boundingBox())!.height)).toBe(44);
-	await expect.poll(async () => Math.round((await lockedControls.boundingBox())!.width)).toBe(44);
+	await resumeAnimations(lockedCard);
+	await settleAnimations(lockedCard);
+	const closedBox = (await lockedControls.boundingBox())!;
+	expect(closedBox.height).toBeCloseTo(restBox.height, 0);
+	expect(closedBox.width).toBeCloseTo(restBox.width, 0);
 	await expect
 		.poll(() => lockedOriginal.evaluate((element) => getComputedStyle(element).opacity))
 		.toBe('1');
@@ -307,7 +278,7 @@ test('split hover controls animate reversibly while the original label hides imm
 	await unlockedCard.hover();
 	await expect(unlockedControls).toHaveAttribute('data-controls-state', 'open');
 	await nextFrame(page);
-	await pauseAnimationsAt(page, HOVER_SELECTOR, 120);
+	await pauseAnimationsAt(unlockedCard, 120);
 	const fadingIn = await unlockedControls.evaluate((element) => ({
 		opacity: Number(getComputedStyle(element).opacity),
 		backdrop: getComputedStyle(element).backdropFilter
@@ -316,7 +287,7 @@ test('split hover controls animate reversibly while the original label hides imm
 	expect(fadingIn.opacity).toBeLessThan(1);
 	expect(fadingIn.backdrop).toContain('blur(16px)');
 	await expect(unlockedOriginal).toHaveCSS('visibility', 'hidden');
-	await resumeAnimations(page, HOVER_SELECTOR);
+	await resumeAnimations(unlockedCard);
 	await expect
 		.poll(() => unlockedControls.evaluate((element) => getComputedStyle(element).opacity))
 		.toBe('1');
@@ -324,7 +295,7 @@ test('split hover controls animate reversibly while the original label hides imm
 	await page.mouse.move(5, 5);
 	await expect(unlockedControls).toHaveAttribute('data-controls-state', 'hidden');
 	await nextFrame(page);
-	await pauseAnimationsAt(page, HOVER_SELECTOR, 120);
+	await pauseAnimationsAt(unlockedCard, 120);
 	const fadingOut = await unlockedCard.evaluate((element) => {
 		const controls = element.querySelector<HTMLElement>('.material-swatch-controls')!;
 		const original = element.querySelector<HTMLElement>('[data-split-part="original"]')!;
@@ -339,7 +310,7 @@ test('split hover controls animate reversibly while the original label hides imm
 	expect(fadingOut.originalVisibility).toBe('visible');
 	expect(fadingOut.originalOpacity).toBeGreaterThan(0);
 	expect(fadingOut.originalOpacity).toBeLessThan(1);
-	await resumeAnimations(page, HOVER_SELECTOR);
+	await resumeAnimations(unlockedCard);
 	await expect
 		.poll(() => unlockedControls.evaluate((element) => getComputedStyle(element).opacity))
 		.toBe('0');
@@ -347,18 +318,19 @@ test('split hover controls animate reversibly while the original label hides imm
 		.poll(() => unlockedOriginal.evaluate((element) => getComputedStyle(element).opacity))
 		.toBe('1');
 	await expect.poll(() => splitAnimationCount(page)).toBe(0);
-	await expect(page.locator('[title]')).toHaveCount(0);
 });
 
 test('reduced motion snaps split fills, labels and hover controls without animations', async ({
 	page
 }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await seedAndReload(page);
+	await seedSplit(page);
 	const card = page.locator('#palette [role="listitem"]').first();
 	const controls = card.locator('.material-swatch-controls');
 	const original = card.locator('[data-split-part="original"]');
 	const bottomPath = card.locator('.motion-split-fill').nth(1);
+	await settleAnimations(card);
+	const restBox = (await controls.boundingBox())!;
 
 	expect(
 		await bottomPath.evaluate((element) =>
@@ -395,19 +367,19 @@ test('reduced motion snaps split fills, labels and hover controls without animat
 				.every((part) => part.trim() === '0s')
 		)
 	).toBe(true);
-	await expect.poll(async () => Math.round((await controls.boundingBox())!.height)).toBe(212);
+	expect((await controls.boundingBox())!.height).toBeGreaterThan(restBox.height);
 	await page.mouse.move(5, 5);
 	await expect(controls).toHaveAttribute('data-controls-state', 'locked-rest');
 	await expect(original).toHaveCSS('visibility', 'visible');
 	expect(await original.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
-	await expect.poll(async () => Math.round((await controls.boundingBox())!.height)).toBe(44);
+	expect((await controls.boundingBox())!.height).toBeCloseTo(restBox.height, 0);
 	await expect.poll(() => splitAnimationCount(page)).toBe(0);
 });
 
 test('manual reduce-motion attribute snaps split fills, labels and hover controls without animations', async ({
 	page
 }) => {
-	await seedAndReload(page);
+	await seedSplit(page);
 	await page.evaluate(() => {
 		document.documentElement.dataset.reduceMotion = 'true';
 	});

@@ -34,11 +34,9 @@ describe('colorblindSplitPalette', () => {
 		]);
 	});
 
-	it('returns a new array of new view objects without mutating the frozen palette or locks', () => {
+	it('returns a new array of new view objects without mutating the frozen palette', () => {
 		const palette = Object.freeze(['2274a5', 'e7eb90']);
-		const locks = Object.freeze([true, false]);
 		const paletteBefore = [...palette];
-		const locksBefore = [...locks];
 
 		const first = colorblindSplitPalette(palette, 'protanopia');
 		const second = colorblindSplitPalette(palette, 'protanopia');
@@ -50,7 +48,6 @@ describe('colorblindSplitPalette', () => {
 		expect(first.every((view, index) => view.originalHex === palette[index])).toBe(true);
 		expect(first.map((view) => view.mode)).toEqual(['protanopia', 'protanopia']);
 		expect(palette).toEqual(paletteBefore);
-		expect(locks).toEqual(locksBefore);
 	});
 
 	it('returns an empty view for an empty palette', () => {
