@@ -175,7 +175,6 @@
 	/* Picker card paints. */
 	--picker-card-fill: #000000;
 	--picker-card-stroke: #ffffff1a;
-	--picker-scrollbar-thumb: #ffffff59;
 
 	/* Material blur values. */
 	--material-blur-strong: 16px;
@@ -287,6 +286,7 @@
 	--scheme-menu-stroke-base: #00000033;
 	--scheme-code-stroke-base: #ffffff33;
 	--scheme-code-dark-stroke-base: #00000033;
+	--scrollbar-thumb: #00000059;
 }
 
 [data-theme='dark'],
@@ -313,6 +313,7 @@
 	--scheme-menu-stroke-base: #0000001a;
 	--scheme-code-stroke-base: #00000033;
 	--scheme-code-dark-stroke-base: #00000033;
+	--scrollbar-thumb: #ffffff59;
 }
 
 @theme inline {

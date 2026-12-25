@@ -71,7 +71,7 @@
 	<DropdownMenu.Trigger
 		bind:ref={triggerEl}
 		class={cn(
-			'material-trigger group flex h-[46px] shrink-0 items-center gap-2 rounded-trigger py-2.5 pr-3 pl-3.5 font-sans text-[14px] leading-[16px] font-normal outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+			'material-trigger group flex h-[46px] shrink-0 items-center gap-2 rounded-trigger py-2.5 pr-3 pl-3.5 font-sans text-[14px] leading-[16px] font-normal outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent focus-visible:outline-solid',
 			menuWidthClass,
 			className
 		)}

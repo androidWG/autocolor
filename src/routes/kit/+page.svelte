@@ -355,10 +355,18 @@
 								value={option.value}
 								label={option.label}
 								{index}
-								count={methodOptions.length}
+								count={methodOptions.length + 1}
 								open={overflowOpen[theme]}
 							/>
 						{/each}
+						<OptionRow
+							value="disabled"
+							label={m.kit_button_disabled()}
+							index={methodOptions.length}
+							count={methodOptions.length + 1}
+							open={overflowOpen[theme]}
+							disabled
+						/>
 					</DropdownMenu.RadioGroup>
 				</OptionList>
 			</DropdownMenu.Root>

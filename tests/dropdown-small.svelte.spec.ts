@@ -44,6 +44,60 @@ describe('DropdownSmall', () => {
 		expect(getComputedStyle(chevron).color).toBe('rgb(245, 245, 245)');
 	});
 
+	it('changes fill on hover and while open while preserving the 67×23 light-ink trigger and 16px chevron', async () => {
+		await render(DropdownSmall, { ...props, value: 'hex' });
+		const trigger = page.getByRole('button', { name: 'Format HEX' });
+		const button = trigger.element();
+		const chevron = button.querySelector('svg')!;
+		expect(getComputedStyle(button).backgroundColor).toBe('rgba(255, 255, 255, 0.15)');
+		expect(button.dataset.state).toBe('closed');
+
+		await page.elementLocator(button).hover();
+		await expect.poll(() => getComputedStyle(button).backgroundColor).toBe('rgba(0, 0, 0, 0.25)');
+		expect(button.getBoundingClientRect()).toMatchObject({ width: 67, height: 23 });
+		expect(getComputedStyle(button).color).toBe('rgb(245, 245, 245)');
+		expect(chevron.getBoundingClientRect()).toMatchObject({ width: 16, height: 16 });
+
+		await page.elementLocator(document.body).hover({ position: { x: 500, y: 500 } });
+		await expect
+			.poll(() => getComputedStyle(button).backgroundColor)
+			.toBe('rgba(255, 255, 255, 0.15)');
+		await trigger.click();
+		const menu = page.getByRole('menu');
+		await expect.element(menu).toBeVisible();
+		expect(button.dataset.state).toBe('open');
+		expect(chevron.getAttribute('data-open')).toBe('true');
+		await expect.poll(() => getComputedStyle(button).backgroundColor).toBe('rgba(0, 0, 0, 0.25)');
+		expect(button.getBoundingClientRect()).toMatchObject({ width: 67, height: 23 });
+		expect(getComputedStyle(button).color).toBe('rgb(245, 245, 245)');
+		expect(getComputedStyle(chevron).width).toBe('16px');
+		expect(getComputedStyle(chevron).height).toBe('16px');
+
+		await page.getByRole('menuitemradio', { name: 'LAB' }).hover();
+		await expect.poll(() => getComputedStyle(button).backgroundColor).toBe('rgba(0, 0, 0, 0.25)');
+		await userEvent.keyboard('{Escape}');
+		await expect.element(menu).not.toBeInTheDocument();
+		await expect.element(trigger).toHaveFocus();
+		expect(button.dataset.state).toBe('closed');
+		expect(chevron.getAttribute('data-open')).toBe('false');
+		await expect
+			.poll(() => getComputedStyle(button).backgroundColor)
+			.toBe('rgba(255, 255, 255, 0.15)');
+	});
+
+	it('shows the app-accent focus-visible ring when reached by keyboard', async () => {
+		await render(DropdownSmall, props);
+		await userEvent.keyboard('{Tab}');
+		const trigger = page.getByRole('button', { name: 'Format CMYK' });
+		await expect.element(trigger).toHaveFocus();
+		expect(trigger.element().matches(':focus-visible')).toBe(true);
+		const style = getComputedStyle(trigger.element());
+		expect(style.outlineStyle).toBe('solid');
+		expect(style.outlineWidth).toBe('2px');
+		expect(style.outlineOffset).toBe('2px');
+		expect(style.outlineColor).toBe('rgb(75, 83, 243)');
+	});
+
 	it('fits the selected CMYK label, opens the md option list capped at 188px and selects the last format', async () => {
 		const onValueChange = vi.fn();
 		await render(DropdownSmall, { ...props, onValueChange });
@@ -121,9 +175,27 @@ describe('DropdownSmall', () => {
 		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
 	});
 
-	it('disables the trigger', async () => {
+	it('disables the trigger with 40% opacity, a blocked cursor and no open state', async () => {
 		await render(DropdownSmall, { ...props, disabled: true });
-		await expect.element(page.getByRole('button', { name: 'Format CMYK' })).toBeDisabled();
+		const trigger = page.getByRole('button', { name: 'Format CMYK' });
+		await expect.element(trigger).toBeDisabled();
+		const button = trigger.element();
+		const style = getComputedStyle(button);
+		expect(style.opacity).toBe('0.4');
+		expect(style.cursor).toBe('not-allowed');
+		expect(style.backgroundColor).toBe('rgba(255, 255, 255, 0.15)');
+		expect(style.color).toBe('rgb(245, 245, 245)');
+		expect(button.querySelector('svg')!.getAttribute('data-open')).toBe('false');
+
+		await page.elementLocator(button).hover();
+		await expect
+			.poll(() => getComputedStyle(button).backgroundColor)
+			.toBe('rgba(255, 255, 255, 0.15)');
+		button.focus();
+		expect(document.activeElement).not.toBe(button);
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+		expect(button.dataset.state).toBe('closed');
 	});
 
 	it('keeps the trigger light-ink while the portal list follows the supplied overlay tone', async () => {

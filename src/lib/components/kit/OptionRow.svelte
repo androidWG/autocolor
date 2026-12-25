@@ -11,22 +11,31 @@
 		count?: number;
 		open?: boolean;
 		size?: 'md' | 'sm';
+		disabled?: boolean;
 	};
 
-	let { value, label, index = 0, count = 1, open = true, size = 'md' }: Props = $props();
+	let {
+		value,
+		label,
+		index = 0,
+		count = 1,
+		open = true,
+		size = 'md',
+		disabled = false
+	}: Props = $props();
 	let motionStyle = $derived(
 		`--option-row-open-delay:${dropdownRowDelay(index, count)}ms;--option-row-close-delay:${dropdownRowCloseDelay(index, count)}ms`
 	);
 </script>
 
-<DropdownMenu.RadioItem {value}>
+<DropdownMenu.RadioItem {value} {disabled}>
 	{#snippet child({ props, checked })}
 		<div
 			{...props}
 			data-size={size}
 			data-open={open ? 'true' : 'false'}
 			class={cn(
-				'material-option-row flex h-[34px] w-full motion-option-row cursor-default items-center justify-end gap-2 rounded-control px-3 py-2 text-left font-sans text-[13px] leading-[18px] font-normal outline-none select-none',
+				'material-option-row flex h-[34px] w-full motion-option-row items-center justify-end gap-2 rounded-control px-3 py-2 text-left font-sans text-[13px] leading-[18px] font-normal outline-none select-none',
 				'data-[size=sm]:h-[26px] data-[size=sm]:px-2 data-[size=sm]:py-1 data-[size=sm]:font-display data-[size=sm]:text-[11px] data-[size=sm]:leading-3 data-[size=sm]:[&>svg]:size-3.5'
 			)}
 			style={motionStyle}

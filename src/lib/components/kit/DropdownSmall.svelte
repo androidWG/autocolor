@@ -65,7 +65,7 @@
 	<DropdownMenu.Trigger
 		bind:ref={triggerEl}
 		class={cn(
-			'material-dropdown-small-trigger flex min-w-[67px] shrink-0 items-center font-sans text-[13px] leading-[18px] font-normal outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+			'material-dropdown-small-trigger flex min-w-[67px] shrink-0 items-center font-sans text-[13px] leading-[18px] font-normal outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent focus-visible:outline-solid',
 			className
 		)}
 		aria-label={`${triggerLabel} ${selectedLabel}`.trim()}
