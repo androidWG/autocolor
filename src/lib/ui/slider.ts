@@ -8,10 +8,10 @@ export interface SliderRange {
 }
 
 /** Fraction of the full range that snaps pointer drags to a neutral centre. */
-export const SLIDER_CENTER_SNAP_RATIO = 0.04;
+export const SLIDER_CENTER_SNAP_RATIO = 0.02;
 
 /** Wider release threshold once snapped, preventing oscillation at the snap edge. */
-export const SLIDER_CENTER_RELEASE_RATIO = 0.06;
+export const SLIDER_CENTER_RELEASE_RATIO = 0.03;
 
 /** All adjustment tracks are signed deltas around zero; hue wraps ±180°, others ±100. */
 export function sliderRange(track: SliderTrack): SliderRange {

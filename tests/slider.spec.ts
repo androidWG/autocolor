@@ -44,27 +44,26 @@ describe('slider centre snapping', () => {
 	});
 
 	it('snaps dragged values within the threshold and releases outside it', () => {
-		expect(SLIDER_CENTER_SNAP_RATIO).toBeGreaterThan(0);
-		expect(SLIDER_CENTER_SNAP_RATIO).toBeLessThan(0.1);
+		expect(SLIDER_CENTER_SNAP_RATIO).toBe(0.02);
 
-		// ±100 range: 4% of 200 is a threshold of 8.
+		// ±100 range: 2% of 200 is a threshold of 4.
 		expect(snapSliderValue(0, -100, 100)).toBe(0);
-		expect(snapSliderValue(8, -100, 100)).toBe(0);
-		expect(snapSliderValue(-8, -100, 100)).toBe(0);
-		expect(snapSliderValue(9, -100, 100)).toBe(9);
-		expect(snapSliderValue(-9, -100, 100)).toBe(-9);
+		expect(snapSliderValue(4, -100, 100)).toBe(0);
+		expect(snapSliderValue(-4, -100, 100)).toBe(0);
+		expect(snapSliderValue(5, -100, 100)).toBe(5);
+		expect(snapSliderValue(-5, -100, 100)).toBe(-5);
 
-		// ±180 range: threshold 14.4.
-		expect(snapSliderValue(14, -180, 180)).toBe(0);
-		expect(snapSliderValue(-14, -180, 180)).toBe(0);
-		expect(snapSliderValue(15, -180, 180)).toBe(15);
-		expect(snapSliderValue(-15, -180, 180)).toBe(-15);
+		// ±180 range: threshold 7.2.
+		expect(snapSliderValue(7, -180, 180)).toBe(0);
+		expect(snapSliderValue(-7, -180, 180)).toBe(0);
+		expect(snapSliderValue(8, -180, 180)).toBe(8);
+		expect(snapSliderValue(-8, -180, 180)).toBe(-8);
 
-		// Signed picker channel -128..127: threshold 10.2.
-		expect(snapSliderValue(10, -128, 127)).toBe(0);
-		expect(snapSliderValue(-10, -128, 127)).toBe(0);
-		expect(snapSliderValue(11, -128, 127)).toBe(11);
-		expect(snapSliderValue(-11, -128, 127)).toBe(-11);
+		// Signed picker channel -128..127: threshold 5.1.
+		expect(snapSliderValue(5, -128, 127)).toBe(0);
+		expect(snapSliderValue(-5, -128, 127)).toBe(0);
+		expect(snapSliderValue(6, -128, 127)).toBe(6);
+		expect(snapSliderValue(-6, -128, 127)).toBe(-6);
 	});
 
 	it('never snaps unsigned ranges or non-finite input', () => {
@@ -76,32 +75,32 @@ describe('slider centre snapping', () => {
 	});
 
 	it('uses a wider release threshold so pointer drags near zero cannot oscillate', () => {
+		expect(SLIDER_CENTER_RELEASE_RATIO).toBe(0.03);
 		expect(SLIDER_CENTER_RELEASE_RATIO).toBeGreaterThan(SLIDER_CENTER_SNAP_RATIO);
-		expect(SLIDER_CENTER_RELEASE_RATIO).toBeLessThan(0.1);
 
-		// ±100 range: snap inside 8, release only beyond 12.
-		expect(snapSliderDragValue(8, -100, 100, false)).toEqual({ value: 0, snapped: true });
-		expect(snapSliderDragValue(9, -100, 100, false)).toEqual({ value: 9, snapped: false });
-		expect(snapSliderDragValue(9, -100, 100, true)).toEqual({ value: 0, snapped: true });
-		expect(snapSliderDragValue(12, -100, 100, true)).toEqual({ value: 0, snapped: true });
-		expect(snapSliderDragValue(13, -100, 100, true)).toEqual({ value: 13, snapped: false });
-		expect(snapSliderDragValue(-12, -100, 100, true)).toEqual({ value: 0, snapped: true });
-		expect(snapSliderDragValue(-13, -100, 100, true)).toEqual({ value: -13, snapped: false });
+		// ±100 range: snap inside 4, release only beyond 6.
+		expect(snapSliderDragValue(4, -100, 100, false)).toEqual({ value: 0, snapped: true });
+		expect(snapSliderDragValue(5, -100, 100, false)).toEqual({ value: 5, snapped: false });
+		expect(snapSliderDragValue(5, -100, 100, true)).toEqual({ value: 0, snapped: true });
+		expect(snapSliderDragValue(6, -100, 100, true)).toEqual({ value: 0, snapped: true });
+		expect(snapSliderDragValue(7, -100, 100, true)).toEqual({ value: 7, snapped: false });
+		expect(snapSliderDragValue(-6, -100, 100, true)).toEqual({ value: 0, snapped: true });
+		expect(snapSliderDragValue(-7, -100, 100, true)).toEqual({ value: -7, snapped: false });
 
-		// Crossing the old threshold repeatedly stays latched at zero after entering.
+		// Crossing the snap edge repeatedly stays latched at zero after entering.
 		let latched = false;
-		const results = [9, 8, 9, 8, 9, 12, 13].map((raw) => {
+		const results = [5, 4, 5, 4, 5, 6, 7].map((raw) => {
 			const result = snapSliderDragValue(raw, -100, 100, latched);
 			latched = result.snapped;
 			return result.value;
 		});
-		expect(results).toEqual([9, 0, 0, 0, 0, 0, 13]);
+		expect(results).toEqual([5, 0, 0, 0, 0, 0, 7]);
 
-		// Signed picker channel -128..127: snap inside 10.2, release beyond 15.3.
-		expect(snapSliderDragValue(10, -128, 127, false)).toEqual({ value: 0, snapped: true });
-		expect(snapSliderDragValue(11, -128, 127, false)).toEqual({ value: 11, snapped: false });
-		expect(snapSliderDragValue(15, -128, 127, true)).toEqual({ value: 0, snapped: true });
-		expect(snapSliderDragValue(16, -128, 127, true)).toEqual({ value: 16, snapped: false });
+		// Signed picker channel -128..127: snap inside 5.1, release beyond 7.65.
+		expect(snapSliderDragValue(5, -128, 127, false)).toEqual({ value: 0, snapped: true });
+		expect(snapSliderDragValue(6, -128, 127, false)).toEqual({ value: 6, snapped: false });
+		expect(snapSliderDragValue(7, -128, 127, true)).toEqual({ value: 0, snapped: true });
+		expect(snapSliderDragValue(8, -128, 127, true)).toEqual({ value: 8, snapped: false });
 
 		// Unsigned ranges never latch or snap.
 		expect(snapSliderDragValue(2, 0, 100, true)).toEqual({ value: 2, snapped: false });

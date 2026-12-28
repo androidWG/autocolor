@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { COLOR_FORMATS } from '#lib/color/color';
@@ -305,16 +306,42 @@ describe('ColorPicker sliders and format', () => {
 
 			const thumb = screen.getByRole('slider', { name: channel }).element();
 			const box = thumb.closest<HTMLElement>('[data-slider-root]')!.getBoundingClientRect();
+			const center = box.left + box.width * (128 / 255);
+			const at = (units: number) => center + (units / 255) * box.width;
+			const y = box.top + box.height / 2;
 			thumb.dispatchEvent(
 				new PointerEvent('pointerdown', {
 					bubbles: true,
 					pointerId: 1,
 					button: 0,
-					clientX: box.left + box.width / 2 + 1,
-					clientY: box.top + box.height / 2
+					clientX: at(5),
+					clientY: y
 				})
 			);
 			await expect.poll(() => (field.element() as HTMLInputElement).value).toBe('0');
+
+			document.dispatchEvent(
+				new PointerEvent('pointermove', {
+					bubbles: true,
+					pointerId: 1,
+					clientX: at(7),
+					clientY: y
+				})
+			);
+			await tick();
+			expect((field.element() as HTMLInputElement).value).toBe('0');
+
+			document.dispatchEvent(
+				new PointerEvent('pointermove', {
+					bubbles: true,
+					pointerId: 1,
+					clientX: at(8),
+					clientY: y
+				})
+			);
+			await expect
+				.poll(() => Number((field.element() as HTMLInputElement).value))
+				.toBeGreaterThan(7.65);
 			document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
 			await screen.unmount();
 		}

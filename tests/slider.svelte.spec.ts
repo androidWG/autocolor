@@ -316,7 +316,7 @@ describe('Slider', () => {
 			const box = root.getBoundingClientRect();
 			const center = box.left + box.width / 2;
 			const y = box.top + box.height / 2;
-			const thresholdPixels = (box.width * 0.04) / 2;
+			const thresholdPixels = box.width * 0.02;
 			const inside = center + Math.max(1, thresholdPixels * 0.5);
 
 			thumb.dispatchEvent(
@@ -361,7 +361,7 @@ describe('Slider', () => {
 			await userEvent.keyboard('{ArrowRight}');
 			const keyboardValue = onValueChange.mock.calls.at(-1)?.[0] as number;
 			expect(keyboardValue).toBeGreaterThan(0);
-			expect(keyboardValue).toBeLessThanOrEqual((max - min) * 0.04);
+			expect(keyboardValue).toBeLessThanOrEqual((max - min) * 0.02);
 			await screen.unmount();
 		}
 	});
@@ -539,36 +539,36 @@ describe('Slider', () => {
 				bubbles: true,
 				pointerId: 1,
 				button: 0,
-				clientX: at(9),
+				clientX: at(7),
 				clientY: y
 			})
 		);
-		await expect.element(field).toHaveValue('+9');
+		await expect.element(field).toHaveValue('+7');
 
-		move(8);
+		move(4);
 		await expect.element(field).toHaveValue('0');
 		expect(thumb.getAttribute('aria-valuenow')).toBe('0');
 		const callsAtLatch = onValueChange.mock.calls.length;
 
-		for (const units of [9, 11, 8, -9, 12]) {
+		for (const units of [5, 6, 4, -5, 6]) {
 			move(units);
 			expect(onValueChange.mock.calls.length).toBe(callsAtLatch);
 			expect(thumb.getAttribute('aria-valuenow')).toBe('0');
 		}
 		await expect.element(field).toHaveValue('0');
 
-		move(15);
+		move(8);
 		const released = onValueChange.mock.calls.at(-1)?.[0] as number;
-		expect(released).toBeGreaterThan(12);
+		expect(released).toBeGreaterThan(6);
 		await expect.element(field).toHaveValue(`+${released}`);
 		expect(thumb.getAttribute('aria-valuenow')).toBe(String(released));
 
-		move(8);
+		move(4);
 		expect(onValueChange).toHaveBeenLastCalledWith(0);
 		await expect.element(field).toHaveValue('0');
 		expect(thumb.getAttribute('aria-valuenow')).toBe('0');
 		const callsAfterReturn = onValueChange.mock.calls.length;
-		move(9);
+		move(5);
 		expect(onValueChange.mock.calls.length).toBe(callsAfterReturn);
 		expect(thumb.getAttribute('aria-valuenow')).toBe('0');
 

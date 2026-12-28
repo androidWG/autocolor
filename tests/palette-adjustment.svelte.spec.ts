@@ -120,7 +120,7 @@ describe('PaletteAdjustment', () => {
 			const box = hue.closest<HTMLElement>('[data-slider-root]')!.getBoundingClientRect();
 			const center = box.left + box.width / 2;
 			const y = box.top + box.height / 2;
-			const inside = center + Math.max(1, (box.width * 0.04) / 4);
+			const inside = center + Math.max(1, box.width * 0.02 * 0.5);
 
 			hue.dispatchEvent(
 				new PointerEvent('pointerdown', {
