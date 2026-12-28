@@ -90,6 +90,24 @@ export async function splitLabels(card: Locator): Promise<[string, string]> {
 	return [texts[0]?.trim() ?? '', texts[1]?.trim() ?? ''];
 }
 
+export async function expectSplitHoverOuterNotch(card: Locator): Promise<void> {
+	const surface = card.locator('.motion-swatch-surface');
+	await expect
+		.poll(async () => (await surface.locator('path').first().getAttribute('d')) ?? '')
+		.toContain(' V 21 C ');
+	const { width, d } = await surface.evaluate((svg) => {
+		const viewBox = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+		const first = svg.querySelector('path')?.getAttribute('d') ?? '';
+		return { width: viewBox[2] ?? 0, d: first };
+	});
+	const left = Math.floor((width - 49) / 2);
+	expect(d.startsWith(`M 24 0 H ${left - 18} C `)).toBe(true);
+	expect(d).toContain(` ${left} 18 V 21 C `);
+	expect(d).toContain(` H ${left + 27} C `);
+	expect(d).toContain(` ${left + 49} 21 V 18 C `);
+	expect(d).toContain(` ${left + 67} 0 H `);
+}
+
 export async function expectAttributeAbsent(locator: Locator, name: string): Promise<void> {
 	await expect(locator).not.toHaveAttribute(name, /.*/);
 }

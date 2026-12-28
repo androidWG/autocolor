@@ -43,8 +43,8 @@ test('split and Tweak precedence return to split after Shades exits', async ({ p
 	await expect(card).toHaveAttribute('data-view', 'split');
 	await expectAttributeAbsent(card, 'data-shades-open');
 	await expect(card).toHaveAttribute('data-split-controls-open', 'true');
-	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
-	await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'visible');
+	await expect(card.locator('[data-split-part="simulated"]')).toHaveCSS('visibility', 'visible');
 	await expect(card.locator('svg[viewBox="0 0 16 36"]')).toHaveCount(1);
 	await expect(card.getByRole('button', { name: 'Shades' })).toBeFocused();
 	await page.locator('h1').click();

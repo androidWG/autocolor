@@ -184,27 +184,30 @@ export async function assertSplitControlsPlacement(
 	const original = partOf(card, 'original');
 	const bottom = partOf(card, variant.bottomPart);
 	expect(getComputedStyle(original).visibility).toBe('visible');
+	expect(getComputedStyle(bottom).visibility).toBe('visible');
 	const originalOffsetBefore = original.getBoundingClientRect().top - cardBox.top;
 
 	await hoverCard(card);
 	await expect.poll(() => controls.dataset.controlsState).toBe('open');
 	await expect.poll(() => card.dataset.splitControlsOpen).toBe('true');
+	await expect
+		.poll(() =>
+			Math.round(original.getBoundingClientRect().top - controls.getBoundingClientRect().bottom)
+		)
+		.toBe(24);
 	cardBox = card.getBoundingClientRect();
 	const controlsBox = controls.getBoundingClientRect();
 	expect(controlsBox.left + controlsBox.width / 2).toBeCloseTo(cardBox.left + cardBox.width / 2, 0);
 	expect(controlsBox.top).toBeGreaterThan(cardBox.top);
 	expect(controlsBox.bottom).toBeLessThan(cardBox.top + halfHeight);
 
-	expect(getComputedStyle(original).visibility).toBe('hidden');
+	expect(getComputedStyle(original).visibility).toBe('visible');
 	const originalPrefix = original.querySelector<HTMLElement>('.sr-only')!;
-	expect(getComputedStyle(originalPrefix).visibility).toBe('hidden');
-	const originalBoxHidden = original.getBoundingClientRect();
-	expect(originalBoxHidden.top - cardBox.top).toBeCloseTo(originalOffsetBefore, 1);
-	expect(originalBoxHidden.height).toBeGreaterThan(0);
+	expect(getComputedStyle(originalPrefix).visibility).toBe('visible');
 	const originalButton = copyButtonOf(original);
 	originalButton.focus();
-	expect(document.activeElement).not.toBe(originalButton);
-
+	expect(document.activeElement).toBe(originalButton);
+	originalButton.blur();
 	expect(getComputedStyle(bottom).visibility).toBe('visible');
 	const bottomCode = bottom.querySelector<HTMLElement>('.material-color-code')!;
 	const bottomBox = bottomCode.getBoundingClientRect();
@@ -215,6 +218,10 @@ export async function assertSplitControlsPlacement(
 	await expect.poll(() => controls.dataset.controlsState).toBe('hidden');
 	await expect.poll(() => card.dataset.splitControlsOpen).toBeUndefined();
 	expect(getComputedStyle(original).visibility).toBe('visible');
+	expect(original.getBoundingClientRect().top - card.getBoundingClientRect().top).toBeCloseTo(
+		originalOffsetBefore,
+		1
+	);
 	originalButton.focus();
 	expect(document.activeElement).toBe(originalButton);
 	originalButton.blur();
@@ -248,7 +255,13 @@ export async function assertSplitLockedRest(
 		await hoverCard(card);
 		await expect.poll(() => controls.dataset.controlsState).toBe('open');
 		await expect.poll(() => card.dataset.splitControlsOpen).toBe('true');
-		expect(getComputedStyle(original).visibility).toBe('hidden');
+		expect(getComputedStyle(original).visibility).toBe('visible');
+		expect(getComputedStyle(bottom).visibility).toBe('visible');
+		await expect
+			.poll(() =>
+				Math.round(original.getBoundingClientRect().top - controls.getBoundingClientRect().bottom)
+			)
+			.toBe(24);
 
 		await hoverOutside(card);
 		await expect.poll(() => controls.dataset.controlsState).toBe('locked-rest');
@@ -287,19 +300,26 @@ export async function assertSplitPickerOpen(
 		variant.bottomPart
 	]);
 	expect(card.querySelectorAll('[data-split-part]')).toHaveLength(2);
+	expect(card.querySelectorAll('.material-color-code')).toHaveLength(2);
 	expect(getComputedStyle(original).visibility).toBe('hidden');
 	expect(getComputedStyle(bottom).visibility).toBe('visible');
 	const originalButton = copyButtonOf(original);
 	originalButton.focus();
 	expect(document.activeElement).not.toBe(originalButton);
+	const bottomButton = copyButtonOf(bottom);
+	bottomButton.focus();
+	expect(document.activeElement).toBe(bottomButton);
+	bottomButton.blur();
+	expect(bottom.querySelectorAll('.material-color-code')).toHaveLength(1);
 	const bottomCode = bottom.querySelector<HTMLElement>('.material-color-code')!;
 	const bottomBox = bottomCode.getBoundingClientRect();
 	expect(bottomBox.top + bottomBox.height / 2).toBeGreaterThan(box.top + halfHeight);
 	expect(bottomBox.top + bottomBox.height / 2).toBeLessThan(box.bottom);
-	copyButtonOf(bottom).click();
+	bottomButton.click();
 	expect(onCopyHex).toHaveBeenLastCalledWith(`#${variant.bottomHex}`);
 
 	const frame = pickerFrameOf(card);
+	expect(frame.querySelector('.material-color-code')).toBeNull();
 	expect(frame.querySelector('button[aria-label="Close colour picker"]')).toBeNull();
 	expect(getComputedStyle(frame).paddingTop).toBe('40px');
 	const picker = frame.querySelector<HTMLElement>('.material-picker-card')!;
@@ -342,9 +362,18 @@ export async function assertSplitPickerOpen(
 	expect(restoredPaths[0].getAttribute('d')).not.toBe(openTop);
 	expect(restoredPaths[1].getAttribute('d')).toBe(closedBottom);
 	const restoredOriginal = partOf(card, 'original');
+	const restoredBottom = partOf(card, variant.bottomPart);
+	await expect.poll(() => getComputedStyle(restoredOriginal).visibility).toBe('visible');
+	await expect.poll(() => getComputedStyle(restoredBottom).visibility).toBe('visible');
+	await expect.poll(() => getComputedStyle(restoredOriginal).opacity).toBe('1');
+	await expect.poll(() => getComputedStyle(restoredBottom).opacity).toBe('1');
 	await hoverOutside(card);
 	await expect.poll(() => card.dataset.splitControlsOpen).toBeUndefined();
 	expect(getComputedStyle(restoredOriginal).visibility).toBe('visible');
+	copyButtonOf(restoredOriginal).click();
+	expect(onCopyHex).toHaveBeenLastCalledWith('#2274a5');
+	copyButtonOf(restoredBottom).click();
+	expect(onCopyHex).toHaveBeenLastCalledWith(`#${variant.bottomHex}`);
 }
 
 export async function assertSplitPickerShortViewport(variant: SplitVariant): Promise<void> {

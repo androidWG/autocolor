@@ -107,11 +107,10 @@ test('normal palette interactions remain available in colorblind mode', async ({
 	await page.keyboard.press('Space');
 	await expect.poll(async () => (await readStored(page)).colours[1]).toBe('123456');
 
-	// Split view deliberately disables Contrast Check entry; Shift+C/digits do nothing there.
+	// Split view omits Contrast Check and suppresses keyboard entry; Shift+C/digits do nothing there.
 	await swatches.nth(1).hover();
-	const contrastButton = swatches.nth(1).getByRole('button', { name: 'Check contrast' });
-	await expect(contrastButton).toBeDisabled();
-	await expect(contrastButton).toHaveAttribute('aria-disabled', 'true');
+	await expect(swatches.nth(1).getByRole('button', { name: 'Check contrast' })).toHaveCount(0);
+	await expect(swatches.nth(1).locator('.material-swatch-actions-contrast')).toHaveCount(0);
 	await page.keyboard.press('Shift+C');
 	await expect(header).toHaveAttribute('data-mode', 'colorblind');
 	for (let index = 0; index < 3; index += 1) {

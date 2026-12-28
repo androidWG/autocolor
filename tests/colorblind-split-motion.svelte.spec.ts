@@ -73,8 +73,12 @@ async function assertSplitMotionSnapped(mechanism: 'os' | 'manual'): Promise<voi
 		await hoverCard(card);
 		await expect.poll(() => controls.dataset.controlsState).toBe('open');
 		expect(card.dataset.splitControlsOpen).toBe('true');
-		expect(getComputedStyle(original).visibility).toBe('hidden');
-		expect(getComputedStyle(original).opacity).toBe('0');
+		expect(getComputedStyle(original).visibility).toBe('visible');
+		expect(getComputedStyle(original).opacity).toBe('1');
+		expect(getComputedStyle(original).position).toBe('relative');
+		expect(
+			Math.round(original.getBoundingClientRect().top - controls.getBoundingClientRect().bottom)
+		).toBe(24);
 		expect(seconds(getComputedStyle(controls).transitionDuration).every((part) => part === 0)).toBe(
 			true
 		);
@@ -84,6 +88,7 @@ async function assertSplitMotionSnapped(mechanism: 'os' | 'manual'): Promise<voi
 		expect(card.dataset.splitControlsOpen).toBeUndefined();
 		expect(getComputedStyle(original).visibility).toBe('visible');
 		expect(getComputedStyle(original).opacity).toBe('1');
+		expect(getComputedStyle(original).position).toBe('static');
 		expect(original.getAnimations()).toHaveLength(0);
 		expect(getComputedStyle(original).transitionDuration).toBe('0s');
 		expect(seconds(getComputedStyle(controls).transitionDuration).every((part) => part === 0)).toBe(
@@ -184,7 +189,7 @@ describe('SwatchCard colorblind split motion', () => {
 	});
 
 	for (const mechanism of ['os', 'manual'] as const) {
-		it(`snaps split motion, controls and label visibility under ${mechanism === 'os' ? 'OS' : 'manual'} reduced motion`, async () => {
+		it(`snaps split motion, controls and code visibility under ${mechanism === 'os' ? 'OS' : 'manual'} reduced motion`, async () => {
 			await assertSplitMotionSnapped(mechanism);
 		});
 	}
@@ -207,12 +212,23 @@ describe('SwatchCard colorblind split motion', () => {
 					seconds(getComputedStyle(element).transitionDuration).every((part) => part === 0)
 				).toBe(true);
 			}
+			const original = partOf(card, 'original');
+			const simulated = partOf(card, 'simulated');
+			expect(getComputedStyle(original).visibility).toBe('hidden');
+			expect(getComputedStyle(original).opacity).toBe('0');
+			expect(getComputedStyle(simulated).visibility).toBe('visible');
+			expect(getComputedStyle(simulated).opacity).toBe('1');
 			expect(splitPaths(card)[1].getAttribute('d')).not.toBe(closedBottom);
 			pickerFrameOf(card).focus();
 			await userEvent.keyboard('{Escape}');
 			await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
 			expect(arrowOf(card)).not.toBeNull();
 			expect(splitPaths(card)[1].getAttribute('d')).toBe(closedBottom);
+			for (const part of [original, simulated]) {
+				expect(getComputedStyle(part).visibility).toBe('visible');
+				expect(getComputedStyle(part).opacity).toBe('1');
+				expect(part.getAnimations()).toHaveLength(0);
+			}
 			expect(card.querySelectorAll('[title]')).toHaveLength(0);
 		});
 	});

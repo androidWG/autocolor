@@ -171,7 +171,10 @@ test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commi
 		'visibility',
 		'hidden'
 	);
-	await expect(cards.nth(2).locator('[data-split-part="preview"]')).toBeVisible();
+	await expect(cards.nth(2).locator('[data-split-part="preview"]')).toHaveCSS(
+		'visibility',
+		'visible'
+	);
 	await page.getByLabel('Hex value').fill('123456');
 	await page.keyboard.press('Enter');
 	await expect.poll(async () => (await readStored(page)).colours[2]).toBe('123456');
@@ -433,7 +436,7 @@ test('Tweak palette shortcuts stay live on committed state while typing and cont
 	await page.keyboard.press('Escape');
 	await expect(hue).toHaveValue('+30');
 
-	// Shift+C and the disabled contrast action cannot enter Contrast Check in Tweak.
+	// Shift+C and the omitted split contrast action cannot enter Contrast Check in Tweak.
 	await page.locator('h1').click();
 	await page.keyboard.press('Shift+C');
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
@@ -448,9 +451,8 @@ test('Tweak palette shortcuts stay live on committed state while typing and cont
 	}
 	await moveOutside(page);
 	await cards.nth(1).hover();
-	const contrast = cards.nth(1).getByRole('button', { name: 'Check contrast' });
-	await expect(contrast).toBeDisabled();
-	await expect(contrast).toHaveAttribute('aria-disabled', 'true');
+	await expect(cards.nth(1).getByRole('button', { name: 'Check contrast' })).toHaveCount(0);
+	await expect(cards.nth(1).locator('.material-swatch-actions-contrast')).toHaveCount(0);
 });
 
 test('Tweak restore clears impossible activeView combinations and stale inactive drafts', async ({

@@ -38,6 +38,15 @@ import '../src/routes/layout.css';
 
 const COLORBLIND_DEFAULTS = { hex: '2274a5', mode: 'protanopia' } as const;
 
+const GLASS_FOR_TONE = {
+	light: { ink: 'rgb(245, 245, 245)', fill: 'rgba(0, 0, 0, 0.25)', stroke: 'rgba(0, 0, 0, 0.2)' },
+	dark: {
+		ink: 'rgb(25, 25, 25)',
+		fill: 'rgba(255, 255, 255, 0.35)',
+		stroke: 'rgba(255, 255, 255, 0.2)'
+	}
+} as const;
+
 const colorblindModel = colorblindSplitPalette(['2274a5'], 'protanopia')[0];
 const tweakModel = tweakPreviewPalette(['2274a5'], [false], TWEAK_SPLIT_VALUES)[0];
 
@@ -153,6 +162,63 @@ describe('shared split chrome', () => {
 				expect(card.querySelectorAll('[title]')).toHaveLength(0);
 			});
 
+			it('turns only the hovered transparent color code glass and keeps both codes copyable outside picker-open', async () => {
+				const onCopyHex = vi.fn();
+				const screen = await variant.render({ hex: '2274a5', onCopyHex });
+				const card = cardOf(screen.container);
+				const original = partOf(card, 'original');
+				const bottom = partOf(card, variant.bottomPart);
+				const originalCode = original.querySelector<HTMLElement>('.material-color-code')!;
+				const bottomCode = bottom.querySelector<HTMLElement>('.material-color-code')!;
+				const originalTone = GLASS_FOR_TONE[overlayToneFor('2274a5')];
+				const bottomTone = GLASS_FOR_TONE[overlayToneFor(variant.bottomHex)];
+				const restFill = 'rgba(0, 0, 0, 0)';
+
+				await hoverCard(card);
+				await expect.poll(() => card.dataset.splitControlsOpen).toBe('true');
+				expect(getComputedStyle(originalCode).backgroundColor).toBe(restFill);
+				expect(getComputedStyle(bottomCode).backgroundColor).toBe(restFill);
+				expect(getComputedStyle(originalCode).boxShadow).toBe('none');
+				expect(getComputedStyle(bottomCode).boxShadow).toBe('none');
+
+				await page.elementLocator(copyButtonOf(original)).hover();
+				await expect
+					.poll(() => getComputedStyle(originalCode).backgroundColor)
+					.toBe(originalTone.fill);
+				await expect.poll(() => getComputedStyle(originalCode).color).toBe(originalTone.ink);
+				await expect.poll(() => getComputedStyle(originalCode).boxShadow).not.toBe('none');
+				await expect
+					.poll(() => getComputedStyle(originalCode, '::before').backgroundColor)
+					.toBe(originalTone.stroke);
+				await expect.poll(() => getComputedStyle(originalCode, '::after').opacity).toBe('1');
+				expect(getComputedStyle(bottomCode).backgroundColor).toBe(restFill);
+				expect(getComputedStyle(bottomCode).boxShadow).toBe('none');
+
+				await page.elementLocator(copyButtonOf(bottom)).hover();
+				await expect.poll(() => getComputedStyle(bottomCode).backgroundColor).toBe(bottomTone.fill);
+				await expect.poll(() => getComputedStyle(bottomCode).color).toBe(bottomTone.ink);
+				await expect.poll(() => getComputedStyle(bottomCode).boxShadow).not.toBe('none');
+				await expect.poll(() => getComputedStyle(originalCode).backgroundColor).toBe(restFill);
+				await expect.poll(() => getComputedStyle(originalCode).boxShadow).toBe('none');
+				await expect.poll(() => getComputedStyle(originalCode, '::after').opacity).toBe('0');
+
+				const originalButton = copyButtonOf(original);
+				const bottomButton = copyButtonOf(bottom);
+				originalButton.focus();
+				expect(document.activeElement).toBe(originalButton);
+				originalButton.click();
+				expect(onCopyHex).toHaveBeenLastCalledWith('#2274a5');
+				bottomButton.focus();
+				expect(document.activeElement).toBe(bottomButton);
+				bottomButton.click();
+				expect(onCopyHex).toHaveBeenLastCalledWith(`#${variant.bottomHex}`);
+
+				await hoverOutside(card);
+				await expect.poll(() => getComputedStyle(bottomCode).backgroundColor).toBe(restFill);
+				expect(card.dataset.view).toBe('split');
+				expect(card.dataset.locked).toBe('false');
+			});
+
 			it('uses app-theme muted ink for the split arrow in dark theme', async () => {
 				const screen = await variant.render({ theme: 'dark' });
 				const card = cardOf(screen.container);
@@ -201,7 +267,7 @@ describe('shared split chrome', () => {
 				}
 			});
 
-			it('reuses split hover controls, actions, add bubble, Shades and copy', async () => {
+			it('reuses split hover controls, grip-only actions, add bubble, Shades and copy', async () => {
 				const onCopyHex = vi.fn();
 				const onRemove = vi.fn();
 				const onToggleLock = vi.fn();
@@ -222,20 +288,46 @@ describe('shared split chrome', () => {
 				expect(controls.dataset.controlsState).toBe('hidden');
 				expect(card.dataset.splitControlsOpen).toBeUndefined();
 				expect(getComputedStyle(original).visibility).toBe('visible');
+				expect(getComputedStyle(bottom).visibility).toBe('visible');
 
 				await hoverCard(card);
 				await expect.poll(() => controls.dataset.controlsState).toBe('open');
 				await expect.poll(() => card.dataset.splitControlsOpen).toBe('true');
+				await expect
+					.poll(() =>
+						Math.round(
+							original.getBoundingClientRect().top - controls.getBoundingClientRect().bottom
+						)
+					)
+					.toBe(24);
 				const box = controls.getBoundingClientRect();
 				expect(box.left + box.width / 2).toBeCloseTo(cardBox.left + cardBox.width / 2, 0);
 				expect(box.top).toBeGreaterThan(cardBox.top);
 				expect(box.bottom).toBeLessThan(cardBox.top + halfHeight);
-				expect(getComputedStyle(original).visibility).toBe('hidden');
+				expect(getComputedStyle(original).visibility).toBe('visible');
 				expect(getComputedStyle(bottom).visibility).toBe('visible');
+				expect(getComputedStyle(original).opacity).toBe('1');
 
 				const actions = card.querySelector<HTMLElement>('.material-swatch-actions')!;
 				expect(actions.inert).toBe(false);
 				expect(actions.dataset.actionsState).toBe('open');
+				await expect
+					.poll(() =>
+						Math.round(actions.getBoundingClientRect().top - card.getBoundingClientRect().top)
+					)
+					.toBe(0);
+				const settledCardBox = card.getBoundingClientRect();
+				const actionsBox = actions.getBoundingClientRect();
+				expect(actionsBox.width).toBeCloseTo(36, 0);
+				expect(actionsBox.height).toBeCloseTo(36, 0);
+				expect(actionsBox.left + actionsBox.width / 2).toBeCloseTo(
+					settledCardBox.left + settledCardBox.width / 2,
+					0
+				);
+				expect(actionsBox.top).toBeCloseTo(settledCardBox.top, 0);
+				expect(actions.querySelector('.material-swatch-actions-contrast')).toBeNull();
+				expect(actions.querySelector('[aria-label="Check contrast"]')).toBeNull();
+				expect(actions.querySelectorAll('button')).toHaveLength(0);
 				const grip = card.querySelector<HTMLElement>('[aria-label="Drag"]')!;
 				expect(grip.getAttribute('role')).toBe('button');
 				expect(grip.getAttribute('tabindex')).toBe('0');
@@ -246,11 +338,17 @@ describe('shared split chrome', () => {
 				expect(addButton).not.toBeNull();
 				await expect.poll(() => getComputedStyle(addButton).opacity).toBe('1');
 
-				copyButtonOf(bottom).click();
-				expect(onCopyHex).toHaveBeenLastCalledWith(`#${variant.bottomHex}`);
-				copyButtonOf(original).click();
+				const originalButton = copyButtonOf(original);
+				const bottomButton = copyButtonOf(bottom);
+				originalButton.focus();
+				expect(document.activeElement).toBe(originalButton);
+				bottomButton.focus();
+				expect(document.activeElement).toBe(bottomButton);
+				originalButton.click();
 				expect(onCopyHex).toHaveBeenLastCalledWith('#2274a5');
-				await page.elementLocator(copyButtonOf(bottom)).hover();
+				bottomButton.click();
+				expect(onCopyHex).toHaveBeenLastCalledWith(`#${variant.bottomHex}`);
+				await page.elementLocator(bottomButton).hover();
 				await expect.element(page.getByRole('tooltip')).toBeVisible();
 				await expect.element(page.getByRole('tooltip')).toHaveTextContent('Copy color HEX code');
 
@@ -278,50 +376,33 @@ describe('shared split chrome', () => {
 				expect(card.querySelectorAll('[title]')).toHaveLength(0);
 			});
 
-			it('keeps the contrast action disabled on split cards', async () => {
-				const onContrastSelect = vi.fn();
-				const onContrastDragStart = vi.fn();
-				const onContrastDragEnd = vi.fn();
-				const screen = await variant.render({
-					hex: '2274a5',
-					onContrastSelect,
-					onContrastDragStart,
-					onContrastDragEnd
-				});
+			it('omits the Contrast Check action on split cards while keeping the grip action', async () => {
+				const screen = await variant.render({ hex: '2274a5' });
 				const card = cardOf(screen.container);
 				await hoverCard(card);
 				const actions = card.querySelector<HTMLElement>('.material-swatch-actions')!;
 				expect(actions.inert).toBe(false);
-				const contrast = screen
-					.getByRole('button', { name: 'Check contrast' })
-					.element() as HTMLButtonElement;
-				expect(contrast.disabled).toBe(true);
-				expect(contrast.getAttribute('aria-disabled')).toBe('true');
-				expect(contrast.getAttribute('aria-keyshortcuts')).toBeNull();
-				expect(contrast.getAttribute('draggable')).not.toBe('true');
-				expect(contrast.getAttribute('title')).toBeNull();
-				contrast.focus();
-				expect(document.activeElement).not.toBe(contrast);
-				contrast.click();
-				contrast.dispatchEvent(
-					new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+				expect(actions.dataset.actionsState).toBe('open');
+				expect(actions.querySelector('.material-swatch-actions-contrast')).toBeNull();
+				expect(actions.querySelectorAll('button')).toHaveLength(0);
+				expect(card.querySelectorAll('[aria-label="Check contrast"]')).toHaveLength(0);
+				expect(card.querySelectorAll('[aria-keyshortcuts="Shift+C"]')).toHaveLength(0);
+				const grip = actions.querySelector<HTMLElement>('[aria-label="Drag"]')!;
+				expect(grip).not.toBeNull();
+				await expect
+					.poll(() =>
+						Math.round(actions.getBoundingClientRect().top - card.getBoundingClientRect().top)
+					)
+					.toBe(0);
+				const actionsBox = actions.getBoundingClientRect();
+				const settledCardBox = card.getBoundingClientRect();
+				expect(actionsBox.width).toBeCloseTo(36, 0);
+				expect(actionsBox.height).toBeCloseTo(36, 0);
+				expect(actionsBox.left + actionsBox.width / 2).toBeCloseTo(
+					settledCardBox.left + settledCardBox.width / 2,
+					0
 				);
-				contrast.dispatchEvent(
-					new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
-				);
-				contrast.dispatchEvent(
-					new DragEvent('dragstart', {
-						bubbles: true,
-						cancelable: true,
-						dataTransfer: new DataTransfer()
-					})
-				);
-				contrast.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
-				expect(onContrastSelect).not.toHaveBeenCalled();
-				expect(onContrastDragStart).not.toHaveBeenCalled();
-				expect(onContrastDragEnd).not.toHaveBeenCalled();
-				await page.elementLocator(contrast).hover();
-				await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+				expect(actionsBox.top).toBeCloseTo(settledCardBox.top, 0);
 			});
 
 			it('ignores contrast drag MIME while reorder drag and keyboard move still work', async () => {
@@ -386,7 +467,7 @@ describe('shared split chrome', () => {
 				expect(onMove).toHaveBeenCalledWith(0, 1);
 			});
 
-			it('opens the hover outer notch on the top split half while leaving the bottom path unchanged', async () => {
+			it('matches the Figma Hover Split outer notch on the top split half while leaving the bottom path unchanged', async () => {
 				const screen = await variant.render();
 				const card = cardOf(screen.container);
 				const topPath = () => splitPaths(card)[0].getAttribute('d') ?? '';
@@ -394,17 +475,22 @@ describe('shared split chrome', () => {
 				const beforeTop = topPath();
 				const beforeBottom = bottomPath();
 				await hoverCard(card);
-				await expect.poll(() => topPath()).not.toBe(beforeTop);
+				await expect
+					.poll(() => topPath())
+					.toContain(
+						'M 24 0 H 82 C 91.941 0 100 8.059 100 18 V 21 C 100 33.15 109.85 43 122 43 H 127 C 139.15 43 149 33.15 149 21 V 18 C 149 8.059 157.059 0 167 0 H 226'
+					);
+				expect(topPath()).not.toBe(beforeTop);
 				expect(bottomPath()).toBe(beforeBottom);
 			});
 
 			for (const size of SPLIT_SIZES) {
-				it(`keeps split controls placement and original-label hiding at ${size.label}`, async () => {
+				it(`keeps split controls placement and both codes visible and copyable at ${size.label}`, async () => {
 					await assertSplitControlsPlacement(variant, size);
 				});
 			}
 
-			it('keeps the split locked-rest circle in the top half and restores the original label', async () => {
+			it('keeps the split locked-rest circle in the top half and both codes visible', async () => {
 				await assertSplitLockedRest(variant, SPLIT_SIZES);
 			});
 

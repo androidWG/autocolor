@@ -1,6 +1,7 @@
 import { expect, test } from './helpers/fixtures';
 import type { Locator, Page } from '@playwright/test';
 import {
+	expectSplitHoverOuterNotch,
 	moveOutside,
 	readStored,
 	seedAndReload,
@@ -42,15 +43,14 @@ test('Tweak reuses colorblind split interactions and keeps the draft preview liv
 	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'tweak');
 	await expectPreviewFaces(cards, BASE_COLOURS, EXPECTED_LOCKED0);
 
-	// Copy both split halves; clipboard-only. The original button is hidden while
-	// hover controls are open, so trigger it without hovering the split card.
+	// Copy both split halves; clipboard-only. Both stay visible and clickable outside picker mode.
 	await moveOutside(page);
-	await cards
-		.nth(1)
-		.locator('[data-split-part="original"] button')
-		.evaluate((element) => (element as HTMLButtonElement).click());
+	const splitCard = cards.nth(1);
+	await splitCard.hover();
+	await expect(splitCard).toHaveAttribute('data-split-controls-open', 'true');
+	await splitCard.locator('[data-split-part="original"] button').click();
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#632B30');
-	await cards.nth(1).locator('[data-split-part="preview"] button').click();
+	await splitCard.locator('[data-split-part="preview"] button').click();
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#82613B');
 	let stored = await readStored(page);
 	expect(stored.colours).toEqual(BASE_COLOURS);
@@ -123,11 +123,26 @@ test('Tweak reuses colorblind split interactions and keeps the draft preview liv
 	expect(stored.locked[1]).toBe(true);
 	expect(stored.locked[0]).toBe(false);
 
-	// Contrast action is disabled in Tweak split.
+	// Contrast action is omitted in Tweak split while the grip action remains.
 	await moveOutside(page);
 	await cards.nth(1).hover();
-	const contrast = cards.nth(1).getByRole('button', { name: 'Check contrast' });
-	await expect(contrast).toBeDisabled();
-	await expect(contrast).toHaveAttribute('aria-disabled', 'true');
-	await expect(contrast).not.toHaveAttribute('aria-keyshortcuts', /.*/);
+	const actions = cards.nth(1).locator('.material-swatch-actions');
+	await expect(actions).toHaveAttribute('data-actions-state', 'open');
+	await expect(cards.nth(1).getByRole('button', { name: 'Check contrast' })).toHaveCount(0);
+	await expect(actions.locator('.material-swatch-actions-contrast')).toHaveCount(0);
+	await expect(actions.getByRole('button', { name: 'Drag' })).toBeVisible();
+	const actionsBox = (await actions.boundingBox())!;
+	expect(actionsBox.width).toBeCloseTo(36, 0);
+	expect(actionsBox.height).toBeCloseTo(36, 0);
+	const controls = cards.nth(1).locator('.material-swatch-controls');
+	const originalPart = cards.nth(1).locator('[data-split-part="original"]');
+	await expect(controls).toHaveAttribute('data-controls-state', 'open');
+	await expect
+		.poll(async () => {
+			const controlsBox = (await controls.boundingBox())!;
+			const originalBox = (await originalPart.boundingBox())!;
+			return Math.round(originalBox.y - (controlsBox.y + controlsBox.height));
+		})
+		.toBe(24);
+	await expectSplitHoverOuterNotch(cards.nth(1));
 });

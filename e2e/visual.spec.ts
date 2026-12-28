@@ -33,6 +33,25 @@ async function center(page: Page, locator: Locator): Promise<void> {
 	await nextFrame(page);
 }
 
+async function forceHoverSelector(page: Page, selector: string): Promise<() => Promise<void>> {
+	const client = await page.context().newCDPSession(page);
+	await client.send('DOM.enable');
+	await client.send('CSS.enable');
+	const { root } = await client.send('DOM.getDocument');
+	const result = await client.send('DOM.querySelector', {
+		nodeId: root.nodeId,
+		selector
+	});
+	if (!result.nodeId) throw new Error(`Missing selector for forced hover: ${selector}`);
+	await client.send('CSS.forcePseudoState', {
+		nodeId: result.nodeId,
+		forcedPseudoClasses: ['hover']
+	});
+	return async () => {
+		await client.detach();
+	};
+}
+
 async function viewportClip(page: Page, locators: Locator[], padding = 12) {
 	const boxes = await Promise.all(
 		locators.map((locator) =>
@@ -161,7 +180,10 @@ for (const theme of ['light', 'dark'] as const) {
 			await expect(card.locator('[data-picker-frame]')).toBeVisible();
 			await expect(card).toHaveAttribute('data-picker-open', 'true');
 			await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
-			await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+			await expect(card.locator('[data-split-part="simulated"]')).toHaveCSS(
+				'visibility',
+				'visible'
+			);
 			await settleAnimations(card);
 			await expect(page).toHaveScreenshot(`colorblind-split-picker-open-${tone}-${theme}.png`, {
 				fullPage: true
@@ -401,12 +423,66 @@ for (const theme of ['light', 'dark'] as const) {
 			'data-controls-state',
 			'open'
 		);
-		await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
-		await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+		await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'visible');
+		await expect(card.locator('[data-split-part="simulated"]')).toHaveCSS('visibility', 'visible');
+		await expect(card.getByRole('button', { name: 'Check contrast' })).toHaveCount(0);
+		await expect(card.locator('[data-split-part="original"] .material-color-code')).toHaveCSS(
+			'background-color',
+			'rgba(0, 0, 0, 0)'
+		);
+		await expect(card.locator('[data-split-part="simulated"] .material-color-code')).toHaveCSS(
+			'background-color',
+			'rgba(0, 0, 0, 0)'
+		);
 		await settleAnimations(card);
 		await expect(page).toHaveScreenshot(`colorblind-split-hover-${theme}.png`, {
 			fullPage: true
 		});
+	});
+
+	test(`colorblind split code hover (${theme})`, async ({ page }) => {
+		await seedVisual(page, theme, {
+			activeView: 'split',
+			colorblindType: 'protanopia'
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await expect(card).toBeVisible();
+		await expect(card).toHaveAttribute('data-view', 'split');
+		await page.evaluate(() => document.fonts.ready);
+		await card.hover({ position: { x: 20, y: 220 } });
+		await expect(card).toHaveAttribute('data-split-controls-open', 'true');
+		await expect(card.locator('.material-swatch-controls')).toHaveAttribute(
+			'data-controls-state',
+			'open'
+		);
+		await settleAnimations(card);
+		const releaseHover = await forceHoverSelector(
+			page,
+			'#palette [role="listitem"] [data-split-part="original"] .material-color-code'
+		);
+		try {
+			await expect
+				.poll(() =>
+					card
+						.locator('[data-split-part="original"] .material-color-code')
+						.evaluate((element) => getComputedStyle(element).backgroundColor)
+				)
+				.not.toBe('rgba(0, 0, 0, 0)');
+			await expect
+				.poll(() =>
+					card
+						.locator('[data-split-part="original"] .material-color-code')
+						.evaluate((element) => getComputedStyle(element).boxShadow)
+				)
+				.not.toBe('none');
+			await settleAnimations(card);
+			await expect(page).toHaveScreenshot(`colorblind-split-code-hover-${theme}.png`, {
+				fullPage: true
+			});
+		} finally {
+			await releaseHover();
+		}
 	});
 
 	test(`colorblind split locked resting (${theme})`, async ({ page }) => {
@@ -467,6 +543,94 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.evaluate(() => document.fonts.ready);
 		await settleAnimations(page.locator('#palette'));
 		await expect(page).toHaveScreenshot(`tweak-preview-${theme}.png`, {
+			fullPage: true
+		});
+	});
+
+	test(`tweak split hover (${theme})`, async ({ page }) => {
+		await seedVisual(page, theme, {
+			tweakActive: true,
+			tweakDraft: { hue: 30, saturation: -20, brightness: 10, temperature: 40 }
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await expect(card).toBeVisible();
+		await expect(card).toHaveAttribute('data-view', 'split');
+		await page.evaluate(() => document.fonts.ready);
+		await card.hover({ position: { x: 20, y: 220 } });
+		await expect(card).toHaveAttribute('data-split-controls-open', 'true');
+		await expect(card.locator('.material-swatch-controls')).toHaveAttribute(
+			'data-controls-state',
+			'open'
+		);
+		await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'visible');
+		await expect(card.locator('[data-split-part="preview"]')).toHaveCSS('visibility', 'visible');
+		await expect(card.getByRole('button', { name: 'Check contrast' })).toHaveCount(0);
+		await settleAnimations(card);
+		await expect(page).toHaveScreenshot(`tweak-split-hover-${theme}.png`, {
+			fullPage: true
+		});
+	});
+
+	test(`tweak split code hover (${theme})`, async ({ page }) => {
+		await seedVisual(page, theme, {
+			tweakActive: true,
+			tweakDraft: { hue: 30, saturation: -20, brightness: 10, temperature: 40 }
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await expect(card).toBeVisible();
+		await expect(card).toHaveAttribute('data-view', 'split');
+		await page.evaluate(() => document.fonts.ready);
+		await card.hover({ position: { x: 20, y: 220 } });
+		await expect(card).toHaveAttribute('data-split-controls-open', 'true');
+		await settleAnimations(card);
+		const releaseHover = await forceHoverSelector(
+			page,
+			'#palette [role="listitem"] [data-split-part="original"] .material-color-code'
+		);
+		try {
+			await expect
+				.poll(() =>
+					card
+						.locator('[data-split-part="original"] .material-color-code')
+						.evaluate((element) => getComputedStyle(element).backgroundColor)
+				)
+				.not.toBe('rgba(0, 0, 0, 0)');
+			await expect
+				.poll(() =>
+					card
+						.locator('[data-split-part="original"] .material-color-code')
+						.evaluate((element) => getComputedStyle(element).boxShadow)
+				)
+				.not.toBe('none');
+			await settleAnimations(card);
+			await expect(page).toHaveScreenshot(`tweak-split-code-hover-${theme}.png`, {
+				fullPage: true
+			});
+		} finally {
+			await releaseHover();
+		}
+	});
+
+	test(`tweak split picker open (${theme})`, async ({ page }) => {
+		await seedVisual(page, theme, {
+			tweakActive: true,
+			tweakDraft: { hue: 30, saturation: -20, brightness: 10, temperature: 40 }
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await expect(card).toBeVisible();
+		await expect(card).toHaveAttribute('data-view', 'split');
+		await page.evaluate(() => document.fonts.ready);
+		await card.hover({ position: { x: 20, y: 220 } });
+		await card.getByRole('button', { name: 'Edit' }).click();
+		await expect(card.locator('[data-picker-frame]')).toBeVisible();
+		await expect(card).toHaveAttribute('data-picker-open', 'true');
+		await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
+		await expect(card.locator('[data-split-part="preview"]')).toHaveCSS('visibility', 'visible');
+		await settleAnimations(card);
+		await expect(page).toHaveScreenshot(`tweak-split-picker-open-${theme}.png`, {
 			fullPage: true
 		});
 	});

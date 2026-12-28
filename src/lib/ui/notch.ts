@@ -30,11 +30,17 @@ export const SPLIT_NOTCH_MOUTH_RADIUS = 18;
 export const SPLIT_NOTCH_TIP_RADIUS = 24.5;
 /** Picker-open circular facing notch radius: 46px close button + 16px clearance per side. */
 export const SPLIT_ROUND_NOTCH_RADIUS = 39;
+/** Figma Hover Split top outer notch: 49px core, 18px shoulders, 22px bottom corners, 43px depth. */
+export const SPLIT_OUTER_NOTCH_WIDTH = 49;
+export const SPLIT_OUTER_NOTCH_DEPTH = 43;
+export const SPLIT_OUTER_NOTCH_SHOULDER_RADIUS = 18;
+export const SPLIT_OUTER_NOTCH_BOTTOM_RADIUS = 22;
 
 export interface SplitOuterNotch {
 	width?: number;
 	depth?: number;
 	radius?: number;
+	bottomRadius?: number;
 }
 
 export interface SplitSwatchShape {
@@ -177,8 +183,9 @@ export function swatchPath({
 /**
  * Build one half of the split swatch silhouette. Both halves are rounded
  * rectangles with a facing-edge Figma notch (49px core, 39px depth, 18px mouth
- * fillets, 24.5px semicircular tip). The top side also accepts the existing
- * hover/focus top-edge notch; the bottom side ignores it.
+ * fillets, 24.5px semicircular tip). The top side also accepts the Hover Split
+ * top-edge notch (49px core, 18px shoulders, 22px bottom corners, 43px depth);
+ * the bottom side ignores it.
  */
 export function splitSwatchPath({
 	width,
@@ -255,9 +262,22 @@ export function splitSwatchPath({
 	const flareRight = right + mouth;
 
 	const outerHalf = clamp((notch?.width ?? 0) / 2, 0, Math.max(0, w / 2 - r));
+	const outerCoreWidth = outerHalf * 2;
+	const outerLeft = Math.floor((w - outerCoreWidth) / 2);
+	const outerRight = outerLeft + outerCoreWidth;
 	const outerDepth = clamp(notch?.depth ?? 0, 0, Math.max(0, h - r));
-	const outerRadius = Math.min(notch?.radius ?? SWATCH_NOTCH_RADIUS, outerHalf, outerDepth / 2);
-	const hasOuterNotch = side === 'top' && outerHalf > 0 && outerDepth > 0 && outerRadius > 0;
+	const outerShoulder = clamp(
+		notch?.radius ?? SPLIT_OUTER_NOTCH_SHOULDER_RADIUS,
+		0,
+		Math.min(outerHalf, outerDepth, outerLeft - r, w - r - outerRight)
+	);
+	const outerBottom = clamp(
+		notch?.bottomRadius ?? SPLIT_OUTER_NOTCH_BOTTOM_RADIUS,
+		0,
+		Math.min(outerHalf, Math.max(0, outerDepth - outerShoulder))
+	);
+	const hasOuterNotch =
+		side === 'top' && outerCoreWidth > 0 && outerDepth > 0 && outerShoulder > 0 && outerBottom > 0;
 
 	// Top edge.
 	if (side === 'bottom' && roundNotch) {
@@ -309,34 +329,41 @@ export function splitSwatchPath({
 			curve(right, mouth - kMouth, flareRight - kMouth, 0, flareRight, 0)
 		);
 	} else if (hasOuterNotch) {
-		const outerLeft = w / 2 - outerHalf;
-		const outerRight = w / 2 + outerHalf;
-		const topLeft = outerLeft - outerRadius;
-		const topRight = outerRight + outerRadius;
-		const kOuter = outerRadius * KAPPA;
+		const outerTopLeft = outerLeft - outerShoulder;
+		const outerTopRight = outerRight + outerShoulder;
+		const kOuterTop = outerShoulder * KAPPA;
+		const kOuterBottom = outerBottom * KAPPA;
+		const outerSideBottom = outerDepth - outerBottom;
 		commands.push(
-			`H ${round(topLeft)}`,
-			curve(topLeft + kOuter, 0, outerLeft, outerRadius - kOuter, outerLeft, outerRadius),
-			`V ${round(outerDepth - outerRadius)}`,
+			`H ${round(outerTopLeft)}`,
+			curve(
+				outerTopLeft + kOuterTop,
+				0,
+				outerLeft,
+				outerShoulder - kOuterTop,
+				outerLeft,
+				outerShoulder
+			),
+			`V ${round(outerSideBottom)}`,
 			curve(
 				outerLeft,
-				outerDepth - outerRadius + kOuter,
-				outerLeft + outerRadius - kOuter,
+				outerSideBottom + kOuterBottom,
+				outerLeft + outerBottom - kOuterBottom,
 				outerDepth,
-				outerLeft + outerRadius,
+				outerLeft + outerBottom,
 				outerDepth
 			),
-			`H ${round(outerRight - outerRadius)}`,
+			`H ${round(outerRight - outerBottom)}`,
 			curve(
-				outerRight - outerRadius + kOuter,
+				outerRight - outerBottom + kOuterBottom,
 				outerDepth,
 				outerRight,
-				outerDepth - outerRadius + kOuter,
+				outerSideBottom + kOuterBottom,
 				outerRight,
-				outerDepth - outerRadius
+				outerSideBottom
 			),
-			`V ${round(outerRadius)}`,
-			curve(outerRight, outerRadius - kOuter, topRight - kOuter, 0, topRight, 0)
+			`V ${round(outerShoulder)}`,
+			curve(outerRight, outerShoulder - kOuterTop, outerTopRight - kOuterTop, 0, outerTopRight, 0)
 		);
 	}
 	commands.push(`H ${round(w - r)}`);
