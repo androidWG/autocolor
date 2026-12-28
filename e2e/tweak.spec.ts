@@ -236,9 +236,10 @@ test('Tweak Back, discard dialog Cancel/Escape/Discard and clean Back follow the
 	await expectPreviewFaces(cards, BASE_COLOURS, EXPECTED_LOCKED0);
 	expect((await readStored(page)).tweakDraft).toEqual(TWEAK);
 
-	// Dialog Escape dismisses only the dialog.
+	// Dialog Escape dismisses only the dialog once focus is inside it.
 	await header.getByRole('button', { name: 'Back' }).click();
 	await expect(dialog).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(dialog).not.toBeVisible();
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
