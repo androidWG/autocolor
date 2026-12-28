@@ -141,6 +141,35 @@ test('Tweak enters with split preview, keeps committed palette separate and rest
 	expect(stored.tweakDraft).toEqual(TWEAK);
 });
 
+test('Tweak signed sliders show centre markers and reset only the middle-clicked channel to zero', async ({
+	page
+}) => {
+	await seedTweak(page, { tweakActive: true, tweakDraft: TWEAK });
+	const adjustment = page.getByRole('group', { name: 'Palette adjustment' });
+	const markers = adjustment.locator('[data-center-marker]');
+	await expect(markers).toHaveCount(4);
+	for (let index = 0; index < 4; index += 1) {
+		await expect(markers.nth(index)).toBeVisible();
+	}
+
+	const temperature = page.getByRole('slider', { name: 'Temperature' });
+	await expect(temperature).toHaveAttribute('aria-valuenow', '40');
+	const box = await temperature.boundingBox();
+	if (!box) throw new Error('missing temperature slider box');
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'middle' });
+	await expect(temperature).toHaveAttribute('aria-valuenow', '0');
+	await expect(page.getByRole('textbox', { name: 'Edit Temperature' })).toHaveValue('0');
+	await expect
+		.poll(async () => (await readStored(page)).tweakDraft)
+		.toEqual({
+			hue: 30,
+			saturation: -20,
+			brightness: 10,
+			temperature: 0
+		});
+	await expect(page.getByRole('textbox', { name: 'Edit Hue' })).toHaveValue('+30');
+});
+
 test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commits unlocked slots only', async ({
 	page
 }) => {

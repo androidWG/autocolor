@@ -23,24 +23,38 @@ describe('GlassTooltip via IconButton', () => {
 		expect(button.element().getAttribute('aria-describedby')).toBe(tooltip.element().id);
 	});
 
-	it('renders the 63×23 dark tooltip with 6px/10px padding', async () => {
-		await render(TooltipProvider, { label: 'Tooltip' });
-		await page.getByRole('button', { name: 'Tooltip' }).hover();
+	it('renders a 23px dark tooltip with 6px/10px padding and no forced minimum width', async () => {
+		await render(TooltipProvider, { label: 'Low' });
+		await page.getByRole('button', { name: 'Low' }).hover();
 		const tooltip = page.getByRole('tooltip');
 		await expect.element(tooltip).toBeVisible();
+		await expect.element(tooltip).toHaveTextContent('Low');
 		const box = tooltip.element().getBoundingClientRect();
-		expect(box.width).toBe(63);
+		expect(box.width).toBeLessThan(63);
+		expect(box.width).toBeGreaterThan(20);
 		expect(box.height).toBe(23);
 		const style = getComputedStyle(tooltip.element());
 		expect(style.paddingTop).toBe('6px');
 		expect(style.paddingBottom).toBe('6px');
 		expect(style.paddingLeft).toBe('10px');
 		expect(style.paddingRight).toBe('10px');
-		expect(style.minWidth).toBe('63px');
+		expect(style.minWidth).not.toBe('63px');
 		expect(style.borderRadius).toBe('8px');
 		expect(style.backdropFilter).toBe('blur(8px)');
 		expect(style.fontSize).toBe('13px');
 		expect(style.lineHeight).toBe('18px');
+		expect(style.whiteSpace).toBe('nowrap');
+
+		await page.elementLocator(document.body).hover({ position: { x: 1, y: 1 } });
+		await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+
+		await render(TooltipProvider, { label: 'A considerably longer tooltip label' });
+		await page.getByRole('button', { name: 'A considerably longer tooltip label' }).hover();
+		const longTooltip = page.getByRole('tooltip');
+		await expect.element(longTooltip).toBeVisible();
+		const longBox = longTooltip.element().getBoundingClientRect();
+		expect(longBox.width).toBeGreaterThan(63);
+		expect(longBox.height).toBe(23);
 	});
 
 	it('hides the tooltip when the pointer leaves and does not linger over its content', async () => {

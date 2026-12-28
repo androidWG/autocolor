@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Slider from '#lib/components/kit/Slider.svelte';
+import SliderHarness from './helpers/SliderHarness.svelte';
 import { handleShortcutEvent } from '#lib/browser/shortcuts';
 import '../src/routes/layout.css';
 
@@ -237,8 +238,7 @@ describe('Slider', () => {
 			.getBoundingClientRect();
 		expect(thumb).toMatchObject({ width: 16, height: 16 });
 		expect(thumb.top - rail.getBoundingClientRect().top).toBe(1);
-		const dot = rail.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
-		expect(getComputedStyle(dot).display).toBe('none');
+		expect(rail.querySelector('[data-center-marker]')).toBeNull();
 		const field = page.getByRole('textbox', { name: 'Edit Brightness' });
 		const valueStyle = getComputedStyle(field.element());
 		expect(valueStyle.fontFamily.toLowerCase()).toContain('space mono');
@@ -273,7 +273,7 @@ describe('Slider', () => {
 		expect(rail.getBoundingClientRect()).toMatchObject({ width: 130, height: 18 });
 		expect(rail.getBoundingClientRect().top - wrapper.getBoundingClientRect().top).toBe(13);
 		expect(track.getBoundingClientRect().top - rail.getBoundingClientRect().top).toBe(4);
-		const dot = rail.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
+		const dot = rail.querySelector<HTMLElement>('[data-center-marker]')!;
 		expect(getComputedStyle(dot).display).not.toBe('none');
 		expect(dot.getBoundingClientRect()).toMatchObject({ width: 3, height: 3 });
 		const thumb = page.getByRole('slider', { name: 'Hue' }).element();
@@ -506,5 +506,162 @@ describe('Slider', () => {
 		await userEvent.keyboard('{Enter}');
 		expect(signedChange).toHaveBeenLastCalledWith(1);
 		await signed.unmount();
+	});
+
+	it('keeps a centre drag latched at zero without oscillating across the snap edge', async () => {
+		const onValueChange = vi.fn();
+		await render(SliderHarness, {
+			label: 'Signed',
+			initial: 50,
+			min: -100,
+			max: 100,
+			onValueChange
+		});
+		const thumb = page.getByRole('slider', { name: 'Signed' }).element();
+		const root = thumb.parentElement!;
+		const box = root.getBoundingClientRect();
+		const center = box.left + box.width / 2;
+		const y = box.top + box.height / 2;
+		const at = (units: number) => center + (units / 200) * box.width;
+		const field = page.getByRole('textbox', { name: 'Edit Signed' });
+		const move = (units: number) =>
+			document.dispatchEvent(
+				new PointerEvent('pointermove', {
+					bubbles: true,
+					pointerId: 1,
+					clientX: at(units),
+					clientY: y
+				})
+			);
+
+		thumb.dispatchEvent(
+			new PointerEvent('pointerdown', {
+				bubbles: true,
+				pointerId: 1,
+				button: 0,
+				clientX: at(9),
+				clientY: y
+			})
+		);
+		await expect.element(field).toHaveValue('+9');
+
+		move(8);
+		await expect.element(field).toHaveValue('0');
+		expect(thumb.getAttribute('aria-valuenow')).toBe('0');
+		const callsAtLatch = onValueChange.mock.calls.length;
+
+		for (const units of [9, 11, 8, -9, 12]) {
+			move(units);
+			expect(onValueChange.mock.calls.length).toBe(callsAtLatch);
+			expect(thumb.getAttribute('aria-valuenow')).toBe('0');
+		}
+		await expect.element(field).toHaveValue('0');
+
+		move(15);
+		const released = onValueChange.mock.calls.at(-1)?.[0] as number;
+		expect(released).toBeGreaterThan(12);
+		await expect.element(field).toHaveValue(`+${released}`);
+		expect(thumb.getAttribute('aria-valuenow')).toBe(String(released));
+
+		move(8);
+		expect(onValueChange).toHaveBeenLastCalledWith(0);
+		await expect.element(field).toHaveValue('0');
+		expect(thumb.getAttribute('aria-valuenow')).toBe('0');
+		const callsAfterReturn = onValueChange.mock.calls.length;
+		move(9);
+		expect(onValueChange.mock.calls.length).toBe(callsAfterReturn);
+		expect(thumb.getAttribute('aria-valuenow')).toBe('0');
+
+		document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+	});
+
+	it('resets enabled signed sliders to zero on middle-click but leaves unsigned and disabled sliders alone', async () => {
+		const onValueChange = vi.fn();
+		const signed = await render(SliderHarness, {
+			label: 'Signed',
+			initial: 45,
+			min: -100,
+			max: 100,
+			onValueChange
+		});
+		const thumb = page.getByRole('slider', { name: 'Signed' }).element();
+		const field = page.getByRole('textbox', { name: 'Edit Signed' }).element();
+		field.focus();
+		expect(document.activeElement).toBe(field);
+		const box = thumb.getBoundingClientRect();
+		const down = new PointerEvent('pointerdown', {
+			bubbles: true,
+			cancelable: true,
+			pointerId: 1,
+			button: 1,
+			clientX: box.left + box.width / 2,
+			clientY: box.top + box.height / 2
+		});
+		expect(thumb.dispatchEvent(down)).toBe(false);
+		expect(down.defaultPrevented).toBe(true);
+		expect(document.activeElement).not.toBe(field);
+		expect(onValueChange).toHaveBeenLastCalledWith(0);
+		await expect.element(page.getByRole('textbox', { name: 'Edit Signed' })).toHaveValue('0');
+
+		const aux = new MouseEvent('auxclick', {
+			bubbles: true,
+			cancelable: true,
+			button: 1
+		});
+		expect(thumb.dispatchEvent(aux)).toBe(false);
+		expect(aux.defaultPrevented).toBe(true);
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		await signed.unmount();
+
+		const unsignedChange = vi.fn();
+		const unsigned = await render(SliderHarness, {
+			label: 'Unsigned',
+			initial: 50,
+			min: 0,
+			max: 100,
+			onValueChange: unsignedChange
+		});
+		const unsignedThumb = page.getByRole('slider', { name: 'Unsigned' }).element();
+		const unsignedDown = new PointerEvent('pointerdown', {
+			bubbles: true,
+			cancelable: true,
+			pointerId: 2,
+			button: 1,
+			clientX: 0,
+			clientY: 0
+		});
+		expect(unsignedThumb.dispatchEvent(unsignedDown)).toBe(true);
+		expect(unsignedDown.defaultPrevented).toBe(false);
+		const unsignedAux = new MouseEvent('auxclick', {
+			bubbles: true,
+			cancelable: true,
+			button: 1
+		});
+		expect(unsignedThumb.dispatchEvent(unsignedAux)).toBe(true);
+		expect(unsignedAux.defaultPrevented).toBe(false);
+		expect(unsignedChange).not.toHaveBeenCalled();
+		await unsigned.unmount();
+
+		const disabledChange = vi.fn();
+		await render(SliderHarness, {
+			label: 'Disabled',
+			initial: 45,
+			min: -100,
+			max: 100,
+			disabled: true,
+			onValueChange: disabledChange
+		});
+		const disabledThumb = page.getByRole('slider', { name: 'Disabled' }).element();
+		const disabledDown = new PointerEvent('pointerdown', {
+			bubbles: true,
+			cancelable: true,
+			pointerId: 3,
+			button: 1,
+			clientX: 0,
+			clientY: 0
+		});
+		expect(disabledThumb.dispatchEvent(disabledDown)).toBe(true);
+		expect(disabledDown.defaultPrevented).toBe(false);
+		expect(disabledChange).not.toHaveBeenCalled();
 	});
 });

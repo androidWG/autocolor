@@ -4,9 +4,11 @@
 	import { formatNumericInput, parseNumericInput } from '#lib/ui/numeric-input';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
+		centerSnapPoint,
 		formatSliderValue,
+		middleClickResetValue,
 		sliderRange,
-		snapSliderValue,
+		snapSliderDragValue,
 		type SliderTrack
 	} from '#lib/ui/slider';
 	import { cn } from '#lib/ui/cn';
@@ -54,6 +56,7 @@
 	let maxValue = $derived(max ?? range.max);
 	let sliderValue = $derived(step >= 1 ? Math.round(value) : value);
 	let signed = $derived(minValue < 0);
+	let center = $derived(centerSnapPoint(minValue, maxValue));
 	let displayValue = $derived(
 		valueLabel ?? (signed ? formatSliderValue(track, value) : String(Math.round(value)))
 	);
@@ -64,6 +67,9 @@
 	let latestApplied = untrack(() => value);
 	let previousResetKey = untrack(() => draftResetKey);
 	let pointerActive = false;
+	let centerLatched = false;
+	let middleResetPending = false;
+	let internalValue = $derived(sliderValue);
 	let parsed = $derived(
 		draft === null ? null : parseNumericInput(draft, { min: minValue, max: maxValue })
 	);
@@ -120,6 +126,65 @@
 
 	function endPointerDrag() {
 		pointerActive = false;
+		centerLatched = false;
+	}
+
+	function resetToCenter() {
+		dirty = false;
+		rejected = false;
+		draft = null;
+		latestApplied = 0;
+		if (sliderValue !== 0) onValueChange?.(0);
+	}
+
+	function blurActiveEditable() {
+		const active = document.activeElement;
+		if (
+			active instanceof HTMLInputElement ||
+			active instanceof HTMLTextAreaElement ||
+			(active instanceof HTMLElement && active.isContentEditable)
+		) {
+			active.blur();
+		}
+	}
+
+	function handlePointerDown(event: PointerEvent) {
+		if (event.button === 1) {
+			const reset = middleClickResetValue(event.button, minValue, maxValue, disabled);
+			if (reset === null) return;
+			event.preventDefault();
+			blurActiveEditable();
+			middleResetPending = true;
+			resetToCenter();
+			return;
+		}
+		middleResetPending = false;
+		if (disabled || event.button !== 0) return;
+		pointerActive = true;
+		centerLatched = center !== null && sliderValue === center;
+	}
+
+	function handleAuxClick(event: MouseEvent) {
+		if (event.button !== 1) return;
+		const reset = middleClickResetValue(event.button, minValue, maxValue, disabled);
+		if (reset === null) return;
+		event.preventDefault();
+		if (middleResetPending) {
+			middleResetPending = false;
+			return;
+		}
+		resetToCenter();
+	}
+
+	function handleValueChange(next: number) {
+		let candidate = next;
+		if (pointerActive) {
+			const snapped = snapSliderDragValue(next, minValue, maxValue, centerLatched);
+			centerLatched = snapped.snapped;
+			candidate = snapped.value;
+		}
+		internalValue = candidate;
+		if (candidate !== sliderValue) onValueChange?.(candidate);
 	}
 </script>
 
@@ -187,20 +252,16 @@
 	</div>
 	<BitsSlider.Root
 		type="single"
-		value={sliderValue}
+		bind:value={internalValue}
 		min={minValue}
 		max={maxValue}
 		{step}
 		{disabled}
 		aria-label={label}
-		onpointerdown={() => {
-			if (!disabled) pointerActive = true;
-		}}
+		onpointerdown={handlePointerDown}
+		onauxclick={handleAuxClick}
 		onValueCommit={endPointerDrag}
-		onValueChange={(next) => {
-			const candidate = pointerActive ? snapSliderValue(next, minValue, maxValue) : next;
-			if (candidate !== sliderValue) onValueChange?.(candidate);
-		}}
+		onValueChange={handleValueChange}
 		class="relative flex h-[18px] w-full touch-none items-center select-none"
 	>
 		<div
@@ -210,10 +271,13 @@
 			class="material-slider-track pointer-events-none absolute inset-x-0 top-1 h-2.5 rounded-[16px] shadow-track group-data-[size=picker]/slider:top-1"
 			aria-hidden="true"
 		></div>
-		<span
-			class="pointer-events-none absolute top-1/2 left-1/2 size-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-light group-data-[size=picker]/slider:hidden"
-			aria-hidden="true"
-		></span>
+		{#if center !== null}
+			<span
+				data-center-marker
+				class="pointer-events-none absolute top-1/2 left-1/2 size-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-light"
+				aria-hidden="true"
+			></span>
+		{/if}
 		<BitsSlider.Thumb
 			index={0}
 			aria-label={label}

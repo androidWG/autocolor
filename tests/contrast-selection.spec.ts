@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	CONTRAST_DRAG_MIME,
 	CONTRAST_TARGET_HEX,
+	contrastHintFor,
 	hasContrastDragType,
 	pickContrastIndex,
 	startContrastSelection,
@@ -75,5 +76,27 @@ describe('contrast selection state', () => {
 				ignored: true
 			});
 		}
+	});
+
+	it('maps 1-9 and 0 hints to eligible swatches only while a selection is active', () => {
+		expect(contrastHintFor(null, 0, 5)).toBeNull();
+		const awaitingSource = startContrastSelection();
+		for (let index = 0; index < 10; index += 1) {
+			expect(contrastHintFor(awaitingSource, index, 12)).toBe(
+				index === 9 ? '0' : String(index + 1)
+			);
+		}
+		expect(contrastHintFor(awaitingSource, 10, 16)).toBeNull();
+		expect(contrastHintFor(awaitingSource, 11, 16)).toBeNull();
+		for (const index of [-1, 5, 1.5, Number.NaN]) {
+			expect(contrastHintFor(awaitingSource, index, 5)).toBeNull();
+		}
+
+		const awaitingTarget: ContrastSelection = { phase: 'awaiting-target', sourceIndex: 2 };
+		expect(contrastHintFor(awaitingTarget, 2, 5)).toBeNull();
+		expect(contrastHintFor(awaitingTarget, 0, 5)).toBe('1');
+		expect(contrastHintFor(awaitingTarget, 4, 5)).toBe('5');
+		expect(contrastHintFor(awaitingTarget, 9, 10)).toBe('0');
+		expect(contrastHintFor(awaitingTarget, 10, 16)).toBeNull();
 	});
 });

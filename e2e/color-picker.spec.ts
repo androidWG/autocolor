@@ -318,3 +318,54 @@ test('updates live hex and numeric inputs and refreshes them after focus leaves'
 	await expect(lightness).toHaveValue('100');
 	await expect(handle).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });
+
+test('LAB picker shows centre markers on signed a and b sliders and resets them on middle-click', async ({
+	page
+}) => {
+	await seed(page, { colours: ['808080'], locked: [false] });
+	await page.goto('/');
+	const card = page.locator('#palette [role="listitem"]').first();
+	await card.hover();
+	await card.locator('button[aria-label="Edit"]').click();
+	await page.getByRole('button', { name: /Colour format/ }).click();
+	await page.getByRole('menuitemradio', { name: 'LAB' }).click();
+	const frame = card.locator('[data-picker-frame]');
+	await expect(frame.locator('[data-center-marker]')).toHaveCount(2);
+	const aField = page.getByRole('textbox', { name: 'Edit a' });
+	const bField = page.getByRole('textbox', { name: 'Edit b' });
+	await aField.fill('25');
+	await aField.press('Enter');
+	await bField.fill('-30');
+	await bField.press('Enter');
+	await expect(aField).toHaveValue('+25');
+	await expect(bField).toHaveValue('-30');
+
+	const lightness = page.getByRole('slider', { name: 'L', exact: true });
+	await expect(
+		lightness.locator('xpath=ancestor::*[@data-slider-root][1]').locator('[data-center-marker]')
+	).toHaveCount(0);
+	const aSlider = page.getByRole('slider', { name: 'a', exact: true });
+	const bSlider = page.getByRole('slider', { name: 'b', exact: true });
+	for (const slider of [aSlider, bSlider]) {
+		const marker = slider
+			.locator('xpath=ancestor::*[@data-slider-root][1]')
+			.locator('[data-center-marker]');
+		await expect(marker).toBeVisible();
+		await expect(marker).toHaveCSS('width', '3px');
+		await expect(marker).toHaveCSS('height', '3px');
+	}
+
+	const aBox = await aSlider.boundingBox();
+	if (!aBox) throw new Error('missing a slider box');
+	await page.mouse.click(aBox.x + aBox.width / 2, aBox.y + aBox.height / 2, { button: 'middle' });
+	await expect(aSlider).toHaveAttribute('aria-valuenow', '0');
+	await expect(aField).toHaveValue('0');
+	await expect(bField).toHaveValue('-30');
+
+	const bBox = await bSlider.boundingBox();
+	if (!bBox) throw new Error('missing b slider box');
+	await page.mouse.click(bBox.x + bBox.width / 2, bBox.y + bBox.height / 2, { button: 'middle' });
+	await expect(bSlider).toHaveAttribute('aria-valuenow', '0');
+	await expect(bField).toHaveValue('0');
+	await expect.poll(async () => (await readStored(page)).colours?.[0]).toMatch(/^[0-9a-f]{6}$/);
+});

@@ -157,8 +157,7 @@ describe('ColorPicker sliders and format', () => {
 		expect(hueSlider.element().getAttribute('aria-valuemin')).toBe('0');
 		expect(hueSlider.element().getAttribute('aria-valuemax')).toBe('360');
 		expect(hueSlider.element().getAttribute('aria-valuenow')).toBe('202');
-		const dot = card.querySelector<HTMLElement>('[data-size="picker"] span[aria-hidden="true"]')!;
-		expect(getComputedStyle(dot).display).toBe('none');
+		expect(card.querySelector('[data-center-marker]')).toBeNull();
 		const hueField = screen.getByRole('textbox', { name: 'Edit Hue' });
 		await expect.element(hueField).toHaveValue('202');
 		const hexField = screen.getByLabelText('Hex value');
@@ -233,6 +232,65 @@ describe('ColorPicker sliders and format', () => {
 			}
 			await screen.unmount();
 		}
+	});
+
+	it('shows centre markers on signed LAB channels only', async () => {
+		const screen = await render(ColorPickerHarness, { value: '2274a5', format: 'lab' });
+		const card = screen.container.querySelector<HTMLElement>('.material-picker-card')!;
+		const sliders = card.querySelectorAll<HTMLElement>('[data-size="picker"]');
+		expect(sliders).toHaveLength(3);
+		const lightness = sliders[0];
+		const a = sliders[1];
+		const b = sliders[2];
+		expect(lightness.querySelector('[data-center-marker]')).toBeNull();
+		for (const slider of [a, b]) {
+			const marker = slider.querySelector<HTMLElement>('[data-center-marker]')!;
+			expect(marker).not.toBeNull();
+			expect(getComputedStyle(marker).display).not.toBe('none');
+			expect(marker.getBoundingClientRect()).toMatchObject({ width: 3, height: 3 });
+		}
+	});
+
+	it('resets signed LAB channels to zero on middle-click without affecting L', async () => {
+		for (const channel of ['a', 'b'] as const) {
+			const screen = await render(ColorPickerHarness, { value: '2274a5', format: 'lab' });
+			const field = screen.getByRole('textbox', { name: `Edit ${channel}` });
+			await field.click();
+			await field.fill('20');
+			await userEvent.keyboard('{Enter}');
+			(field.element() as HTMLInputElement).blur();
+			await expect.element(field).toHaveValue('+20');
+
+			const thumb = screen.getByRole('slider', { name: channel }).element();
+			const down = new PointerEvent('pointerdown', {
+				bubbles: true,
+				cancelable: true,
+				pointerId: 1,
+				button: 1,
+				clientX: 0,
+				clientY: 0
+			});
+			expect(thumb.dispatchEvent(down)).toBe(false);
+			expect(down.defaultPrevented).toBe(true);
+			await expect.element(field).toHaveValue('0');
+			await screen.unmount();
+		}
+
+		const screen = await render(ColorPickerHarness, { value: '2274a5', format: 'lab' });
+		const lightness = screen.getByRole('textbox', { name: 'Edit L' });
+		const initial = (lightness.element() as HTMLInputElement).value;
+		const thumb = screen.getByRole('slider', { name: 'L' }).element();
+		const down = new PointerEvent('pointerdown', {
+			bubbles: true,
+			cancelable: true,
+			pointerId: 1,
+			button: 1,
+			clientX: 0,
+			clientY: 0
+		});
+		expect(thumb.dispatchEvent(down)).toBe(true);
+		expect(down.defaultPrevented).toBe(false);
+		await expect.element(lightness).toHaveValue(initial);
 	});
 
 	it('snaps signed LAB channels to the neutral centre without snapping unsigned L', async () => {

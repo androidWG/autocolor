@@ -449,6 +449,18 @@
 		--material-blur: var(--material-blur-strong);
 	}
 
+	.material-contrast-hint {
+		@apply material;
+		--material-fill: var(--scheme-fill);
+		--material-ink: var(--scheme-ink);
+		--material-shine: var(--scheme-shine);
+		--material-stroke-base: var(--scheme-code-stroke-base);
+		--material-stroke-width: 1px;
+		--material-shadow: var(--elevation-medium);
+		--material-backdrop: none;
+		--material-blur: 0px;
+	}
+
 	.material-contrast-check {
 		@apply material;
 		width: 36px;

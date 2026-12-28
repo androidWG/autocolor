@@ -10,6 +10,9 @@ export interface SliderRange {
 /** Fraction of the full range that snaps pointer drags to a neutral centre. */
 export const SLIDER_CENTER_SNAP_RATIO = 0.04;
 
+/** Wider release threshold once snapped, preventing oscillation at the snap edge. */
+export const SLIDER_CENTER_RELEASE_RATIO = 0.06;
+
 /** All adjustment tracks are signed deltas around zero; hue wraps ±180°, others ±100. */
 export function sliderRange(track: SliderTrack): SliderRange {
 	const limits = TWEAK_DRAFT_LIMITS[track];
@@ -35,4 +38,41 @@ export function snapSliderValue(value: number, min: number, max: number): number
 	if (center === null) return value;
 	const threshold = (max - min) * SLIDER_CENTER_SNAP_RATIO;
 	return Math.abs(value - center) <= threshold ? center : value;
+}
+
+export interface SliderSnapResult {
+	value: number;
+	snapped: boolean;
+}
+
+/**
+ * Snap a pointer-drag value with hysteresis: entering the centre uses the
+ * normal threshold, while an already-latched value must travel past the wider
+ * release threshold before leaving zero. This prevents threshold-edge flicker
+ * between 0 and non-zero while dragging.
+ */
+export function snapSliderDragValue(
+	value: number,
+	min: number,
+	max: number,
+	latchedToCenter: boolean
+): SliderSnapResult {
+	if (!Number.isFinite(value)) return { value, snapped: latchedToCenter };
+	const center = centerSnapPoint(min, max);
+	if (center === null) return { value, snapped: false };
+	const ratio = latchedToCenter ? SLIDER_CENTER_RELEASE_RATIO : SLIDER_CENTER_SNAP_RATIO;
+	const threshold = (max - min) * ratio;
+	const snapped = Math.abs(value - center) <= threshold;
+	return snapped ? { value: center, snapped: true } : { value, snapped: false };
+}
+
+/** Middle-click (auxiliary button 1) resets only enabled signed centre sliders. */
+export function middleClickResetValue(
+	button: number,
+	min: number,
+	max: number,
+	disabled = false
+): number | null {
+	if (disabled || button !== 1) return null;
+	return centerSnapPoint(min, max);
 }

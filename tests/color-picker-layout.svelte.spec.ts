@@ -29,8 +29,7 @@ describe('ColorPicker layout', () => {
 		expect(card.querySelectorAll('[data-track="hue"]')).toHaveLength(1);
 		const hueSlider = card.querySelector<HTMLElement>('[data-size="picker"]')!;
 		expect(hueSlider.getBoundingClientRect()).toMatchObject({ width: 176, height: 31 });
-		const hueDot = hueSlider.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
-		expect(getComputedStyle(hueDot).display).toBe('none');
+		expect(hueSlider.querySelector('[data-center-marker]')).toBeNull();
 		await expect.element(screen.getByRole('textbox', { name: 'Edit Hue' })).toHaveValue('202');
 		expect(screen.getByLabelText('Hex value')).toHaveValue('2274A5');
 	});

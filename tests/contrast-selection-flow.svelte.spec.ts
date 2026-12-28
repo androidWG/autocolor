@@ -7,6 +7,7 @@ import {
 	cards,
 	contrastBadgeOf,
 	contrastButtonOf,
+	contrastHintOf,
 	controlsOf,
 	dragStart
 } from './helpers/swatch';
@@ -215,5 +216,93 @@ describe('contrast selection flow', () => {
 		button.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
 		expect(all()).toHaveLength(16);
 		await expect.poll(() => all()[0].dataset.view).toBe('contrast-drag-out');
+	});
+
+	it('shows numbered target hints only on eligible swatches during keyboard selection', async () => {
+		const colours = [
+			'0a0a0a',
+			'1d2b2a',
+			'2f6f6a',
+			'3b8a7f',
+			'4fa89b',
+			'5bc0ae',
+			'6fd3c0',
+			'7fe0d0',
+			'8fd0c0',
+			'9fe8d8',
+			'a0f0e0',
+			'b0f8e8'
+		];
+		const screen = await render(PaletteHarness, {
+			colours,
+			locked: colours.map(() => false)
+		});
+		const all = () => cards(screen.container);
+		const hints = () => all().map((card) => contrastHintOf(card)?.textContent?.trim() ?? null);
+		const rects = () =>
+			all().map((card) => {
+				const rect = card.getBoundingClientRect();
+				return [rect.left, rect.top, rect.width, rect.height];
+			});
+		const beforeRects = rects();
+		expect(hints()).toEqual(Array.from({ length: 12 }, () => null));
+
+		await userEvent.keyboard('{Shift>}C{/Shift}');
+		await expect
+			.poll(hints)
+			.toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', null, null]);
+		expect(rects()).toEqual(beforeRects);
+		for (const card of all().slice(0, 10)) {
+			const hint = contrastHintOf(card)!;
+			expect(getComputedStyle(hint).pointerEvents).toBe('none');
+			expect(getComputedStyle(hint).position).toBe('absolute');
+			expect(hint.getAttribute('aria-hidden')).toBe('true');
+			await expect.element(page.elementLocator(hint)).toBeVisible();
+		}
+
+		await userEvent.keyboard('2');
+		await expect.poll(() => all()[1].dataset.view).toBe('contrast-drag-out');
+		expect(hints()).toEqual(['1', null, '3', '4', '5', '6', '7', '8', '9', '0', null, null]);
+		expect(rects()).toEqual(beforeRects);
+		expect(contrastHintOf(all()[1])).toBeNull();
+
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => all()[1].dataset.view).toBe('default');
+		await expect.poll(hints).toEqual(Array.from({ length: 12 }, () => null));
+
+		await userEvent.keyboard('{Shift>}C{/Shift}');
+		await expect.poll(() => contrastHintOf(all()[0])?.textContent?.trim()).toBe('1');
+		await userEvent.keyboard('1');
+		await expect
+			.poll(hints)
+			.toEqual([null, '2', '3', '4', '5', '6', '7', '8', '9', '0', null, null]);
+		await userEvent.keyboard('4');
+		await expect.poll(() => all()[0].dataset.view).toBe('contrast');
+		expect(all()[3].dataset.view).toBe('contrast');
+		expect(hints()).toEqual(Array.from({ length: 12 }, () => null));
+	});
+
+	it('shows copy cursor and target tooltips on pill badges in live keyboard selection', async () => {
+		const screen = await render(PaletteHarness, {
+			colours: ['e7eb90', '632b30', '8fd0c0'],
+			locked: [true, false, true]
+		});
+		const all = () => cards(screen.container);
+		await userEvent.keyboard('{Shift>}C{/Shift}');
+		await userEvent.keyboard('1');
+		await expect.poll(() => all()[0].dataset.view).toBe('contrast-drag-out');
+		const black = contrastBadgeOf(all()[0], 'black');
+		const white = contrastBadgeOf(all()[0], 'white');
+		expect(getComputedStyle(black).cursor).toBe('copy');
+		expect(getComputedStyle(white).cursor).toBe('copy');
+		expect(black.getAttribute('title')).toBeNull();
+		expect(white.getAttribute('title')).toBeNull();
+
+		await page.elementLocator(black).hover();
+		const tooltip = page.getByRole('tooltip');
+		await expect.element(tooltip).toBeVisible();
+		await expect.element(tooltip).toHaveTextContent('Compare with pure black');
+		await page.elementLocator(white).hover();
+		await expect.element(tooltip).toHaveTextContent('Compare with pure white');
 	});
 });

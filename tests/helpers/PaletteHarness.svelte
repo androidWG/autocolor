@@ -6,6 +6,7 @@
 	import { addContrastTarget, addMidpoint, moveSlot, removeAt } from '#lib/palette/operations';
 	import { contrastViewFor } from '#lib/palette/contrast';
 	import {
+		contrastHintFor,
 		pickContrastIndex,
 		startContrastSelection,
 		type ContrastSelection,
@@ -210,6 +211,7 @@
 							: contrastDragHover === index
 								? 'in'
 								: null}
+					{@const contrastHint = contrastHintFor(contrastSelection, index, colours.length)}
 					<SwatchCard
 						{hex}
 						{index}
@@ -218,6 +220,7 @@
 						disabled={contrastPair !== null && !compared}
 						contrast={contrastModel}
 						{contrastDrag}
+						{contrastHint}
 						contrastTargetDisabled={colours.length >= MAX_SLOTS}
 						onRemove={() => remove(index)}
 						onToggleLock={() => toggleLock(index)}

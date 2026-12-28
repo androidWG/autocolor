@@ -57,6 +57,7 @@ test('keyboard contrast selection picks a pair, persists across reload, cancels 
 
 	// Shift+C waits for a digit; invalid digits and B do nothing while no source is picked.
 	await page.keyboard.press('Shift+C');
+	await expect(swatches.locator('[data-contrast-hint]')).toHaveText(['1', '2', '3', '4', '5']);
 	await page.keyboard.press('9');
 	await page.keyboard.press('0');
 	await page.keyboard.press('b');
@@ -69,6 +70,8 @@ test('keyboard contrast selection picks a pair, persists across reload, cancels 
 	// First pick enters Contrast Drag Out without toggling the locked swatch or leaving the view.
 	await page.keyboard.press('1');
 	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'contrast-drag-out');
+	await expect(swatches.nth(0).locator('[data-contrast-hint]')).toHaveCount(0);
+	await expect(swatches.locator('[data-contrast-hint]')).toHaveText(['2', '3', '4', '5']);
 	await expect(swatches.nth(0).getByRole('group', { name: 'Basic contrast check' })).toBeVisible();
 	await expect(
 		swatches.nth(0).getByRole('button', { name: 'Compare with pure black, Pass' })
@@ -87,6 +90,7 @@ test('keyboard contrast selection picks a pair, persists across reload, cancels 
 	await page.keyboard.press('Escape');
 	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'default');
 	await expect(swatches.nth(0).locator('.material-contrast-pill')).toHaveCount(0);
+	await expect(swatches.locator('[data-contrast-hint]')).toHaveCount(0);
 	await expect.poll(async () => (await readStored(page)).activeView).toBe('default');
 	let stored = await readStored(page);
 	expect(stored.contrastPair).toEqual([0, 1]);
@@ -102,6 +106,7 @@ test('keyboard contrast selection picks a pair, persists across reload, cancels 
 	const header = page.getByRole('banner');
 	await expect(header).toHaveAttribute('data-mode', 'contrast');
 	await expect(header).toContainText('Contrast Check');
+	await expect(swatches.locator('[data-contrast-hint]')).toHaveCount(0);
 	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'contrast');
 	await expect(swatches.nth(2)).toHaveAttribute('data-view', 'contrast');
 	for (const index of [1, 3, 4]) {
@@ -181,12 +186,19 @@ test('pill targets show a copy cursor and pure-colour tooltips without native ti
 	const tooltip = page.getByRole('tooltip');
 	await expect(tooltip).toHaveText('Compare with pure black');
 	expect((await tooltip.boundingBox())?.height).toBe(23);
+	expect((await tooltip.boundingBox())?.width).toBeGreaterThan(63);
 	expect(
 		await tooltip.evaluate((element) => {
 			const style = getComputedStyle(element);
-			return [style.paddingTop, style.paddingBottom, style.paddingLeft, style.paddingRight];
+			return {
+				minWidth: style.minWidth,
+				padding: [style.paddingTop, style.paddingBottom, style.paddingLeft, style.paddingRight]
+			};
 		})
-	).toEqual(['6px', '6px', '10px', '10px']);
+	).toEqual({
+		minWidth: '0px',
+		padding: ['6px', '6px', '10px', '10px']
+	});
 	await white.hover();
 	await expect(tooltip).toHaveText('Compare with pure white');
 	await expect(black).toHaveAttribute('aria-keyshortcuts', 'B');

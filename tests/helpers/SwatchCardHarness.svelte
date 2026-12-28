@@ -14,6 +14,7 @@
 		disabled?: boolean;
 		contrast?: ContrastSwatchView | null;
 		contrastDrag?: 'out' | 'in' | null;
+		contrastHint?: string | null;
 		split?: ColorblindSplitView | null;
 		tweak?: TweakPreviewView | null;
 		contrastTargetDisabled?: boolean;
@@ -47,6 +48,7 @@
 		disabled = false,
 		contrast = null,
 		contrastDrag = null,
+		contrastHint = null,
 		split = null,
 		tweak = null,
 		contrastTargetDisabled = false,
@@ -90,6 +92,7 @@
 			{disabled}
 			{contrast}
 			{contrastDrag}
+			{contrastHint}
 			{split}
 			{tweak}
 			{contrastTargetDisabled}

@@ -42,6 +42,10 @@ export function contrastBadgeOf(card: HTMLElement, target: ContrastTarget): HTML
 	return card.querySelector<HTMLButtonElement>(`[data-target="${target}"]`)!;
 }
 
+export function contrastHintOf(card: HTMLElement): HTMLElement | null {
+	return card.querySelector<HTMLElement>('[data-contrast-hint]');
+}
+
 export function shadesToggleOf(card: HTMLElement): HTMLButtonElement {
 	return card.querySelector<HTMLButtonElement>('button[aria-label="Shades"]')!;
 }

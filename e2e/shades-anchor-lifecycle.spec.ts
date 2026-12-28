@@ -30,7 +30,7 @@ async function editHex(page: Page, cardIndex: number, hex: string) {
 	await expect(cards.nth(cardIndex).locator('[data-picker-frame]')).toHaveCount(0);
 }
 
-test('manual edits, generation and method changes clear anchors per the lifecycle table', async ({
+test('manual edits and generation clear anchors while method changes preserve them', async ({
 	page
 }) => {
 	await seedShades(page, {
@@ -72,17 +72,33 @@ test('manual edits, generation and method changes clear anchors per the lifecycl
 	expect(stored.shadeAnchors).toEqual(['2274a5', null, null, null]);
 	expect(stored.locked).toEqual([true, false, false, false]);
 
-	// Method generation does the same on its regenerate path.
+	// Changing the method only persists the selection; colours, history and anchors stay put.
+	const methodColours = ['2274a5', '2684ba', '1f6c98', 'e7eb90'];
+	const methodAnchors = ['2274a5', '2274a5', '2274a5', 'e7eb90'];
 	await seedShades(page, {
-		colours: ['2274a5', '2684ba', '1f6c98', 'e7eb90'],
+		colours: methodColours,
 		locked: [true, false, false, false],
-		shadeAnchors: ['2274a5', '2274a5', '2274a5', 'e7eb90']
+		shadeAnchors: methodAnchors
 	});
+	const hexLabels = () =>
+		page.locator('#palette [role="listitem"] .material-color-code').allTextContents();
+	const beforeMethod = await hexLabels();
 	await page.getByRole('button', { name: 'Generate method Automatic' }).click();
 	await page.getByRole('menuitemradio', { name: 'Monochromatic' }).click();
 	await expect.poll(async () => (await readStored(page)).method).toBe('MONO');
+	expect(await hexLabels()).toEqual(beforeMethod);
+	stored = await readStored(page);
+	expect(stored.colours).toEqual(methodColours);
+	expect(stored.history).toHaveLength(0);
+	expect(stored.shadeAnchors).toEqual(methodAnchors);
+	expect(stored.locked).toEqual([true, false, false, false]);
+
+	// Generating with the chosen method then clears unlocked anchors as before.
+	await clickAway(page);
+	await page.keyboard.press('Space');
 	await expect.poll(async () => (await readStored(page)).history.length).toBe(1);
 	stored = await readStored(page);
+	expect(stored.method).toBe('MONO');
 	expect(stored.colours[0]).toBe('2274a5');
 	expect(stored.shadeAnchors).toEqual(['2274a5', null, null, null]);
 	expect(stored.locked).toEqual([true, false, false, false]);

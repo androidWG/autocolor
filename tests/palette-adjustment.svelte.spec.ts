@@ -215,4 +215,35 @@ describe('PaletteAdjustment', () => {
 			window.removeEventListener('keydown', keydown);
 		}
 	});
+
+	it('resets each signed channel to zero on middle-click without changing the others', async () => {
+		for (const [index, name] of ['Hue', 'Saturation', 'Brightness', 'Temperature'].entries()) {
+			const onValueChange = vi.fn();
+			const screen = await render(PaletteAdjustmentHarness, {
+				initial: { hue: 30, saturation: -20, brightness: 15, temperature: -10 },
+				onValueChange
+			});
+			const thumb = page.getByRole('slider', { name }).element();
+			const down = new PointerEvent('pointerdown', {
+				bubbles: true,
+				cancelable: true,
+				pointerId: 1,
+				button: 1,
+				clientX: 0,
+				clientY: 0
+			});
+			expect(thumb.dispatchEvent(down)).toBe(false);
+			expect(down.defaultPrevented).toBe(true);
+			const expected = [30, -20, 15, -10];
+			expected[index] = 0;
+			expect(onValueChange).toHaveBeenLastCalledWith({
+				hue: expected[0],
+				saturation: expected[1],
+				brightness: expected[2],
+				temperature: expected[3]
+			});
+			await expect.element(page.getByRole('textbox', { name: `Edit ${name}` })).toHaveValue('0');
+			await screen.unmount();
+		}
+	});
 });

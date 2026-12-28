@@ -26,6 +26,7 @@
 	import { normaliseShadeAnchors, selectShadeColour } from '#lib/palette/shades';
 	import { tweakPreviewPalette } from '#lib/palette/tweak';
 	import {
+		contrastHintFor,
 		pickContrastIndex,
 		startContrastSelection,
 		type ContrastSelection,
@@ -198,7 +199,6 @@
 
 	function setMethod(value: Method) {
 		method = value;
-		regenerate();
 	}
 
 	function openColorblind() {
@@ -540,6 +540,10 @@
 							: null}
 				{@const split = colorblindSplits?.[index] ?? null}
 				{@const tweakView = tweakPreview?.[index] ?? null}
+				{@const contrastHint =
+					contrastSelection && !contrastMode && !colorblindMode && !tweakMode
+						? contrastHintFor(contrastSelection, index, colours.length)
+						: null}
 				<SwatchCard
 					{hex}
 					{index}
@@ -548,6 +552,7 @@
 					disabled={contrastMode && !compared}
 					contrast={contrastModel}
 					{contrastDrag}
+					{contrastHint}
 					{split}
 					tweak={tweakView}
 					contrastTargetDisabled={colours.length >= MAX_SLOTS}

@@ -7,6 +7,7 @@ import SwatchCardHarness from './helpers/SwatchCardHarness.svelte';
 import {
 	actionsOf,
 	cardOf,
+	contrastHintOf,
 	controlsOf,
 	hasTooltipText,
 	pathOf,
@@ -185,5 +186,52 @@ describe('SwatchCard view precedence', () => {
 		expect(card.querySelector('[data-shades-view]')).toBeNull();
 		expect(card.querySelector('.material-swatch-controls')).toBeNull();
 		expect(card.querySelector('button')).toBeNull();
+	});
+
+	it('shows a contrast hint only on interactive default and drag-target cards', async () => {
+		const model = contrastViewFor(0, ['2274a5', 'e7eb90'], [0, 1])!;
+		const splitModel = colorblindSplitPalette(['2274a5', 'e7eb90'], 'protanopia')[0];
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', contrastHint: '3' });
+		const card = cardOf(screen.container);
+		await expect.poll(() => contrastHintOf(card)?.textContent?.trim()).toBe('3');
+		const hint = contrastHintOf(card)!;
+		expect(getComputedStyle(hint).position).toBe('absolute');
+		expect(getComputedStyle(hint).pointerEvents).toBe('none');
+		expect(getComputedStyle(hint).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+
+		await screen.rerender({ hex: '2274a5', contrastHint: '3', disabled: true });
+		await expect.poll(() => card.dataset.view).toBe('disabled');
+		expect(contrastHintOf(card)).toBeNull();
+
+		await screen.rerender({
+			hex: '2274a5',
+			contrastHint: '3',
+			disabled: false,
+			contrast: model
+		});
+		await expect.poll(() => card.dataset.view).toBe('contrast');
+		expect(contrastHintOf(card)).toBeNull();
+
+		await screen.rerender({
+			hex: '2274a5',
+			contrastHint: '3',
+			contrast: null,
+			split: splitModel
+		});
+		await expect.poll(() => card.dataset.view).toBe('split');
+		expect(contrastHintOf(card)).toBeNull();
+
+		await screen.rerender({
+			hex: '2274a5',
+			contrastHint: '3',
+			split: null,
+			contrastDrag: 'out'
+		});
+		await expect.poll(() => card.dataset.view).toBe('contrast-drag-out');
+		expect(contrastHintOf(card)).toBeNull();
+
+		await screen.rerender({ hex: '2274a5', contrastHint: '3', contrastDrag: 'in' });
+		await expect.poll(() => card.dataset.view).toBe('contrast-drag-in');
+		expect(contrastHintOf(card)?.textContent?.trim()).toBe('3');
 	});
 });

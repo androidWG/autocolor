@@ -56,3 +56,21 @@ export function pickContrastIndex(
 export function hasContrastDragType(types: readonly string[]): boolean {
 	return types.includes(CONTRAST_DRAG_MIME);
 }
+
+/**
+ * Keyboard target hint for an eligible swatch during an active selection.
+ * Slots 0-8 map to 1-9 and slot 9 maps to 0. The source being picked stays
+ * unhinted while awaiting its target, and slots beyond the digit mapping stay
+ * unhinted.
+ */
+export function contrastHintFor(
+	selection: ContrastSelection | null,
+	index: number,
+	slotCount: number
+): string | null {
+	if (!selection) return null;
+	if (!Number.isInteger(index) || index < 0 || index >= slotCount) return null;
+	if (index > 9) return null;
+	if (selection.phase === 'awaiting-target' && selection.sourceIndex === index) return null;
+	return index === 9 ? '0' : String(index + 1);
+}

@@ -48,6 +48,7 @@
 		disabled?: boolean;
 		contrast?: ContrastSwatchView | null;
 		contrastDrag?: 'out' | 'in' | null;
+		contrastHint?: string | null;
 		split?: ColorblindSplitView | null;
 		tweak?: TweakPreviewView | null;
 		contrastTargetDisabled?: boolean;
@@ -80,6 +81,7 @@
 		disabled = false,
 		contrast = null,
 		contrastDrag = null,
+		contrastHint = null,
 		split = null,
 		tweak = null,
 		contrastTargetDisabled = false,
@@ -133,6 +135,15 @@
 	let isContrastDrag = $derived(isContrastDragOut || isContrastDragIn);
 	let interactive = $derived(!disabled && !isContrast && !isContrastDrag);
 	let isShades = $derived(interactive && shadesOpen);
+	let contrastHintVisible = $derived(
+		contrastHint !== null &&
+			!disabled &&
+			!isContrast &&
+			!isSplit &&
+			!isContrastDragOut &&
+			!isShades &&
+			!pickerOpen
+	);
 	let view = $derived(
 		disabled
 			? 'disabled'
@@ -688,6 +699,15 @@
 					</div>
 				{/if}
 			</SwatchSurface>
+		{/if}
+		{#if contrastHintVisible}
+			<span
+				data-contrast-hint
+				class="material-contrast-hint pointer-events-none absolute bottom-4 left-4 z-40 grid size-8 place-items-center rounded-full font-mono text-[13px] leading-4 font-bold tabular-nums"
+				aria-hidden="true"
+			>
+				{contrastHint}
+			</span>
 		{/if}
 	</SwatchOverlay>
 
