@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { Spring, prefersReducedMotion as mediaPrefersReducedMotion } from 'svelte/motion';
 	import { formatHex } from '#lib/color/color';
-	import { forcedReducedMotion, springOptions } from '#lib/ui/motion';
+	import { reducedMotionActive, springOptions } from '#lib/ui/motion';
 	import {
 		SPLIT_SWATCH_GAP,
 		SWATCH_BOTTOM_RADIUS,
@@ -69,7 +69,7 @@
 			void widthSpring.set(targetWidth, { instant: true });
 			return;
 		}
-		const instant = mediaPrefersReducedMotion.current || forcedReducedMotion();
+		const instant = reducedMotionActive(mediaPrefersReducedMotion.current);
 		void depthSpring.set(targetDepth, { instant });
 		void widthSpring.set(targetWidth, { instant });
 	});

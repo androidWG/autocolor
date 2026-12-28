@@ -9,7 +9,7 @@
 		{ value: SWATCH_NOTCH_WIDTH.wide, label: m.notch_demo_wide }
 	] as const;
 	const buttonClass =
-		'inline-flex items-center justify-center gap-2 rounded-panel border border-line-strong bg-panel px-3 py-1.5 text-xs text-ink shadow-sm transition-colors duration-150 ease-out hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white';
+		'inline-flex items-center justify-center gap-2 rounded-panel border border-line-strong bg-panel px-3 py-1.5 text-xs text-ink shadow-sm transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white';
 
 	let open = $state(false);
 	let widthChoice = $state<number>(SWATCH_NOTCH_WIDTH.medium);

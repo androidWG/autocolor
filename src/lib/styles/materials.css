@@ -578,7 +578,7 @@
 
 	.material-swatch-actions-contrast {
 		transition:
-			transform 300ms var(--motion-ease-overshoot),
+			transform var(--motion-duration-controls) var(--motion-ease-overshoot),
 			opacity 120ms var(--motion-ease-fade);
 	}
 

@@ -161,40 +161,40 @@
 	animation: motion-fade-in 200ms var(--motion-ease-out) both;
 
 	&[data-state='closed'] {
-		animation: motion-fade-out 250ms cubic-bezier(0.6, 0, 0.5, 0.9) both;
+		animation: motion-fade-out 250ms var(--motion-ease-exit) both;
 	}
 }
 
 @utility motion-dialog-panel {
 	animation:
-		motion-dialog-panel-in-position 500ms cubic-bezier(0, -1.338, 0.127, 1.02) both,
-		motion-dialog-panel-in-scale 400ms cubic-bezier(0.15, 0.52, 0.501, 0.997) both,
-		motion-fade-in 350ms cubic-bezier(0.232, 0.531, 0.5, 1) both;
+		motion-dialog-panel-in-position 500ms var(--motion-ease-panel-in) both,
+		motion-dialog-panel-in-scale 400ms var(--motion-ease-panel-scale) both,
+		motion-fade-in 350ms var(--motion-ease-panel-fade) both;
 
 	&[data-state='closed'] {
 		animation:
-			motion-dialog-panel-out-scale 500ms cubic-bezier(0.5, 0, 0.95, 0.6) both,
-			motion-fade-out 250ms cubic-bezier(0.6, 0, 0.5, 0.9) 250ms both;
+			motion-dialog-panel-out-scale 500ms var(--motion-ease-collapse) both,
+			motion-fade-out 250ms var(--motion-ease-exit) 250ms both;
 	}
 }
 
 @utility motion-dialog-body {
 	animation:
-		motion-dialog-body-in-position 600ms cubic-bezier(0.05, 0.4, 0.5, 1) both,
-		motion-fade-in 400ms cubic-bezier(0.5, 0, 0.5, 1) both;
+		motion-dialog-body-in-position 600ms var(--motion-ease-content) both,
+		motion-fade-in 400ms var(--motion-ease-fade) both;
 
 	&[data-state='closed'] {
 		animation:
-			motion-dialog-body-out-scale 500ms cubic-bezier(0.5, 0, 0.95, 0.6) both,
-			motion-fade-out 250ms cubic-bezier(0.6, 0, 0.5, 0.9) 250ms both;
+			motion-dialog-body-out-scale 500ms var(--motion-ease-collapse) both,
+			motion-fade-out 250ms var(--motion-ease-exit) 250ms both;
 	}
 }
 
 @utility motion-dialog-action {
 	animation:
-		motion-dialog-action-in-position 500ms cubic-bezier(0.3, -1.2, 0.45, 1) backwards,
-		motion-dialog-action-in-scale 400ms cubic-bezier(0.15, 0.52, 0.5, 1) backwards,
-		motion-fade-in 200ms cubic-bezier(0.09, 0.55, 0.5, 1) backwards;
+		motion-dialog-action-in-position 500ms var(--motion-ease-rise) backwards,
+		motion-dialog-action-in-scale 400ms var(--motion-ease-pop) backwards,
+		motion-fade-in 200ms var(--motion-ease-reveal) backwards;
 	animation-delay: var(--motion-action-in-delay, 0ms);
 
 	&[data-action='cancel'] {
@@ -207,12 +207,11 @@
 
 	&[data-state='closed'] {
 		animation:
-			motion-dialog-action-out-position 400ms cubic-bezier(0.5, 0, 0.7, 0.7)
+			motion-dialog-action-out-position 400ms var(--motion-ease-action-out)
 				var(--motion-action-out-position-delay, 0ms) both,
-			motion-dialog-action-out-scale 250ms cubic-bezier(0.5, 0, 0.7, 0.7)
+			motion-dialog-action-out-scale 250ms var(--motion-ease-action-out)
 				var(--motion-action-out-scale-delay, 0ms) both,
-			motion-fade-out 100ms cubic-bezier(0.6, 0, 0.5, 0.9) var(--motion-action-out-fade-delay, 0ms)
-				both;
+			motion-fade-out 100ms var(--motion-ease-exit) var(--motion-action-out-fade-delay, 0ms) both;
 	}
 
 	&[data-action='cancel'][data-state='closed'] {
@@ -231,41 +230,42 @@
 @utility motion-option-list {
 	height: var(--option-list-height, auto);
 	animation:
-		motion-option-list-in-height 500ms cubic-bezier(0, 0.209, 0.158, 1.159) both,
-		motion-fade-in 200ms cubic-bezier(0, 0, 0.58, 1) both;
+		motion-option-list-in-height 500ms var(--motion-ease-menu-in) both,
+		motion-fade-in 200ms var(--motion-ease-out) both;
 
 	&[data-state='closed'] {
 		animation:
-			motion-option-list-out-height 520ms cubic-bezier(0.842, -0.159, 1, 0.791) both,
-			motion-fade-out 200ms cubic-bezier(0.42, 0, 1, 1) 320ms both;
+			motion-option-list-out-height 520ms var(--motion-ease-menu-out) both,
+			motion-fade-out 200ms var(--motion-ease-in) 320ms both;
 	}
 }
 
 @utility motion-option-row {
 	animation:
-		motion-option-row-in-position 300ms cubic-bezier(0.3, -1.2, 0.45, 1)
+		motion-option-row-in-position var(--motion-duration-controls) var(--motion-ease-rise)
 			var(--option-row-open-delay, 0ms) both,
-		motion-option-row-in-scale 200ms cubic-bezier(0.15, 0.52, 0.5, 1)
-			var(--option-row-open-delay, 0ms) both,
-		motion-fade-in 150ms cubic-bezier(0.09, 0.55, 0.5, 1) var(--option-row-open-delay, 0ms) both;
+		motion-option-row-in-scale 200ms var(--motion-ease-pop) var(--option-row-open-delay, 0ms) both,
+		motion-fade-in var(--motion-duration-fast) var(--motion-ease-reveal)
+			var(--option-row-open-delay, 0ms) both;
 
 	&[data-open='false'] {
 		animation:
-			motion-option-row-out-position 300ms cubic-bezier(0.55, 0, 0.7, 2.2)
+			motion-option-row-out-position var(--motion-duration-controls) var(--motion-ease-row-out)
 				var(--option-row-close-delay, 0ms) both,
-			motion-option-row-out-scale 200ms cubic-bezier(0.5, 0, 0.85, 0.48)
+			motion-option-row-out-scale 200ms var(--motion-ease-row-out-scale)
 				var(--option-row-close-delay, 0ms) both,
-			motion-fade-out 150ms cubic-bezier(0.5, 0, 0.91, 0.45) var(--option-row-close-delay, 0ms) both;
+			motion-fade-out var(--motion-duration-fast) var(--motion-ease-row-out-fade)
+				var(--option-row-close-delay, 0ms) both;
 	}
 }
 
 @utility menu-chevron {
 	transform: rotate(0deg);
-	transition: transform 250ms cubic-bezier(0.42, 0, 1, 1);
+	transition: transform 250ms var(--motion-ease-in);
 
 	&[data-open='true'] {
 		transform: rotate(180deg);
-		transition-timing-function: cubic-bezier(0, 0, 0.58, 1);
+		transition-timing-function: var(--motion-ease-out);
 	}
 }
 
@@ -404,7 +404,7 @@
 }
 
 @utility motion-contrast-arrow-in {
-	animation: motion-rise-in 400ms var(--motion-ease-out) backwards;
+	animation: motion-rise-in var(--motion-duration-contrast) var(--motion-ease-out) backwards;
 }
 
 /* ---------------- Colorblind split and Tweak preview motion ---------------- */

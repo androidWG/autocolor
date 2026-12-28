@@ -201,7 +201,7 @@
 		-0.5px 0.87px 24.98px -2.5px #00000013, -0.71px 1.23px 35.23px -3.53px #0000000b,
 		-0.9px 1.55px 44.51px -4.46px #00000004, -1.01px 1.74px 49.95px -5px #00000000;
 
-	/* Motion tokens. */
+	/* Motion tokens; canonical presets live in src/lib/ui/motion.ts. */
 	--motion-duration-fast: 150ms;
 	--motion-duration-controls: 300ms;
 	--motion-duration-contrast: 400ms;
@@ -214,6 +214,21 @@
 	--motion-ease-fade: cubic-bezier(0.5, 0, 0.5, 1);
 	--motion-ease-drag: cubic-bezier(0.42, 0, 0.24, 1);
 	--motion-ease-overshoot: cubic-bezier(0.45, 1.45, 0.8, 1);
+	--motion-ease-pop: cubic-bezier(0.15, 0.52, 0.5, 1);
+	--motion-ease-rise: cubic-bezier(0.3, -1.2, 0.45, 1);
+	--motion-ease-reveal: cubic-bezier(0.09, 0.55, 0.5, 1);
+	--motion-ease-exit: cubic-bezier(0.6, 0, 0.5, 0.9);
+	--motion-ease-collapse: cubic-bezier(0.5, 0, 0.95, 0.6);
+	--motion-ease-action-out: cubic-bezier(0.5, 0, 0.7, 0.7);
+	--motion-ease-panel-in: cubic-bezier(0, -1.338, 0.127, 1.02);
+	--motion-ease-panel-scale: cubic-bezier(0.15, 0.52, 0.501, 0.997);
+	--motion-ease-panel-fade: cubic-bezier(0.232, 0.531, 0.5, 1);
+	--motion-ease-menu-in: cubic-bezier(0, 0.209, 0.158, 1.159);
+	--motion-ease-menu-out: cubic-bezier(0.842, -0.159, 1, 0.791);
+	--motion-ease-in: cubic-bezier(0.42, 0, 1, 1);
+	--motion-ease-row-out: cubic-bezier(0.55, 0, 0.7, 2.2);
+	--motion-ease-row-out-scale: cubic-bezier(0.5, 0, 0.85, 0.48);
+	--motion-ease-row-out-fade: cubic-bezier(0.5, 0, 0.91, 0.45);
 }
 
 /* ---------------- Light app theme ---------------- */
