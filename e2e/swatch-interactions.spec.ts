@@ -1,6 +1,7 @@
 import { expect, test } from './helpers/fixtures';
 import type { Locator, Page } from '@playwright/test';
 import { expectAttributeAbsent, moveOutside, readStored, seed } from './helpers/state';
+import { hoverWithSettledActions } from './helpers/motion';
 
 async function tabTo(page: Page, target: Locator, limit = 80) {
 	for (let attempt = 0; attempt < limit; attempt += 1) {
@@ -108,7 +109,7 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	await moveOutside(page);
 	const before = await readStored(page);
 	const firstColour = before.colours?.[0];
-	await swatches.nth(0).hover();
+	await hoverWithSettledActions(swatches.nth(0));
 	const grip = swatches.nth(0).locator('[aria-label="Drag"]');
 	const target = swatches.nth(1);
 	const box = await target.boundingBox();

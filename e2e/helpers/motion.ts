@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const MOTION_TIMINGS = {
 	fill: { property: 'fill', duration: '0.3s' },
@@ -82,6 +82,18 @@ export async function settleAnimations(scope: Locator): Promise<void> {
 		}
 		await Promise.all(Array.from(seen).map((animation) => animation.finished.catch(() => {})));
 	});
+}
+
+/**
+ * Hover a swatch card and wait for its Actions stack to finish rising into place.
+ * Starting a pointer drag while the 400ms entrance animation is still moving the
+ * grip lets the press point slide off it before the drag gesture starts.
+ */
+export async function hoverWithSettledActions(card: Locator): Promise<void> {
+	await card.hover();
+	const actions = card.locator('.material-swatch-actions');
+	await expect(actions).toHaveAttribute('data-actions-state', 'open');
+	await settleAnimations(actions);
 }
 
 export interface E2ETransition {

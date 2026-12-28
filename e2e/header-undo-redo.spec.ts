@@ -7,6 +7,7 @@ import {
 	seedAndReload,
 	type StateOverrides
 } from './helpers/state';
+import { hoverWithSettledActions } from './helpers/motion';
 
 const BASE_COLOURS = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
 const BASE_LOCKS = [true, false, false, true, false];
@@ -251,7 +252,7 @@ test('Undo/Redo restore dragged reorders and work from mode headers without leav
 	const cards = page.locator('#palette [role="listitem"]');
 	const before = (await readStored(page)).colours;
 	await moveOutside(page);
-	await cards.nth(0).hover();
+	await hoverWithSettledActions(cards.nth(0));
 	const dragHandle = page.locator('#palette [aria-label="Drag"]').first();
 	const target = cards.nth(1);
 	const targetBox = await target.boundingBox();

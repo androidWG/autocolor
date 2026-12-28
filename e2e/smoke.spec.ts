@@ -9,6 +9,7 @@ import {
 	seedAndReload,
 	stateWith
 } from './helpers/state';
+import { hoverWithSettledActions } from './helpers/motion';
 
 function walk(dir: string): string[] {
 	return readdirSync(dir).flatMap((name) => {
@@ -138,7 +139,7 @@ test('add midpoint, remove and reorder update the palette', async ({ page }) => 
 	const before = await swatches.evaluateAll((els) =>
 		els.map((el) => getComputedStyle(el).backgroundColor)
 	);
-	await swatches.nth(0).hover();
+	await hoverWithSettledActions(swatches.nth(0));
 	const dragHandle = page.locator('#palette [aria-label="Drag"]').first();
 	const target = swatches.nth(1);
 	const box = await target.boundingBox();
