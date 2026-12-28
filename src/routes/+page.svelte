@@ -22,7 +22,7 @@
 	import { handleShortcutEvent } from '#lib/browser/shortcuts';
 	import { contrastViewFor } from '#lib/palette/contrast';
 	import { colorblindSplitPalette } from '#lib/palette/colorblind';
-	import { recordColoursChange, undoColours } from '#lib/palette/history';
+	import { recordHistoryChange, redoColours, undoColours } from '#lib/palette/history';
 	import { normaliseShadeAnchors, selectShadeColour } from '#lib/palette/shades';
 	import { tweakPreviewPalette } from '#lib/palette/tweak';
 	import {
@@ -59,6 +59,7 @@
 	let tweakActive = $state(initial.tweakActive);
 	let tweakDraft = $state<TweakDraft>({ ...initial.tweakDraft });
 	let history = $state<string[][]>([]);
+	let redoHistory = $state<string[][]>([]);
 	let shadeAnchors = $state<(string | null)[]>([...initial.shadeAnchors]);
 	let discardDialogOpen = $state(false);
 	let dialogWasOpen = false;
@@ -117,6 +118,7 @@
 		tweakActive = tweakLive;
 		tweakDraft = tweakLive ? { ...saved.tweakDraft } : { ...DEFAULT_TWEAK_DRAFT };
 		history = saved.history.map((snapshot) => [...snapshot]);
+		redoHistory = [];
 		shadeAnchors = normaliseShadeAnchors(saved.colours, saved.shadeAnchors);
 		discardDialogOpen = false;
 		setThemePreference(saved.theme, document.documentElement);
@@ -124,27 +126,42 @@
 	}
 
 	function replaceColours(next: string[], record = true) {
-		if (record) history = recordColoursChange(history, colours, next);
+		if (record) {
+			const recorded = recordHistoryChange({ undo: history, redo: redoHistory }, colours, next);
+			history = recorded.undo;
+			redoHistory = recorded.redo;
+		}
 		colours = next;
 	}
 
-	function undoPalette() {
-		const undone = undoColours(history);
-		if (!undone) return;
-		const lengthChanged = undone.colours.length !== colours.length;
+	function restoreColours(restored: string[]) {
+		const lengthChanged = restored.length !== colours.length;
 		const currentLocks = locked;
 		const currentAnchors = shadeAnchors;
-		history = undone.history;
-		colours = undone.colours;
-		locked = Array.from({ length: undone.colours.length }, (_, index) =>
-			Boolean(currentLocks[index])
-		);
+		colours = restored;
+		locked = Array.from({ length: restored.length }, (_, index) => Boolean(currentLocks[index]));
 		const alignedAnchors = Array.from(
-			{ length: undone.colours.length },
+			{ length: restored.length },
 			(_, index) => currentAnchors[index] ?? null
 		);
-		shadeAnchors = normaliseShadeAnchors(undone.colours, alignedAnchors);
+		shadeAnchors = normaliseShadeAnchors(restored, alignedAnchors);
 		if (lengthChanged) version += 1;
+	}
+
+	function undoPalette() {
+		const undone = undoColours({ undo: history, redo: redoHistory }, colours);
+		if (!undone) return;
+		history = undone.history.undo;
+		redoHistory = undone.history.redo;
+		restoreColours(undone.colours);
+	}
+
+	function redoPalette() {
+		const redone = redoColours({ undo: history, redo: redoHistory }, colours);
+		if (!redone) return;
+		history = redone.history.undo;
+		redoHistory = redone.history.redo;
+		restoreColours(redone.colours);
 	}
 
 	function regenerate(record = true) {
@@ -223,7 +240,7 @@
 		discardDialogOpen = false;
 	}
 
-	function handleBack() {
+	function handleCancel() {
 		if (tweakActive) {
 			requestTweakCancel();
 			return;
@@ -264,7 +281,7 @@
 	$effect(() => {
 		const open = discardDialogOpen;
 		if (dialogWasOpen && !open) {
-			const targetLabel = tweakActive ? m.nav_back() : null;
+			const targetLabel = tweakActive ? m.action_cancel() : null;
 			if (targetLabel) void tick().then(() => focusHeaderAction(targetLabel));
 		}
 		dialogWasOpen = open;
@@ -461,6 +478,7 @@
 				else if (action.type === 'contrast-cancel') cancelContrastSelection();
 				else if (action.type === 'tweak-cancel') requestTweakCancel();
 				else if (action.type === 'undo') undoPalette();
+				else if (action.type === 'redo') redoPalette();
 			},
 			contrastSelection,
 			tweakActive
@@ -484,6 +502,8 @@
 		{method}
 		{colorblindType}
 		{tweakDraft}
+		canUndo={history.length > 0}
+		canRedo={redoHistory.length > 0}
 		onMethodChange={setMethod}
 		onColorblindTypeChange={(value: ColorblindMode) => {
 			colorblindType = value;
@@ -493,8 +513,10 @@
 		}}
 		onColorblind={openColorblind}
 		onTweak={openTweak}
-		onBack={handleBack}
+		onCancel={handleCancel}
 		onTweakConfirm={confirmTweak}
+		onUndo={undoPalette}
+		onRedo={redoPalette}
 	/>
 
 	<main

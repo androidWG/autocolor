@@ -645,7 +645,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(header).toHaveAttribute('data-mode', 'tweak');
 		await page.evaluate(() => document.fonts.ready);
 		await settleAnimations(page.locator('#palette'));
-		await header.getByRole('button', { name: 'Back' }).click();
+		await header.getByRole('button', { name: 'Cancel' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Confirm' });
 		await expect(dialog).toBeVisible();
 		await settleAnimations(dialog);

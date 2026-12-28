@@ -331,8 +331,8 @@ test('Contrast Check entrance settles without layout jank and can be interrupted
 	expect(Math.abs(alignment.codes[0] - alignment.codes[1])).toBeLessThan(1);
 	await expect(page.getByRole('group', { name: 'Contrast check results' })).toHaveCount(2);
 
-	// Interrupt the entrance via Back, then replay the pair.
-	await page.getByRole('button', { name: 'Back' }).click();
+	// Interrupt the entrance via Cancel, then replay the pair.
+	await page.getByRole('button', { name: 'Cancel' }).click();
 	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'default');
 	await expect(page.locator('.motion-contrast-view')).toHaveCount(0);
 	await expect(cards.nth(0)).toHaveAttribute('data-view', 'default');
@@ -353,7 +353,7 @@ test('Contrast Check entrance settles without layout jank and can be interrupted
 				.evaluate((element) => getComputedStyle(element).backgroundColor)
 		)
 		.toBe('rgba(0, 0, 0, 0)');
-	await page.getByRole('button', { name: 'Back' }).click();
+	await page.getByRole('button', { name: 'Cancel' }).click();
 	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'default');
 	await expect(cards.nth(0)).toHaveAttribute('data-view', 'default');
 });
@@ -432,7 +432,7 @@ test('reduced motion snaps notch, arrow and Contrast Check entrance without anim
 		statOpacity: '1'
 	});
 	await expect(page.getByRole('group', { name: 'Contrast check results' })).toHaveCount(2);
-	await page.getByRole('button', { name: 'Back' }).click();
+	await page.getByRole('button', { name: 'Cancel' }).click();
 	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'default');
 });
 

@@ -1,6 +1,7 @@
 import { expect, test } from './helpers/fixtures';
 import type { Page } from '@playwright/test';
 import {
+	clickAway,
 	expectAttributeAbsent,
 	moveOutside,
 	readStored,
@@ -47,14 +48,14 @@ test('split and Tweak precedence return to split after Shades exits', async ({ p
 	await expect(card.locator('[data-split-part="simulated"]')).toHaveCSS('visibility', 'visible');
 	await expect(card.locator('svg[viewBox="0 0 16 36"]')).toHaveCount(1);
 	await expect(card.getByRole('button', { name: 'Shades' })).toBeFocused();
-	await page.locator('h1').click();
+	await clickAway(page);
 	await moveOutside(page);
 	await expectAttributeAbsent(card, 'data-split-controls-open');
 	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'visible');
 	await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
 
 	// Entering Tweak from default with Shades open closes local Shades.
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'default');
 	await openShades(page, 0);
 	await header.getByRole('button', { name: 'Tweak palette' }).click();
@@ -90,7 +91,7 @@ test('global keyboard shortcuts keep working around shade rows', async ({ page }
 
 	// Space on the page body still regenerates.
 	const beforeGenerate = await readStored(page);
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Space');
 	await expect.poll(async () => (await readStored(page)).history.length).toBe(1);
 	const generated = await readStored(page);
@@ -108,7 +109,7 @@ test('global keyboard shortcuts keep working around shade rows', async ({ page }
 	await expect(card).toHaveAttribute('data-view', 'default');
 
 	// L/U lock-all and unlock-all still work outside rows.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('l');
 	await expect.poll(async () => (await readStored(page)).locked).toEqual([true, true, true]);
 	await page.keyboard.press('u');

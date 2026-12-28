@@ -10,7 +10,8 @@ export type ShortcutAction =
 	| { type: 'contrast-target'; target: ContrastTarget }
 	| { type: 'contrast-cancel' }
 	| { type: 'tweak-cancel' }
-	| { type: 'undo' };
+	| { type: 'undo' }
+	| { type: 'redo' };
 
 const SUPPRESS_SELECTOR =
 	'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]';
@@ -52,22 +53,25 @@ function paletteShortcutFor(input: ShortcutInput): ShortcutAction | null {
 
 /**
  * Resolve a keyboard event into a palette or contrast-selection action.
- * Shortcuts never fire with modifiers or while typing in inputs, menus, or
- * dialogs. Digits and B/W belong to contrast selection while it is active;
- * all other palette shortcuts stay suppressed until it ends or cancels.
- * In Tweak mode palette shortcuts stay live on committed state, contrast is
- * suppressed, and Escape requests the Tweak cancel/discard flow.
+ * Palette shortcuts never fire while typing in inputs, menus, or dialogs.
+ * Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl+Y redo. Digits and B/W belong
+ * to contrast selection while it is active; all other palette shortcuts stay
+ * suppressed until it ends or cancels. In Tweak mode palette shortcuts stay
+ * live on committed state, contrast is suppressed, and Escape requests the
+ * Tweak cancel/discard flow.
  */
 export function shortcutFor(input: ShortcutInput): ShortcutAction | null {
 	if (input.target?.closest?.(SUPPRESS_SELECTOR)) return null;
-	const undoChord =
-		(input.ctrlKey || input.metaKey) &&
+	const key = input.key.toLowerCase();
+	const commandKey = Boolean(input.ctrlKey || input.metaKey);
+	const undoChord = commandKey && !input.altKey && !input.shiftKey && key === 'z';
+	const redoChord =
 		!input.altKey &&
-		!input.shiftKey &&
-		input.key.toLowerCase() === 'z';
-	if (undoChord) {
+		((commandKey && Boolean(input.shiftKey) && key === 'z') ||
+			(Boolean(input.ctrlKey) && !input.metaKey && !input.shiftKey && key === 'y'));
+	if (undoChord || redoChord) {
 		if (input.contrast && !input.tweakActive) return null;
-		return { type: 'undo' };
+		return { type: undoChord ? 'undo' : 'redo' };
 	}
 	if (input.metaKey || input.ctrlKey || input.altKey) return null;
 	if (
@@ -127,6 +131,7 @@ export function handleShortcutEvent(
 		resolved.type === 'regenerate' ||
 		resolved.type === 'tweak-cancel' ||
 		resolved.type === 'undo' ||
+		resolved.type === 'redo' ||
 		isContrastAction(resolved)
 	)
 		event.preventDefault();

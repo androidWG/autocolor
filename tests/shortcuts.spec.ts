@@ -252,8 +252,8 @@ describe('palette keyboard shortcuts', () => {
 	});
 });
 
-describe('undo keyboard shortcut', () => {
-	it('maps Ctrl+Z and Cmd+Z only to undo', () => {
+describe('undo and redo keyboard shortcuts', () => {
+	it('maps Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z or Ctrl+Y to redo', () => {
 		expect(shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, ctrlKey: true })).toEqual({
 			type: 'undo'
 		});
@@ -274,33 +274,96 @@ describe('undo keyboard shortcut', () => {
 				ctrlKey: true,
 				shiftKey: true
 			})
-		).toBeNull();
+		).toEqual({ type: 'redo' });
 		expect(
-			shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, ctrlKey: true, altKey: true })
-		).toBeNull();
+			shortcutFor({
+				key: 'z',
+				code: 'KeyZ',
+				slotCount: 5,
+				metaKey: true,
+				shiftKey: true
+			})
+		).toEqual({ type: 'redo' });
 		expect(
-			shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, metaKey: true, shiftKey: true })
-		).toBeNull();
-		expect(shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5 })).toBeNull();
+			shortcutFor({
+				key: 'Z',
+				code: 'KeyZ',
+				slotCount: 5,
+				metaKey: true,
+				shiftKey: true,
+				tweakActive: true
+			})
+		).toEqual({ type: 'redo' });
+		expect(shortcutFor({ key: 'y', code: 'KeyY', slotCount: 5, ctrlKey: true })).toEqual({
+			type: 'redo'
+		});
+		expect(
+			shortcutFor({ key: 'Y', code: 'KeyY', slotCount: 5, ctrlKey: true, tweakActive: true })
+		).toEqual({ type: 'redo' });
+		for (const chord of [
+			{ key: 'z', code: 'KeyZ', ctrlKey: true, altKey: true },
+			{ key: 'z', code: 'KeyZ', metaKey: true, altKey: true },
+			{ key: 'z', code: 'KeyZ', ctrlKey: true, altKey: true, shiftKey: true },
+			{ key: 'y', code: 'KeyY', ctrlKey: true, shiftKey: true },
+			{ key: 'y', code: 'KeyY', ctrlKey: true, altKey: true },
+			{ key: 'y', code: 'KeyY', metaKey: true },
+			{ key: 'z', code: 'KeyZ' },
+			{ key: 'Z', code: 'KeyZ', shiftKey: true },
+			{ key: 'y', code: 'KeyY' }
+		]) {
+			expect(shortcutFor({ slotCount: 5, ...chord })).toBeNull();
+		}
 	});
 
-	it('preserves native undo inside inputs, menus, dialogs and while contrast selection is active', () => {
+	it('preserves native undo/redo inside inputs, menus, dialogs and while contrast selection is active', () => {
 		expectSuppressed([
 			{ key: 'z', code: 'KeyZ', ctrlKey: true },
-			{ key: 'z', code: 'KeyZ', metaKey: true }
+			{ key: 'z', code: 'KeyZ', metaKey: true },
+			{ key: 'z', code: 'KeyZ', ctrlKey: true, shiftKey: true },
+			{ key: 'z', code: 'KeyZ', metaKey: true, shiftKey: true },
+			{ key: 'y', code: 'KeyY', ctrlKey: true }
 		]);
 		const source = { phase: 'awaiting-target', sourceIndex: 1 } as const;
 		expect(
 			shortcutFor({ key: 'z', code: 'KeyZ', slotCount: 5, ctrlKey: true, contrast: source })
 		).toBeNull();
+		expect(
+			shortcutFor({
+				key: 'z',
+				code: 'KeyZ',
+				slotCount: 5,
+				metaKey: true,
+				shiftKey: true,
+				contrast: source
+			})
+		).toBeNull();
+		expect(
+			shortcutFor({ key: 'y', code: 'KeyY', slotCount: 5, ctrlKey: true, contrast: source })
+		).toBeNull();
 	});
 
-	it('routes undo through handleShortcutEvent and prevents default', () => {
-		const preventDefault = vi.fn();
+	it('routes undo and redo through handleShortcutEvent and prevents default', () => {
 		const action = vi.fn();
-		const event = keyEvent('z', 'KeyZ', { ctrlKey: true, preventDefault });
-		expect(handleShortcutEvent(event, 5, action)).toBe(true);
-		expect(action).toHaveBeenCalledWith({ type: 'undo' });
-		expect(preventDefault).toHaveBeenCalledOnce();
+		const undoPrevent = vi.fn();
+		const undoEvent = keyEvent('z', 'KeyZ', { ctrlKey: true, preventDefault: undoPrevent });
+		expect(handleShortcutEvent(undoEvent, 5, action)).toBe(true);
+		expect(action).toHaveBeenLastCalledWith({ type: 'undo' });
+		expect(undoPrevent).toHaveBeenCalledOnce();
+
+		const shiftPrevent = vi.fn();
+		const shiftEvent = keyEvent('z', 'KeyZ', {
+			metaKey: true,
+			shiftKey: true,
+			preventDefault: shiftPrevent
+		});
+		expect(handleShortcutEvent(shiftEvent, 5, action)).toBe(true);
+		expect(action).toHaveBeenLastCalledWith({ type: 'redo' });
+		expect(shiftPrevent).toHaveBeenCalledOnce();
+
+		const yPrevent = vi.fn();
+		const yEvent = keyEvent('y', 'KeyY', { ctrlKey: true, preventDefault: yPrevent });
+		expect(handleShortcutEvent(yEvent, 5, action)).toBe(true);
+		expect(action).toHaveBeenLastCalledWith({ type: 'redo' });
+		expect(yPrevent).toHaveBeenCalledOnce();
 	});
 });

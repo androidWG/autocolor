@@ -1,6 +1,7 @@
 import { expect, test } from './helpers/fixtures';
 import type { Locator, Page } from '@playwright/test';
 import {
+	clickAway,
 	moveOutside,
 	readStored,
 	seedAndReload,
@@ -58,7 +59,7 @@ test('Tweak enters with split preview, keeps committed palette separate and rest
 		expect((await adjustmentSliders.nth(index).boundingBox())?.height).toBe(31);
 	}
 	await expect(page.getByText('Tweak Palette')).toBeVisible();
-	for (const name of ['Confirm', 'Back', 'Settings']) {
+	for (const name of ['Cancel', 'Confirm', 'Undo', 'Redo', 'Settings']) {
 		await expect(header.getByRole('button', { name })).toBeVisible();
 	}
 	await expect(header.getByRole('button', { name: 'Reset' })).toHaveCount(0);
@@ -114,7 +115,7 @@ test('Tweak enters with split preview, keeps committed palette separate and rest
 	await setTweakField(page, 'Saturation', '-20');
 	await setTweakField(page, 'Brightness', '10');
 	await setTweakField(page, 'Temperature', '40');
-	await page.locator('h1').click();
+	await clickAway(page);
 	await expect(page.getByRole('textbox', { name: 'Edit Hue' })).toHaveValue('+30');
 	await expect(page.getByRole('textbox', { name: 'Edit Saturation' })).toHaveValue('-20');
 	await expect(page.getByRole('textbox', { name: 'Edit Brightness' })).toHaveValue('+10');
@@ -175,7 +176,7 @@ test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commi
 	await expect(cards.nth(2).getByRole('button', { name: 'Edit' })).toBeFocused();
 
 	// Lock the edited slot and unlock the original locked slot via digit shortcuts.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('3');
 	await expect.poll(async () => (await readStored(page)).locked[2]).toBe(true);
 	await expect(cards.nth(2)).toHaveAttribute('data-locked', 'true');
@@ -211,7 +212,7 @@ test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commi
 	expect(reloaded.tweakActive).toBe(false);
 });
 
-test('Tweak Back, discard dialog Cancel/Escape/Discard and clean Back follow the session contract', async ({
+test('Tweak Cancel, discard dialog Cancel/Escape/Discard and clean Cancel follow the session contract', async ({
 	page
 }) => {
 	await seedTweak(page, { tweakActive: true, tweakDraft: TWEAK });
@@ -219,8 +220,8 @@ test('Tweak Back, discard dialog Cancel/Escape/Discard and clean Back follow the
 	const cards = page.locator('#palette [role="listitem"]');
 	await expectPreviewFaces(cards, BASE_COLOURS, EXPECTED_LOCKED0);
 
-	// Back with a non-neutral draft opens the discard dialog and keeps editing alive.
-	await header.getByRole('button', { name: 'Back' }).click();
+	// Cancel with a non-neutral draft opens the discard dialog and keeps editing alive.
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Confirm' });
 	await expect(dialog).toBeVisible();
 	await expect(dialog).toContainText('Are you sure you want to discard all tweaks to the palette?');
@@ -232,22 +233,22 @@ test('Tweak Back, discard dialog Cancel/Escape/Discard and clean Back follow the
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).not.toBeVisible();
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
-	await expect(header.getByRole('button', { name: 'Back' })).toBeFocused();
+	await expect(header.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	await expectPreviewFaces(cards, BASE_COLOURS, EXPECTED_LOCKED0);
 	expect((await readStored(page)).tweakDraft).toEqual(TWEAK);
 
 	// Dialog Escape dismisses only the dialog once focus is inside it.
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(dialog).not.toBeVisible();
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
-	await expect(header.getByRole('button', { name: 'Back' })).toBeFocused();
+	await expect(header.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	expect((await readStored(page)).tweakDraft).toEqual(TWEAK);
 
 	// Discard resets the draft and exits without touching committed palette/locks.
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: 'Discard' }).click();
 	await expect(dialog).not.toBeVisible();
@@ -272,18 +273,18 @@ test('Tweak Back, discard dialog Cancel/Escape/Discard and clean Back follow the
 	expect(stored.colours).toEqual(BASE_COLOURS);
 	expect(stored.locked).toEqual(BASE_LOCKED);
 
-	// Fresh session: a neutral Back and Escape exit immediately without a dialog.
+	// Fresh session: a neutral Cancel and Escape exit immediately without a dialog.
 	await header.getByRole('button', { name: 'Tweak palette' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
 	await expect(page.getByRole('textbox', { name: 'Edit Hue' })).toHaveValue('0');
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(page.getByRole('dialog', { name: 'Confirm' })).toHaveCount(0);
 	await expect(header).toHaveAttribute('data-mode', 'default');
 	await expect(header.getByRole('button', { name: 'Tweak palette' })).toBeFocused();
 
 	await header.getByRole('button', { name: 'Tweak palette' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog', { name: 'Confirm' })).toHaveCount(0);
 	await expect(header).toHaveAttribute('data-mode', 'default');
@@ -308,12 +309,12 @@ test('Tweak Discard preserves explicit committed edits and locks while discardin
 	await expect(cards.nth(3).locator('[data-picker-frame]')).toHaveCount(0);
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
 
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('2');
 	await expect.poll(async () => (await readStored(page)).locked[1]).toBe(true);
 	await expect(cards.nth(1)).toHaveAttribute('data-locked', 'true');
 
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Confirm' });
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: 'Discard' }).click();
@@ -358,7 +359,7 @@ test('Tweak Escape priority keeps field, picker and dialog dismissal ahead of ca
 	expect((await readStored(page)).tweakDraft).toEqual(TWEAK);
 
 	// Escape outside overlays opens the discard dialog; dialog Escape closes only it.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Escape');
 	const dialog = page.getByRole('dialog', { name: 'Confirm' });
 	await expect(dialog).toBeVisible();
@@ -367,7 +368,7 @@ test('Tweak Escape priority keeps field, picker and dialog dismissal ahead of ca
 	await page.keyboard.press('Escape');
 	await expect(dialog).not.toBeVisible();
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
-	await expect(header.getByRole('button', { name: 'Back' })).toBeFocused();
+	await expect(header.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	await expectPreviewFaces(cards, BASE_COLOURS, EXPECTED_LOCKED0);
 	expect((await readStored(page)).tweakDraft).toEqual(TWEAK);
 });
@@ -380,7 +381,7 @@ test('Tweak palette shortcuts stay live on committed state while typing and cont
 	const cards = page.locator('#palette [role="listitem"]');
 
 	// Space regenerates unlocked slots while locked slots and the draft stay intact.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Space');
 	await expect
 		.poll(async () => {
@@ -425,7 +426,7 @@ test('Tweak palette shortcuts stay live on committed state while typing and cont
 	await expect(hue).toHaveValue('+30');
 
 	// Shift+C and the omitted split contrast action cannot enter Contrast Check in Tweak.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Shift+C');
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
 	await expect(page.locator('.material-contrast-pill')).toHaveCount(0);

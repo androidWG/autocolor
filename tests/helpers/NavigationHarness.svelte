@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { Tooltip } from 'bits-ui';
+	import type { ComponentProps } from 'svelte';
 	import Navigation from '#lib/components/shell/Navigation.svelte';
 
-	let {
-		mode = 'default' as 'default' | 'contrast' | 'colorblind' | 'tweak',
-		onColorblindTypeChange = undefined as ((type: string) => void) | undefined
-	} = $props();
+	let props: ComponentProps<typeof Navigation> = $props();
 </script>
 
 <Tooltip.Provider delayDuration={0}>
-	<Navigation {mode} {onColorblindTypeChange} />
+	<Navigation {...props} />
 </Tooltip.Provider>

@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/fixtures';
 import type { Page } from '@playwright/test';
-import { readStored, seedAndReload, type StateOverrides } from './helpers/state';
+import { clickAway, readStored, seedAndReload, type StateOverrides } from './helpers/state';
 
 const BASE_COLOURS = ['e7eb90', '632b30', '8fd0c0'];
 const BASE_LOCKS = [true, false, true];
@@ -49,7 +49,7 @@ test('colorblind selection supports mouse, keyboard, dismissal and persistence w
 	await expect(
 		header.getByRole('button', { name: 'Color blindness type Deuteranopia' })
 	).toBeVisible();
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'default');
 	await header.getByRole('button', { name: 'Color blindness' }).click();
 	await expect(
@@ -103,7 +103,7 @@ test('normal palette interactions remain available in colorblind mode', async ({
 	await hex.fill('123456');
 	await expect.poll(async () => (await readStored(page)).colours[1]).toBe('123456');
 	await page.keyboard.press('Escape');
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Space');
 	await expect.poll(async () => (await readStored(page)).colours[1]).toBe('123456');
 
@@ -117,7 +117,7 @@ test('normal palette interactions remain available in colorblind mode', async ({
 		await expect(swatches.nth(index)).toHaveAttribute('data-view', 'split');
 	}
 	expect((await readStored(page)).locked).toEqual([true, true, true]);
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'default');
 	await expect(swatches.nth(0)).toHaveAttribute('data-view', 'default');
 	await page.keyboard.press('Shift+C');

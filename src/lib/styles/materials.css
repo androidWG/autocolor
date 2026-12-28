@@ -241,12 +241,7 @@
 	.material-icon-button {
 		@apply material;
 		--material-ink: var(--scheme-ink);
-		--material-ink-disabled: var(--scheme-ink-disabled);
-		--material-fill-disabled: transparent;
-		--material-shine-disabled: none;
-		--material-stroke-base-disabled: transparent;
-		--material-shadow-disabled: none;
-		--material-blur-disabled: 0px;
+		--material-disabled-opacity: 0.4;
 		scale: 1;
 		transition:
 			background-color var(--motion-duration-fast) var(--motion-ease-out),

@@ -146,7 +146,7 @@ test('keyboard contrast selection picks a pair, persists across reload, cancels 
 	expect(stored.colours).toEqual(before.colours);
 	expect(stored.locked).toEqual(before.locked);
 
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'default');
 	for (let index = 0; index < 5; index += 1) {
 		const card = swatches.nth(index);
@@ -226,7 +226,7 @@ test('pointer drag from the contrast button onto another swatch enters Contrast 
 	expect(stored.colours).toEqual(before.colours);
 	expect(stored.locked).toEqual(before.locked);
 
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'default');
 	stored = await readStored(page);
 	expect(stored.colours).toEqual(before.colours);
@@ -347,7 +347,7 @@ test('restores a persisted contrast pair and keeps the pair on exit', async ({ p
 	expect(stored.colours).toEqual(colours);
 	expect(stored.locked).toEqual(locked);
 
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'default');
 	for (let index = 0; index < 4; index += 1) {
 		await expect(swatches.nth(index)).toHaveAttribute('data-view', 'default');

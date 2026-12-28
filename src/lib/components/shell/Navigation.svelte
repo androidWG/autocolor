@@ -3,9 +3,11 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CirclePersonArmsSpreadIcon from '@lucide/svelte/icons/circle-person-arms-spread';
 	import ContrastIcon from '@lucide/svelte/icons/contrast';
+	import Redo2Icon from '@lucide/svelte/icons/redo-2';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import Settings2Icon from '@lucide/svelte/icons/settings-2';
 	import Undo2Icon from '@lucide/svelte/icons/undo-2';
+	import XIcon from '@lucide/svelte/icons/x';
 	import {
 		colorblindLabel,
 		methods as METHODS,
@@ -29,13 +31,17 @@
 		method?: Method;
 		colorblindType?: ColorblindMode;
 		tweakDraft?: TweakDraft;
+		canUndo?: boolean;
+		canRedo?: boolean;
 		onMethodChange?: (method: Method) => void;
 		onColorblindTypeChange?: (type: ColorblindMode) => void;
 		onTweakDraftChange?: (draft: TweakDraft) => void;
 		onColorblind?: () => void;
 		onTweak?: () => void;
-		onBack?: () => void;
+		onCancel?: () => void;
 		onTweakConfirm?: () => void;
+		onUndo?: () => void;
+		onRedo?: () => void;
 		onSettings?: () => void;
 		class?: string;
 	};
@@ -45,13 +51,17 @@
 		method = 'AUTO',
 		colorblindType = 'protanopia',
 		tweakDraft = DEFAULT_TWEAK_DRAFT,
+		canUndo = false,
+		canRedo = false,
 		onMethodChange,
 		onColorblindTypeChange,
 		onTweakDraftChange,
 		onColorblind,
 		onTweak,
-		onBack,
+		onCancel,
 		onTweakConfirm,
+		onUndo,
+		onRedo,
 		onSettings,
 		class: className = ''
 	}: Props = $props();
@@ -67,7 +77,7 @@
 	);
 	const headerTether = Tooltip.createTether<GlassTooltipPayload>();
 	let isTweak = $derived(mode === 'tweak');
-	let hasModeInfo = $derived(mode === 'contrast' || mode === 'colorblind' || mode === 'tweak');
+	let isMode = $derived(mode !== 'default');
 	const MODE_LABELS: Record<NavigationMode, () => string> = {
 		default: () => '',
 		contrast: m.nav_contrast_mode,
@@ -86,19 +96,15 @@
 >
 	<div
 		class={cn(
+			'flex items-center gap-2',
 			isTweak
-				? 'flex h-6 shrink-0 items-center gap-4'
-				: 'flex h-6 min-w-0 flex-1 basis-0 items-center gap-4'
+				? 'h-[46px] shrink-0'
+				: isMode
+					? 'h-[46px] min-w-0 flex-1 basis-0'
+					: 'min-w-0 flex-1 basis-0'
 		)}
 	>
-		<h1
-			class="m-0 inline-flex h-5 items-baseline font-mono text-[28px] leading-[20px] font-bold tracking-[0] whitespace-nowrap select-none"
-		>
-			<span class="text-app-brand-muted">{m.brand_auto()}</span>
-			<span class="text-app-brand italic">{m.brand_color()}</span>
-		</h1>
-		{#if hasModeInfo}
-			<div class="h-6 w-px shrink-0 bg-scheme-ink" aria-hidden="true"></div>
+		{#if isMode}
 			<div class="flex min-w-0 items-center gap-2 text-scheme-ink">
 				{#if mode === 'contrast'}
 					<ContrastIcon class="size-[18px] shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -115,6 +121,27 @@
 					{modeLabel}
 				</span>
 			</div>
+			<IconButton
+				label={m.action_cancel()}
+				icon={XIcon}
+				tooltipTether={headerTether}
+				onclick={() => onCancel?.()}
+			/>
+			{#if isTweak}
+				<IconButton
+					label={m.nav_confirm()}
+					icon={CheckIcon}
+					tooltipTether={headerTether}
+					onclick={() => onTweakConfirm?.()}
+				/>
+			{/if}
+		{:else}
+			<h1
+				class="m-0 inline-flex h-5 items-baseline font-mono text-[28px] leading-[20px] font-bold tracking-[0] whitespace-nowrap select-none"
+			>
+				<span class="text-app-brand-muted">{m.brand_auto()}</span>
+				<span class="text-app-brand italic">{m.brand_color()}</span>
+			</h1>
 		{/if}
 	</div>
 
@@ -150,9 +177,8 @@
 
 	<div
 		class={cn(
-			isTweak
-				? 'flex shrink-0 items-center gap-3'
-				: 'flex min-w-0 flex-1 basis-0 items-center justify-end gap-3'
+			'flex h-[46px] items-center gap-2',
+			isTweak ? 'shrink-0' : 'min-w-0 flex-1 basis-0 justify-end'
 		)}
 	>
 		{#if mode === 'default'}
@@ -168,27 +194,22 @@
 				tooltipTether={headerTether}
 				onclick={() => onTweak?.()}
 			/>
-		{:else if mode === 'tweak'}
-			<IconButton
-				label={m.nav_confirm()}
-				icon={CheckIcon}
-				tooltipTether={headerTether}
-				onclick={() => onTweakConfirm?.()}
-			/>
-			<IconButton
-				label={m.nav_back()}
-				icon={Undo2Icon}
-				tooltipTether={headerTether}
-				onclick={() => onBack?.()}
-			/>
-		{:else}
-			<IconButton
-				label={m.nav_back()}
-				icon={Undo2Icon}
-				tooltipTether={headerTether}
-				onclick={() => onBack?.()}
-			/>
+			<span class="-mx-[0.5px] h-6 w-px shrink-0 bg-scheme-ink" aria-hidden="true"></span>
 		{/if}
+		<IconButton
+			label={m.nav_undo()}
+			icon={Undo2Icon}
+			tooltipTether={headerTether}
+			disabled={!canUndo}
+			onclick={() => onUndo?.()}
+		/>
+		<IconButton
+			label={m.nav_redo()}
+			icon={Redo2Icon}
+			tooltipTether={headerTether}
+			disabled={!canRedo}
+			onclick={() => onRedo?.()}
+		/>
 		<IconButton
 			label={m.nav_settings()}
 			icon={SettingsIcon}

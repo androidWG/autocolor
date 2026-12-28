@@ -463,6 +463,8 @@
 								<Navigation
 									mode="default"
 									method="COMPLEMENTARY"
+									canUndo
+									canRedo
 									onMethodChange={(next: Method) => {
 										methodGlass = next;
 									}}
@@ -475,23 +477,33 @@
 								<Navigation
 									mode="colorblind"
 									colorblindType="protanopia"
+									canUndo
+									canRedo
 									onColorblindTypeChange={() => {}}
-									onBack={() => {}}
+									onCancel={() => {}}
 									onSettings={() => {}}
 								/>
 							</SurfaceProvider>
 							<SurfaceProvider {theme} class="bg-app-bg text-app-ink">
-								<Navigation mode="contrast" onBack={() => {}} onSettings={() => {}} />
+								<Navigation
+									mode="contrast"
+									canUndo
+									canRedo
+									onCancel={() => {}}
+									onSettings={() => {}}
+								/>
 							</SurfaceProvider>
 							<SurfaceProvider {theme} class="bg-app-bg text-app-ink">
 								<Navigation
 									mode="tweak"
 									tweakDraft={sliderValues}
+									canUndo
+									canRedo
 									onTweakDraftChange={(draft: TweakDraft) => {
 										sliderValues = draft;
 									}}
 									onTweakConfirm={() => {}}
-									onBack={() => {}}
+									onCancel={() => {}}
 									onSettings={() => {}}
 								/>
 							</SurfaceProvider>

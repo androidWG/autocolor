@@ -123,15 +123,41 @@ describe('IconButton', () => {
 			disabledScreen.container.querySelector<HTMLButtonElement>('.material-icon-button')!;
 		const style = getComputedStyle(disabled);
 		expect(disabled.disabled).toBe(true);
-		expect(style.color).toBe('rgba(25, 25, 25, 0.5)');
+		expect(style.color).toBe('rgb(25, 25, 25)');
+		expect(style.opacity).toBe('0.4');
 		expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
 		expect(style.backdropFilter).toBe('none');
 		expect(style.boxShadow).toBe('none');
 		expect(style.cursor).toBe('not-allowed');
 		expect(getComputedStyle(disabled, '::before').backgroundImage).toBe('none');
+		await page.elementLocator(disabled).hover();
+		expect(getComputedStyle(disabled).color).toBe('rgb(25, 25, 25)');
+		expect(getComputedStyle(disabled).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+		expect(getComputedStyle(disabled).boxShadow).toBe('none');
 		disabled.click();
 		disabled.focus();
 		expect(document.activeElement).not.toBe(disabled);
 		expect(onclick).not.toHaveBeenCalled();
+		await disabledScreen.unmount();
+	});
+
+	it('keeps the resting fill at 40% opacity for disabled glass icon buttons without hover feedback', async () => {
+		const screen = await render(IconButtonHarness, {
+			label: 'Disabled glass',
+			variant: 'glass',
+			theme: 'light',
+			overlayTone: 'dark',
+			disabled: true
+		});
+		const button = screen.container.querySelector<HTMLButtonElement>('.material-icon-button')!;
+		const style = getComputedStyle(button);
+		expect(style.opacity).toBe('0.4');
+		expect(style.color).toBe('rgb(25, 25, 25)');
+		expect(style.backgroundColor).toBe('rgba(255, 255, 255, 0.35)');
+		expect(style.cursor).toBe('not-allowed');
+		await page.elementLocator(button).hover();
+		expect(getComputedStyle(button).backgroundColor).toBe('rgba(255, 255, 255, 0.35)');
+		expect(getComputedStyle(button).boxShadow).toBe(style.boxShadow);
+		await screen.unmount();
 	});
 });

@@ -1,6 +1,7 @@
 import { expect, test } from './helpers/fixtures';
 import type { Locator, Page } from '@playwright/test';
 import {
+	clickAway,
 	expectAttributeAbsent,
 	expectSplitHoverOuterNotch,
 	moveOutside,
@@ -180,7 +181,7 @@ test('colorblind split view updates with filter and palette, keeps display-only 
 	await expect
 		.poll(() => originalCode.evaluate((element) => getComputedStyle(element).backgroundColor))
 		.toBe(restFill);
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Shift+C');
 	await page.keyboard.press('9');
 	await expect(header).toHaveAttribute('data-mode', 'colorblind');
@@ -191,7 +192,7 @@ test('colorblind split view updates with filter and palette, keeps display-only 
 	expect(stored.locked).toEqual(LOCKED);
 
 	// Lock toggle then edit hex in split view.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('4');
 	await expect.poll(async () => (await readStored(page)).locked[3]).toBe(true);
 	await expect(cards.nth(3)).toHaveAttribute('data-locked', 'true');
@@ -211,7 +212,7 @@ test('colorblind split view updates with filter and palette, keeps display-only 
 
 	// Generate with locks: locked slots and their split faces stay, free slots update.
 	await moveOutside(page);
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Space');
 	await expect.poll(async () => (await readStored(page)).colours[0]).toBe('2274a5');
 	stored = await readStored(page);
@@ -227,7 +228,7 @@ test('colorblind split view updates with filter and palette, keeps display-only 
 	}
 
 	// Back exits to default with the filter retained, and Contrast Check works again.
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'default');
 	for (let index = 0; index < 4; index += 1) {
 		await expect(cards.nth(index)).toHaveAttribute('data-view', 'default');
@@ -242,7 +243,7 @@ test('colorblind split view updates with filter and palette, keeps display-only 
 	await expect(cards.nth(0)).toHaveAttribute('data-view', 'contrast');
 	await expect(cards.nth(1)).toHaveAttribute('data-view', 'contrast');
 
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'default');
 	await header.getByRole('button', { name: 'Color blindness' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'colorblind');

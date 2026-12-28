@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/fixtures';
 import type { Page } from '@playwright/test';
-import { readStored, seedAndReload, splitLabels } from './helpers/state';
+import { clickAway, readStored, seedAndReload, splitLabels } from './helpers/state';
 
 const BASE_COLOURS = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
 const BASE_LOCKS = [true, false, false, false, false];
@@ -12,7 +12,7 @@ async function seedHistory(page: Page, overrides: Record<string, unknown> = {}) 
 }
 
 async function undo(page: Page, chord = 'Control+z') {
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press(chord);
 }
 
@@ -43,7 +43,7 @@ test('undo reverses committed edits, generate, reorder and add while keeping cur
 	expect(stored.history).toEqual([BASE_COLOURS]);
 
 	// Lock toggles do not add history and are not reverted by undo.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('2');
 	await expect.poll(async () => (await readStored(page)).locked[1]).toBe(true);
 	expect((await readStored(page)).history).toHaveLength(1);
@@ -62,7 +62,7 @@ test('undo reverses committed edits, generate, reorder and add while keeping cur
 	expect(stored.history).toEqual([]);
 
 	// Space generation records the previous palette.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Space');
 	await expect.poll(async () => (await readStored(page)).history?.length).toBe(1);
 	const generated = await readStored(page);
@@ -100,7 +100,7 @@ test('undo reverses committed edits, generate, reorder and add while keeping cur
 	expect(added.locked).toEqual([true, false, true, false, false, false]);
 
 	// A lock toggle after add is current lock state, not history; undo must truncate it.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('2');
 	await expect.poll(async () => (await readStored(page)).locked[1]).toBe(true);
 	added = await readStored(page);
@@ -164,7 +164,7 @@ test('Tweak Confirm undo restores the pre-Confirm explicit edit and another undo
 	expect(stored.locked).toEqual(BASE_LOCKS);
 
 	// A lock toggle after Confirm is not part of history and survives undo.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('2');
 	await expect.poll(async () => (await readStored(page)).locked[1]).toBe(true);
 	const currentLocks = (await readStored(page)).locked;
@@ -195,7 +195,7 @@ test('Tweak draft movement, cancel/discard and no-op confirms do not add history
 	await expect.poll(async () => (await readStored(page)).tweakDraft.hue).toBe(45);
 	expect((await readStored(page)).history).toEqual([]);
 
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Confirm' });
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: 'Discard' }).click();
@@ -214,7 +214,7 @@ test('Tweak draft movement, cancel/discard and no-op confirms do not add history
 
 	// Non-neutral Confirm with every slot locked leaves colours unchanged.
 	await header.getByRole('button', { name: 'Tweak palette' }).click();
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('l');
 	const allLocked = Array.from({ length: BASE_COLOURS.length }, () => true);
 	await expect.poll(async () => (await readStored(page)).locked).toEqual(allLocked);
@@ -274,6 +274,18 @@ test('history persists across reload, recovers from older/corrupt data and recom
 	expect(stored.tweakActive).toBe(true);
 	expect(stored.locked).toEqual(BASE_LOCKS);
 	expect(stored.history).toEqual([]);
+
+	// Redo restores the committed palette and recomputes the Tweak preview again.
+	const redo = header.getByRole('button', { name: 'Redo' });
+	await expect(redo).toBeEnabled();
+	await redo.click();
+	await expect.poll(async () => (await readStored(page)).colours).toEqual(BASE_COLOURS);
+	await expect.poll(async () => (await splitLabels(cards.nth(1)))[0]).toBe('632B30');
+	stored = await readStored(page);
+	expect(stored.tweakDraft).toEqual(TWEAK);
+	expect(stored.tweakActive).toBe(true);
+	expect(stored.locked).toEqual(BASE_LOCKS);
+	expect(stored.history).toEqual([SNAPSHOT]);
 });
 
 test('Meta+z undoes committed colour changes like Control+z', async ({ page }) => {
@@ -283,7 +295,7 @@ test('Meta+z undoes committed colour changes like Control+z', async ({ page }) =
 	expect((await readStored(page)).history).toEqual([]);
 });
 
-test('Ctrl+Z respects native input undo, dialog focus and rejects shifted or alternate chords', async ({
+test('undo/redo shortcuts respect native field and dialog undo, and redo uses Ctrl/Cmd+Shift+Z and Ctrl+Y', async ({
 	page
 }) => {
 	await seedHistory(page, {
@@ -293,37 +305,60 @@ test('Ctrl+Z respects native input undo, dialog focus and rejects shifted or alt
 	});
 	const header = page.getByRole('banner');
 
-	// Typing in a slider field keeps palette history intact for native undo.
+	// Typing in a slider field keeps palette history intact for native undo/redo.
 	const hue = page.getByRole('textbox', { name: 'Edit Hue' });
 	await hue.click();
 	await hue.fill('45');
-	await page.keyboard.press('Control+z');
+	for (const chord of ['Control+z', 'Control+Shift+z', 'Control+y', 'Meta+Shift+z']) {
+		await page.keyboard.press(chord);
+	}
 	let stored = await readStored(page);
 	expect(stored.colours).toEqual(BASE_COLOURS);
 	expect(stored.history).toEqual([SNAPSHOT]);
 	await page.keyboard.press('Escape');
 
-	// Dialog focus suppresses palette undo.
-	await header.getByRole('button', { name: 'Back' }).click();
+	// Dialog focus suppresses palette undo and redo.
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Confirm' });
 	await expect(dialog).toBeVisible();
-	await page.keyboard.press('Control+z');
+	for (const chord of ['Control+z', 'Control+Shift+z', 'Control+y', 'Meta+Shift+z']) {
+		await page.keyboard.press(chord);
+	}
 	stored = await readStored(page);
 	expect(stored.colours).toEqual(BASE_COLOURS);
 	expect(stored.history).toEqual([SNAPSHOT]);
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).not.toBeVisible();
 
-	// Shift/Alt variants are ignored; Ctrl+Z outside inputs still undoes.
-	await page.locator('h1').click();
-	await page.keyboard.press('Control+Shift+z');
-	await page.keyboard.press('Control+Alt+z');
-	await page.keyboard.press('Meta+Shift+z');
-	await page.keyboard.press('Meta+Alt+z');
+	// Alt/plain variants are ignored; undo and both redo chords operate on palette history.
+	await clickAway(page);
+	for (const chord of ['Control+Alt+z', 'Meta+Alt+z', 'Control+Alt+y', 'z', 'y', 'Shift+Z']) {
+		await page.keyboard.press(chord);
+	}
 	stored = await readStored(page);
 	expect(stored.colours).toEqual(BASE_COLOURS);
 	expect(stored.history).toEqual([SNAPSHOT]);
+
 	await page.keyboard.press('Control+z');
 	await expect.poll(async () => (await readStored(page)).colours).toEqual(SNAPSHOT);
 	expect((await readStored(page)).history).toEqual([]);
+
+	// Ctrl+Shift+Z redoes the undone palette.
+	await page.keyboard.press('Control+Shift+z');
+	await expect.poll(async () => (await readStored(page)).colours).toEqual(BASE_COLOURS);
+	expect((await readStored(page)).history).toEqual([SNAPSHOT]);
+
+	// Undo again, then redo with Ctrl+Y.
+	await page.keyboard.press('Control+z');
+	await expect.poll(async () => (await readStored(page)).colours).toEqual(SNAPSHOT);
+	await page.keyboard.press('Control+y');
+	await expect.poll(async () => (await readStored(page)).colours).toEqual(BASE_COLOURS);
+	expect((await readStored(page)).history).toEqual([SNAPSHOT]);
+
+	// Meta+Shift+Z also redoes with the Mac-style chord.
+	await page.keyboard.press('Meta+z');
+	await expect.poll(async () => (await readStored(page)).colours).toEqual(SNAPSHOT);
+	await page.keyboard.press('Meta+Shift+z');
+	await expect.poll(async () => (await readStored(page)).colours).toEqual(BASE_COLOURS);
+	expect((await readStored(page)).history).toEqual([SNAPSHOT]);
 });

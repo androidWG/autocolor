@@ -1,6 +1,7 @@
 import { expect, test } from './helpers/fixtures';
 import type { Page } from '@playwright/test';
 import {
+	clickAway,
 	expectAttributeAbsent,
 	readStored,
 	seedAndReload,
@@ -260,7 +261,7 @@ test.describe('Shades view', () => {
 		await expect(rows).toHaveCount(25);
 		expect(snapshotOf(await readStored(page))).toEqual(snapshotOf(before));
 
-		await page.locator('h1').click();
+		await clickAway(page);
 		await expect(card).toHaveAttribute('data-view', 'shades');
 		await expect(card).toHaveAttribute('data-shades-open', 'true');
 		await expect(rows).toHaveCount(25);

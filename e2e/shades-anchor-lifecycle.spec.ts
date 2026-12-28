@@ -1,6 +1,12 @@
 import { expect, test } from './helpers/fixtures';
 import type { Page } from '@playwright/test';
-import { moveOutside, readStored, seedAndReload, type StateOverrides } from './helpers/state';
+import {
+	clickAway,
+	moveOutside,
+	readStored,
+	seedAndReload,
+	type StateOverrides
+} from './helpers/state';
 import { cardAt, hexFromRowLabel, openShades, rowBackgrounds, rowByHex } from './helpers/shades';
 
 const BASE_COLOURS = ['2274a5', 'e7eb90', '1d2b2a', '8fd0c0'];
@@ -58,7 +64,7 @@ test('manual edits, generation and method changes clear anchors per the lifecycl
 	await page.keyboard.press('Escape');
 
 	// Space generation preserves locked anchors and clears unlocked anchors.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Space');
 	await expect.poll(async () => (await readStored(page)).history.length).toBe(2);
 	stored = await readStored(page);
@@ -163,7 +169,7 @@ test('add, remove, reorder and contrast target insert align and move anchors', a
 	expect(stored.colours).toEqual(['e7eb90', '000000', '2684ba', '808080']);
 	expect(stored.shadeAnchors).toEqual(['e7eb90', null, '2274a5', '808080']);
 	expect(stored.locked).toEqual([false, false, true, false]);
-	await page.getByRole('banner').getByRole('button', { name: 'Back' }).click();
+	await page.getByRole('banner').getByRole('button', { name: 'Cancel' }).click();
 	await expect(page.getByRole('banner')).toHaveAttribute('data-mode', 'default');
 });
 
@@ -193,7 +199,7 @@ test('undo preserves valid shade anchors and aligns length-changing anchor array
 	expect(stored.history).toHaveLength(2);
 
 	// Undo restores the prior shade and keeps its valid anchored ladder.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Control+z');
 	await expect.poll(async () => (await readStored(page)).colours[0]).toBe(targetHex);
 	stored = await readStored(page);
@@ -209,7 +215,7 @@ test('undo preserves valid shade anchors and aligns length-changing anchor array
 	await page.keyboard.press('Escape');
 
 	// Another undo restores the original base with the anchor still valid.
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Control+z');
 	await expect.poll(async () => (await readStored(page)).colours[0]).toBe('2274a5');
 	stored = await readStored(page);
@@ -233,7 +239,7 @@ test('undo preserves valid shade anchors and aligns length-changing anchor array
 	await cards.nth(0).hover();
 	await cards.nth(0).getByRole('button', { name: 'Add colour between these two colours' }).click();
 	await expect(cards).toHaveCount(4);
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Control+z');
 	await expect(cards).toHaveCount(3);
 	stored = await readStored(page);
@@ -251,7 +257,7 @@ test('undo preserves valid shade anchors and aligns length-changing anchor array
 	await cards.nth(1).hover();
 	await cards.nth(1).getByRole('button', { name: 'Remove' }).click();
 	await expect(cards).toHaveCount(2);
-	await page.locator('h1').click();
+	await clickAway(page);
 	await page.keyboard.press('Control+z');
 	await expect(cards).toHaveCount(3);
 	stored = await readStored(page);

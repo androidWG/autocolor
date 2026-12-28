@@ -85,6 +85,11 @@ export async function moveOutside(page: Page): Promise<void> {
 	await page.mouse.move(4, 4);
 }
 
+/** Click header padding (never a control) to move focus out of fields and controls. */
+export async function clickAway(page: Page): Promise<void> {
+	await page.getByRole('banner').click({ position: { x: 4, y: 4 } });
+}
+
 export async function splitLabels(card: Locator): Promise<[string, string]> {
 	const texts = await card.locator('[data-split-part] .material-color-code').allTextContents();
 	return [texts[0]?.trim() ?? '', texts[1]?.trim() ?? ''];

@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/fixtures';
 import type { Locator, Page } from '@playwright/test';
-import { readStored, seed } from './helpers/state';
+import { clickAway, readStored, seed } from './helpers/state';
 import {
 	MOTION_TIMINGS,
 	countAnimations,
@@ -150,7 +150,7 @@ test('centre snapping preserves exact keyboard and numeric entry', async ({ page
 		await field.click();
 		await field.fill('30');
 		await page.keyboard.press('Enter');
-		await page.locator('h1').click();
+		await clickAway(page);
 		await expect(field).toHaveValue('+30');
 
 		const box = await sliderBox(page, 'Hue');
@@ -167,7 +167,7 @@ test('centre snapping preserves exact keyboard and numeric entry', async ({ page
 		await field.click();
 		await field.fill('2');
 		await page.keyboard.press('Enter');
-		await page.locator('h1').click();
+		await clickAway(page);
 		await expect(field).toHaveValue('+2');
 	}
 });
@@ -201,10 +201,10 @@ test('slider thumbs and apply/cancel/discard buttons animate press feedback', as
 	await pressAndCheckScale(page, confirm);
 	await expect(header).toHaveAttribute('data-mode', 'default');
 
-	// Cancel feedback: clean Back press scales and exits.
+	// Cancel feedback: clean Cancel press scales and exits.
 	await header.getByRole('button', { name: 'Tweak palette' }).click();
-	const back = header.getByRole('button', { name: 'Back' });
-	await pressAndCheckScale(page, back);
+	const cancel = header.getByRole('button', { name: 'Cancel' });
+	await pressAndCheckScale(page, cancel);
 	await expect(header).toHaveAttribute('data-mode', 'default');
 
 	// Discard feedback: opening the dialog, Cancel and Discard press states.
@@ -213,15 +213,15 @@ test('slider thumbs and apply/cancel/discard buttons animate press feedback', as
 	await hueField.click();
 	await hueField.fill('20');
 	await page.keyboard.press('Enter');
-	await page.locator('h1').click();
-	await header.getByRole('button', { name: 'Back' }).click();
+	await clickAway(page);
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	let dialog = page.getByRole('dialog', { name: 'Confirm' });
 	await expect(dialog).toBeVisible();
 	await pressAndCheckScale(page, dialog.getByRole('button', { name: 'Cancel' }));
 	await expect(dialog).not.toBeVisible();
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
 
-	await header.getByRole('button', { name: 'Back' }).click();
+	await header.getByRole('button', { name: 'Cancel' }).click();
 	dialog = page.getByRole('dialog', { name: 'Confirm' });
 	await expect(dialog).toBeVisible();
 	await pressAndCheckScale(page, dialog.getByRole('button', { name: 'Discard' }));
