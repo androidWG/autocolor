@@ -512,7 +512,13 @@ describe('SwatchCard picker motion phase', () => {
 	it('restores focus-visible Edit after keyboard Escape, keeps the tooltip off returning controls, and shows it once settled', async () => {
 		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
 		const card = cardOf(screen.container);
-		await openPicker(card);
+		await page.elementLocator(card).hover();
+		const lock = card.querySelector<HTMLButtonElement>('button[aria-label="Lock"]')!;
+		// Park the pointer over a returning control (Lock), not Edit, before closing by keyboard.
+		await page.elementLocator(lock).hover();
+		card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+		await expect.poll(() => frameOf(card)?.dataset.pickerState).toBe('open');
+		await expect.poll(() => frameSettled(card), { timeout: 5000 }).toBe(true);
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => document.activeElement?.getAttribute('aria-label')).toBe('Edit');
 		const edit = card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!;
@@ -524,6 +530,33 @@ describe('SwatchCard picker motion phase', () => {
 		await expect
 			.poll(() => document.querySelector('[role="tooltip"]')?.textContent?.trim())
 			.toBe('Edit');
+		// The unmounted frame exposes Lock under the stationary pointer; Chromium emits hover
+		// events there without pointer movement, which must not steal the restored Edit
+		// tooltip until the pointer actually moves (>6px).
+		await nextAnimationFrame();
+		await nextAnimationFrame();
+		const lockNow = card.querySelector<HTMLButtonElement>('button[aria-label="Lock"]')!;
+		const lockBox = lockNow.getBoundingClientRect();
+		const stationary = {
+			x: lockBox.left + lockBox.width / 2,
+			y: lockBox.top + lockBox.height / 2
+		};
+		for (const type of ['pointerover', 'pointerenter']) {
+			lockNow.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: type === 'pointerover',
+					pointerType: 'mouse',
+					clientX: stationary.x,
+					clientY: stationary.y
+				})
+			);
+		}
+		await tick();
+		expect(document.querySelector('[role="tooltip"]')?.textContent?.trim()).toBe('Edit');
+		await page.elementLocator(lockNow).hover({ position: { x: 8, y: 22 } });
+		await expect
+			.poll(() => document.querySelector('[role="tooltip"]')?.textContent?.trim())
+			.toBe('Lock');
 		const remove = card.querySelector<HTMLElement>('[data-controls-role="remove"]')!;
 		expect(getComputedStyle(remove).visibility).toBe('visible');
 		expect(getComputedStyle(remove).opacity).toBe('1');

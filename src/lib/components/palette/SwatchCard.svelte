@@ -133,7 +133,11 @@
 	let controlsEnterFrame: number | null = null;
 	let pendingSourceCenter: { x: number; y: number; width: number } | null = null;
 	let controlsTooltipSuppressed = $state(false);
+	// After a keyboard close, ignore hover events from a stationary pointer over the
+	// returning Controls until it moves, so they cannot steal the restored Edit tooltip.
+	let keyboardTooltipGuard = $state(false);
 	let pointerSuppressOrigin = { x: 0, y: 0 };
+	let lastPointerPosition = { x: 0, y: 0 };
 	let keyboardCloseRefocus = false;
 	let shadesOpen = $state(false);
 	let isDragging = $state(false);
@@ -254,28 +258,62 @@
 		};
 	});
 
+	const POINTER_TOOLTIP_RELEASE_PX = 6;
+
+	function pointerMovedFromOrigin(event: PointerEvent): boolean {
+		return (
+			Math.hypot(event.clientX - pointerSuppressOrigin.x, event.clientY - pointerSuppressOrigin.y) >
+			POINTER_TOOLTIP_RELEASE_PX
+		);
+	}
+
 	$effect(() => {
 		if (!rootEl) return;
-		const enter = () => (hovered = true);
+		const enter = (event: PointerEvent) => {
+			hovered = true;
+			lastPointerPosition = { x: event.clientX, y: event.clientY };
+		};
+		const move = (event: PointerEvent) => {
+			lastPointerPosition = { x: event.clientX, y: event.clientY };
+		};
 		const leave = (event: PointerEvent) => {
 			const next = event.relatedTarget as Node | null;
 			if (!next || !rootEl?.contains(next)) hovered = false;
 		};
+		const guardRestoredHover = (event: PointerEvent) => {
+			// Chromium emits hover events where the leaving frame unmounts under a
+			// stationary pointer; keep them away from returning tooltip triggers.
+			if (!keyboardTooltipGuard) return;
+			const target = event.target;
+			if (!(target instanceof Element) || !target.closest('.material-swatch-controls')) return;
+			if (pointerMovedFromOrigin(event)) {
+				keyboardTooltipGuard = false;
+				return;
+			}
+			event.stopPropagation();
+		};
 		rootEl.addEventListener('pointerenter', enter);
+		rootEl.addEventListener('pointermove', move, { passive: true });
 		rootEl.addEventListener('pointerleave', leave);
+		rootEl.addEventListener('pointerenter', guardRestoredHover, true);
+		rootEl.addEventListener('pointerover', guardRestoredHover, true);
+		rootEl.addEventListener('pointermove', guardRestoredHover, true);
 		return () => {
 			rootEl?.removeEventListener('pointerenter', enter);
+			rootEl?.removeEventListener('pointermove', move);
 			rootEl?.removeEventListener('pointerleave', leave);
+			rootEl?.removeEventListener('pointerenter', guardRestoredHover, true);
+			rootEl?.removeEventListener('pointerover', guardRestoredHover, true);
+			rootEl?.removeEventListener('pointermove', guardRestoredHover, true);
 		};
 	});
 
 	$effect(() => {
-		if (!controlsTooltipSuppressed) return;
-		const origin = pointerSuppressOrigin;
+		if (!controlsTooltipSuppressed && !keyboardTooltipGuard) return;
 		const clearOnPointerMove = (event: PointerEvent) => {
-			if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 6) {
-				controlsTooltipSuppressed = false;
-			}
+			if (!pointerMovedFromOrigin(event)) return;
+			controlsTooltipSuppressed = false;
+			keyboardTooltipGuard = false;
 		};
 		window.addEventListener('pointermove', clearOnPointerMove);
 		return () => window.removeEventListener('pointermove', clearOnPointerMove);
@@ -364,6 +402,7 @@
 		pickerOpen = false;
 		pickerPhase = 'closed';
 		controlsTooltipSuppressed = false;
+		keyboardTooltipGuard = false;
 		keyboardCloseRefocus = false;
 		resetPickerMotionState();
 	}
@@ -419,6 +458,7 @@
 		shadesOpen = false;
 		controlsTether.close();
 		controlsTooltipSuppressed = false;
+		keyboardTooltipGuard = false;
 		keyboardCloseRefocus = false;
 		if (prefersReducedMotion()) {
 			clearControlsTimers();
@@ -491,9 +531,12 @@
 			controlsTooltipSuppressed = false;
 		}
 		keyboardCloseRefocus = refocus && !pointerPoint;
+		keyboardTooltipGuard = keyboardCloseRefocus;
+		if (keyboardCloseRefocus) pointerSuppressOrigin = { ...lastPointerPosition };
 		if (pickerPhase === 'closed') {
 			// Already settled; focus restoration still applies when requested.
 			keyboardCloseRefocus = false;
+			keyboardTooltipGuard = false;
 		} else if (prefersReducedMotion()) {
 			clearPickerExitTimer();
 			clearControlsTimers();
@@ -559,6 +602,7 @@
 	function cardKeydownCapture(event: KeyboardEvent) {
 		keyboardModality = true;
 		controlsTooltipSuppressed = false;
+		keyboardTooltipGuard = false;
 		if (event.key !== 'Escape') return;
 		if (pickerOpen) {
 			if (targetOwnsEscape(event.target)) return;
@@ -580,6 +624,7 @@
 	function pickerKeydown(event: KeyboardEvent) {
 		keyboardModality = true;
 		controlsTooltipSuppressed = false;
+		keyboardTooltipGuard = false;
 		const target = document.activeElement;
 		if (target instanceof Element && rootEl?.contains(target) && target.matches(':focus-visible')) {
 			focused = true;
