@@ -14,7 +14,7 @@ Pre-flight plans for redesign steps rated **L** or larger in `REDESIGN_ROADMAP.m
 - Put the complete decision-complete plan in the file after decisions settle. Open all blocking questions in `:::question`/`:::question-multi`/`:::question-text` blocks with a `Recommended:` choice where useful, not only prose or chat.
 - Review the complete file in Plannotator. On annotations, send all feedback and answers to the same `oracle` session. It returns **only the changed sections** (plus any cross-reference updates needed), reopening only affected Figma references unless earlier facts are challenged. Control applies them to the complete file, validates it and reopens Plannotator. Do not regenerate the whole plan for each annotation.
 - Approved means the Plannotator `approved` decision or explicit user approval of the reviewed version. Record the status marker and approved path; implementation uses the approved file. Only minor mechanical fixes may be made by control without re-review.
-- Keep the plan focused on decisions, contracts, slices/tests and verification. Completed implementation history goes in the progress log; settled design facts used by future work live in the active roadmap or `docs/reference/behavior.md`; do not duplicate them in every document.
+- Keep the plan focused on decisions, contracts, slices/tests and verification. Owned tests follow `.opencode/skills/test-authoring/SKILL.md`. Completed implementation history goes in the progress log; settled design facts used by future work live in the active roadmap or `docs/reference/behavior.md`; do not duplicate them in every document.
 
 ## Template
 
