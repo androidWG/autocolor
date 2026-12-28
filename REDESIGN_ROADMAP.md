@@ -21,8 +21,8 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 ## Current position
 
 - Branch: `redesign`.
-- Completed through Phase 5 Steps 5.4 and 5.5. **Next: Step 5.6 Header refresh and Undo/Redo UI (M)**, then **Step 6.1 Shared motion language (M)**.
-- Step 5.6 UX decisions captured before coding: redo stack is memory-only (reload clears redo; persisted undo history unchanged); disabled Undo/Redo use resting fill at 40% opacity with no hover/press feedback; redo uses both `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`; tooltip/accessible copy is “Undo”/“Redo” in en/pt/fr; Cancel copy applies to all modes while Tweak retains Cancel + Confirm.
+- Completed through Phase 5 Step 5.6. **Next: Step 6.1 Shared motion language (M)**, then **Step 6.2 Animation page choreography parity (L)**.
+- Step 5.6 completed (2026-12-28): latest-Figma header refresh and visible Undo/Redo; redo stack is memory-only (reload clears redo; persisted undo history unchanged); disabled Undo/Redo use resting fill at 40% opacity with no hover/press feedback; redo uses both `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`; tooltip/accessible copy is “Undo”/“Redo” in en/pt/fr; Cancel copy applies to all modes while Tweak retains Cancel + Confirm.
 - **Step 1.4b Settings dialog is on hold** until the user supplies a rough design guide. Temporary `/kit` and `/notch` routes remain until 8.1.
 - Pending L/XL plans: 6.2, 6.2a, 6.2b. Completed plans remain under `docs/plans/` with `Plan: done`; completed standalone plans are referenced in the archive.
 - Step 4.3's Ctrl+Z/Cmd+Z desktop manual confirmation remains pending (see Deferred).
@@ -42,7 +42,6 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 
 ### Deferred decisions in scope
 
-- **Step 5.6:** Use the five captured UX decisions in Current position. Header geometry and modes follow the latest Figma. No schema version bump unless implementation reveals a persistence need requiring a decision.
 - **Settings dialog (1.4b, on hold):** reuse Dialog widened to ~420–460px; live application with one Close/Done; Escape/overlay close returns focus; approved schema fields `copyHexHash` (default true), `reduceMotion` (false), `reduceTransparency` (false), `language` (en/pt/fr), existing theme preference; generated-palette settings deferred. Exact controls await the design guide.
 - **Later motion/QA:** choose exact animation/accessibility mechanisms with each step's plan. Do not pre-implement 6.2/6.2a/6.2b motion during earlier work.
 
@@ -50,7 +49,6 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 
 - No UI/location planned for palette size, lock-all/unlock-all, export or status. `L`/`U` keyboard shortcuts and pure helpers remain where implemented.
 - Color info view, palette preview, commit hooks/CI expansion, mobile/tablet layout and additional Figma redesign work are deferred unless requested.
-- A palette Undo/Redo UI was deferred from Step 4.3; Step 5.6 supersedes that deferral. Ctrl+Z/Cmd+Z undo remains; step 5.6 adds redo and visible controls.
 
 ## Upcoming phases and steps
 
@@ -72,13 +70,17 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 
 ### Phase 5 — Additional swatch views and components
 
-- [ ] **5.6 Header refresh and Undo/Redo UI**
+- [x] **5.6 Header refresh and Undo/Redo UI**
   - **Size: M** — no separate plan; inline checkpoints when work starts. Resolve open UX questions before coding.
   - Update Navigation to latest Figma: full-width header with 8px section gaps; logo hidden in all mode states; mode info + Cancel at left; Tweak keeps Cancel + Confirm on left with Palette Adjustment up to 900px; right side Undo/Redo/Settings in modes; default keeps logo, centered mode dropdown, and right-side Colorblindness, Tweak Palette, separator, Undo, Redo, Settings. Use `x` icon for mode Cancel and `undo-2`/new `redo-2` for history buttons.
   - Add visible Undo/Redo UI wired to palette history. Requires a redo stack with clear-on-new-commit, lock/shadeAnchors length normalization matching undo, Tweak-preview recomputation, and disabled states. Open decisions: redo persistence across reload, disabled IconButton styling, keyboard redo shortcut (none, Ctrl/Cmd+Shift+Z, Ctrl+Y, or both), exact tooltip/copy and whether Cancel copy applies to all modes or only Tweak.
+  - **Checkpoints (added 2026-12-28 when work started):**
+    1. Pure history + shortcuts: extend the one `palette/history.ts` API with a memory-only redo stack (clear-on-new-commit, bounded 50, copy/exact-string/no-op semantics), map `Ctrl/Cmd+Shift+Z` and `Ctrl+Y` redo beside undo in `shortcuts.ts` (native suppression and contrast guard preserved), wire page undo/redo with shared lock/shadeAnchors normalization and derived Tweak preview; pure specs plus `history`/`shortcuts` coverage.
+    2. Navigation refresh + disabled owner state: latest App-page geometry in all modes (8px section gaps, no logo in modes, left mode info + Cancel `x`, Tweak Cancel + Confirm, 900px Palette Adjustment, default logo/centered dropdown/right action order + 24px separator, right Undo/Redo/Settings everywhere), `redo-2` icon, Undo/Redo/Settings/Cancel callbacks and disabled states; IconButton/materials owner disabled recipe (40% opacity, resting fill, no hover/press) with shared tests; en/pt/fr `Undo`/`Redo` and `Cancel` copy.
+    3. E2E, snapshots and docs: header layouts, visible/keyboard Undo/Redo with reload/drag/locks/Tweak-preview/reduced-motion/a11y, header + element visual snapshots light/dark and all modes, localisation/doc cleanup; focused checks green and snapshot commit separate.
+  - **Supersedes / delete-after:** Replaces old Navigation logo-always/mode-back-on-right layout and Step 4.3 deferred visible Undo/Redo UI note; extends `palette/history.ts` for redo and updates roadmap/AGENTS locale docs/tests/snapshots. No dual navigation/undo controls. Removal in this step: old mode-separator/logo layout, right-side mode Back (`undo-2`) and Tweak right Confirm, `nav_back` Back copy key, and the roadmap Deferred visible Undo/Redo note; no old module/component survives. No schema/storage version change.
   - **Tests:** component tests for Navigation modes/layout/actions/disabled states; pure history tests for redo/clear/limit; E2E header layouts, Undo/Redo flows across modes/reload/Tweak/locks/drag, keyboard shortcut if adopted, and reduced-motion/accessibility; refreshed header visual snapshots in light/dark and modes.
   - Acceptance: header layout matches latest Figma in all modes; Undo/Redo behave consistently with committed colour history and never mutate locks; mode Cancel/Confirm behavior preserved; no unintended schema change without decision.
-  - **Supersedes / delete-after:** Replaces old Navigation logo-always/mode-back-on-right layout and Step 4.3 deferred visible Undo/Redo UI note; extends `palette/history.ts` for redo and updates roadmap/AGENTS locale docs/tests/snapshots. No dual navigation/undo controls.
 
 ### Phase 6 — Motion and fluidity pass
 
@@ -168,7 +170,6 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 - **Any additional Figma changes:** re-audit Figma before starting each phase since the user may update the file; update Design notes and affected steps.
 - **Dev QOL — commit hooks (lint/typecheck/format) and CI/CD:** explicitly kept for after the redesign (user, 2026-12-20); do not add to redesign steps.
 - **Color info view (Copic/Prismacolor codes) and palette preview (using designs):** ignored/out of scope for now (user, 2026-12-20).
-- **Palette Undo/Redo UI buttons:** visible Undo/Redo controls need design and implementation in a later pass (not part of Step 4.3); keyboard Ctrl/Cmd+Z undo exists, and Redo is not required now (user, 2026-12-24).
 - **Step 4.3 Ctrl+Z/Cmd+Z manual confirmation:** Automated coverage passes, but the user has not manually verified the desktop undo shortcut yet (2026-12-25; user on phone). Confirm the Ctrl+Z/Cmd+Z shortcut manually later and clear this pending note.
 
 ## Progress log
