@@ -8,6 +8,14 @@ Pre-flight plans for redesign steps rated **L** or larger in `REDESIGN_ROADMAP.m
 - Roadmap marker: `Plan: pending — docs/plans/<file>.md` until the file exists, then `Plan: written — ...`, `Plan: in progress — ...`, or `Plan: done — ...`.
 - Write or refresh a plan when the step is next. Plans written several steps ahead go stale as earlier work changes the code.
 
+## Planning and review loop
+
+- Before drafting a long L/XL plan, name the intended user-facing flow and ask decision-changing UX/semantics questions. A short decision sheet with Plannotator `:::question` blocks is enough for that first round; answers are inputs, not approval of an unwritten plan. If no blocking questions remain, go straight to the full plan.
+- Put the complete decision-complete plan in the file after decisions settle. Open all blocking questions in `:::question`/`:::question-multi`/`:::question-text` blocks with a `Recommended:` choice where useful, not only prose or chat.
+- Review the complete file in Plannotator. On annotations, send all feedback and answers to the same `oracle` session. It returns **only the changed sections** (plus any cross-reference updates needed), reopening only affected Figma references unless earlier facts are challenged. Control applies them to the complete file, validates it and reopens Plannotator. Do not regenerate the whole plan for each annotation.
+- Approved means the Plannotator `approved` decision or explicit user approval of the reviewed version. Record the status marker and approved path; implementation uses the approved file. Only minor mechanical fixes may be made by control without re-review.
+- Keep the plan focused on decisions, contracts, slices/tests and verification. Completed implementation history goes in the progress log; settled design facts used by future work live in the active roadmap or `docs/reference/behavior.md`; do not duplicate them in every document.
+
 ## Template
 
 ```md

@@ -69,10 +69,6 @@ describe('ColorPicker sliders and format', () => {
 			expect(root.firstElementChild!.getBoundingClientRect().height).toBe(9);
 			const rail = root.querySelector('.material-slider-track')!.parentElement!;
 			expect(rail.getBoundingClientRect().top - root.getBoundingClientRect().top).toBe(13);
-			const labelStyle = getComputedStyle(root.querySelector('span')!);
-			expect(labelStyle.fontFamily.toLowerCase()).toContain('dm sans');
-			expect(labelStyle.fontSize).toBe('13px');
-			expect(labelStyle.lineHeight).toBe('18px');
 		}
 		const hueValue = getComputedStyle(screen.getByRole('textbox', { name: 'Edit Hue' }).element());
 		expect(hueValue.fontFamily.toLowerCase()).toContain('space mono');

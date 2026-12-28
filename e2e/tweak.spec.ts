@@ -57,19 +57,6 @@ test('Tweak enters with split preview, keeps committed palette separate and rest
 	for (let index = 0; index < 4; index += 1) {
 		expect((await adjustmentSliders.nth(index).boundingBox())?.height).toBe(31);
 	}
-	const tweakHueLabel = adjustment.getByText('Hue', { exact: true });
-	await expect(tweakHueLabel).toBeVisible();
-	const tweakLabelStyle = await tweakHueLabel.evaluate((element) => {
-		const style = getComputedStyle(element);
-		return {
-			family: style.fontFamily.toLowerCase(),
-			size: style.fontSize,
-			lineHeight: style.lineHeight
-		};
-	});
-	expect(tweakLabelStyle.family).toContain('dm sans');
-	expect(tweakLabelStyle.size).toBe('13px');
-	expect(tweakLabelStyle.lineHeight).toBe('18px');
 	await expect(page.getByText('Tweak Palette')).toBeVisible();
 	for (const name of ['Confirm', 'Back', 'Settings']) {
 		await expect(header.getByRole('button', { name })).toBeVisible();

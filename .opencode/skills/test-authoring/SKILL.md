@@ -45,4 +45,5 @@ Apply this skill alongside the testing rules in `AGENTS.md` and the current road
 - Test files use `.spec.ts` and import project modules through `#lib/...`.
 - Keep scratch logs, repro scripts, and temporary specs under `/tmp/opencode/`, never in `tests/` or `e2e/`.
 - Review intentional snapshot diffs and commit snapshot updates separately from behavior changes.
-- Report focused test results during iteration and full required gates once before reporting implementation complete.
+- Shared appearance belongs to the shared component's spec. Assert typography in a consumer only if it applies a distinct override. Prefer a deterministic component/state screenshot for new local visual contracts; retain page snapshots that protect composition. Never loosen thresholds to accept a regression.
+- Implementation children and fixer lanes report focused evidence. Control runs the final gate on the accepted candidate. Outside roadmap control, the person or agent landing the change owns that gate; see `AGENTS.md`.

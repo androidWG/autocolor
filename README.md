@@ -47,14 +47,34 @@ Open the printed local URL. The app runs entirely in the browser; there is no se
 pnpm dev       # development server
 pnpm build     # production build into build/
 pnpm preview   # preview the production build
-pnpm check     # Svelte and TypeScript diagnostics
+pnpm generate  # compile messages into generated Paraglide modules
+pnpm check     # generate, sync, and run Svelte/TypeScript diagnostics
 pnpm lint      # Prettier and ESLint checks
 pnpm format    # format the repository
-pnpm test      # unit tests
+pnpm test      # Vitest node and browser component tests
+pnpm test:e2e  # build once for the root path, then Playwright E2E
+pnpm test:e2e:base # build once for /autocolor, then the base-path smoke test
 pnpm prior     # rebuild src/lib/data/prior.json from the local training corpus
 pnpm check:prior # verify the prior matches the local corpus (skipped if absent)
 pnpm eval:prior # held-out fidelity report in evaluation/report.html
 ```
+
+## Verification
+
+Use one profile for the final gate on the candidate being landed:
+
+```sh
+pnpm verify -- --profile code     # check, lint, Vitest
+pnpm verify -- --profile ui       # above, build, full root E2E and base-path smoke
+pnpm verify -- --profile hosting  # above with full base-path E2E
+```
+
+Add `--prior` to include `pnpm check:prior` and `--base <ref>` to record the
+comparison base (defaults to `redesign`). The command fails fast, prints one
+status line per gate with the full log path, and writes a JSON manifest under
+`/tmp/opencode/verify/` recording the commit, Git tree, base, worktree state,
+profile, environment and results. Use focused tests while iterating and the
+applicable profile once on the candidate you are landing.
 
 ## Deploying to GitHub Pages
 
@@ -81,7 +101,8 @@ src/lib/components/     UI components
 src/lib/paraglide/      generated message functions and runtime
 src/routes/+page.svelte app state, persistence, shortcuts
 tests/                  Vitest specs (run by pnpm test)
-scripts/                offline prior trainer and evaluation
+e2e/                    Playwright end-to-end and visual specs
+scripts/                verification runner, offline prior trainer and evaluation
 messages/               translation files (en, pt, fr)
 ```
 

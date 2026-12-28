@@ -23,20 +23,6 @@ test('picker opens, edits hex, copies the selected format and persists format-dr
 		'width',
 		'46px'
 	);
-	const hueLabel = frame.getByText('Hue', { exact: true });
-	await expect(hueLabel).toBeVisible();
-	const hueLabelStyle = await hueLabel.evaluate((element) => {
-		const style = getComputedStyle(element);
-		return {
-			family: style.fontFamily.toLowerCase(),
-			size: style.fontSize,
-			lineHeight: style.lineHeight
-		};
-	});
-	expect(hueLabelStyle.family).toContain('dm sans');
-	expect(hueLabelStyle.size).toBe('13px');
-	expect(hueLabelStyle.lineHeight).toBe('18px');
-
 	// Hex stays editable while HSB is the selected copy format.
 	const hex = page.getByLabel('Hex value');
 	await hex.fill('abc');
