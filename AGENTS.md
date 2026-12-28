@@ -134,7 +134,7 @@ Keep this table current when adding, moving or deleting a module, component, rou
 | `src/lib/styles/motion.css`             | Dialog/dropdown/overlay/contrast/Tweak/transition keyframes and `motion-*` utilities                                                          |
 | `src/lib/components/kit/`               | Semantic primitives incl. shared `Slider`, `PaletteAdjustment`, `ColorPicker`, `DropdownSmall`; direct Lucide imports                         |
 | `src/lib/components/shell/`             | App shell (Navigation, settings)                                                                                                              |
-| `src/lib/components/palette/`           | Palette components (`SwatchCard`, `SwatchSurface`, `ShadesView`, shared `SplitView`, `ContrastView`, `BasicContrastPill`)                     |
+| `src/lib/components/palette/`           | Palette components (`SwatchCard`, `AddColorBubble`, `SwatchSurface`, `ShadesView`, shared `SplitView`, `ContrastView`, `BasicContrastPill`)   |
 | `src/routes/layout.css`                 | Imports tokens/materials/motion; base/global rules                                                                                            |
 | `src/routes/+page.svelte`               | Wires palette state/operations to UI; Tweak session/preview/discard, shade anchors/lifecycle, undo/redo history, persistence, copy, shortcuts |
 | `tests/`                                | Vitest node + Chromium browser specs and design-token/message/structure guards                                                                |
