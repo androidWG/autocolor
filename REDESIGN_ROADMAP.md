@@ -21,7 +21,8 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 ## Current position
 
 - Branch: `redesign`.
-- Completed through Phase 5 Step 5.6. **Next: Step 5.7 Interaction bug fixes (M)**, then **Step 6.1 Shared motion language (M)**, then **Step 6.2 Animation page choreography parity (L)**.
+- Completed through Phase 5 Step 5.7. **Next: Step 6.1 Shared motion language (M)**, then **Step 6.2 Animation page choreography parity (L)**.
+- Step 5.7 completed (2026-12-28): signed sliders use 4% centre-snap / 6% release hysteresis, show their centre marker (including picker LAB `a*`/`b*`), and reset to `0` on enabled middle-click; contrast keyboard selection shows numbered `1–9`/`0` swatch hints and live copy-cursor/tooltips on pill targets; changing the generation method only persists `method`; tooltip width fits content with no forced minimum (supersedes Step 5.5 `min-w-[63px]` geometry). No schema/storage version change; visual snapshots unchanged.
 - Step 5.6 completed (2026-12-28): latest-Figma header refresh and visible Undo/Redo; redo stack is memory-only (reload clears redo; persisted undo history unchanged); disabled Undo/Redo use resting fill at 40% opacity with no hover/press feedback; redo uses both `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`; tooltip/accessible copy is “Undo”/“Redo” in en/pt/fr; Cancel copy applies to all modes while Tweak retains Cancel + Confirm.
 - **Step 1.4b Settings dialog is on hold** until the user supplies a rough design guide. Temporary `/kit` and `/notch` routes remain until 8.1.
 - Pending L/XL plans: 6.2, 6.2a, 6.2b. Completed plans remain under `docs/plans/` with `Plan: done`; completed standalone plans are referenced in the archive.
@@ -82,7 +83,7 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
   - **Tests:** component tests for Navigation modes/layout/actions/disabled states; pure history tests for redo/clear/limit; E2E header layouts, Undo/Redo flows across modes/reload/Tweak/locks/drag, keyboard shortcut if adopted, and reduced-motion/accessibility; refreshed header visual snapshots in light/dark and modes.
   - Acceptance: header layout matches latest Figma in all modes; Undo/Redo behave consistently with committed colour history and never mutate locks; mode Cancel/Confirm behavior preserved; no unintended schema change without decision.
 
-- [ ] **5.7 Interaction bug fixes**
+- [x] **5.7 Interaction bug fixes**
   - **Size: M** — no separate plan; 2–4 inline checkpoints when work starts. Decisions settled 2026-12-28 from the `TODO.md` redesign-fixes review.
   - Slider fixes (`Slider.svelte`, `ui/slider.ts`): fix pointer-drag centre-snap oscillation (add hysteresis or a raw-pointer drag state; keep BitsUI `Slider.Root`/`Thumb` and shared `snapSliderValue`; do not switch to native `<input type="range">`/`datalist`); show the centre-point marker on all signed sliders including Color Picker LAB `a*`/`b*` (currently hidden for picker size) and ensure centre snapping applies there too; add middle-click reset to `0` for every signed centre-point slider (Tweak Palette and approved picker LAB ranges), preserving keyboard/numeric entry and unsigned sliders.
   - Contrast selection feedback: pressing `Shift+C` / starting keyboard contrast selection must show visible numbered target hints on swatches for the `1–9`/`0` mapping, plus pointer/cursor feedback over Basic Contrast Pill black/white target circles (the copy cursor rule exists; verify it shows in the selection state). Selection semantics, drag/keyboard behavior, and palette/lock immutability stay unchanged.
