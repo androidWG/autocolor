@@ -201,3 +201,37 @@ test('keyboard-only flow reaches controls and actions, activates them and restor
 	await tabTo(page, contrastAction);
 	await expect(contrastAction).toBeFocused();
 });
+
+test('hovered notch action shadow paints above the header without covering it', async ({
+	page
+}) => {
+	await seed(page);
+	await page.goto('/');
+	const card = page.locator('#palette [role="listitem"]').first();
+	await card.hover();
+	const contrast = card.getByRole('button', { name: 'Check contrast' });
+	await expect(contrast).toBeVisible();
+	await contrast.hover();
+	await expect
+		.poll(() => contrast.evaluate((element) => getComputedStyle(element).boxShadow))
+		.not.toBe('none');
+
+	const stacking = await card.evaluate((element) => {
+		const header = document.querySelector('header')!;
+		const actions = element.querySelector<HTMLElement>('.material-swatch-actions')!;
+		const button = element.querySelector<HTMLElement>('.material-swatch-actions-contrast')!;
+		const headerBox = header.getBoundingClientRect();
+		const actionsBox = actions.getBoundingClientRect();
+		return {
+			headerZ: Number(getComputedStyle(header).zIndex),
+			actionsZ: Number(getComputedStyle(actions).zIndex),
+			headerBottom: headerBox.bottom,
+			actionsTop: actionsBox.top,
+			shadow: getComputedStyle(button).boxShadow
+		};
+	});
+
+	expect(stacking.actionsZ).toBeGreaterThan(stacking.headerZ);
+	expect(stacking.actionsTop).toBeGreaterThanOrEqual(stacking.headerBottom - 0.5);
+	expect(stacking.shadow).not.toBe('none');
+});

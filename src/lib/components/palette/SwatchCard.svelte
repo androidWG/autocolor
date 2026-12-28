@@ -778,7 +778,7 @@
 
 	{#if interactive || isContrastDragOut}
 		<div
-			class="material-swatch-actions absolute top-0 left-1/2 z-20 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink group-data-[view=split]/swatch:w-9 group-data-[view=split]/swatch:pl-0"
+			class="material-swatch-actions absolute top-0 left-1/2 z-40 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink group-data-[view=split]/swatch:w-9 group-data-[view=split]/swatch:pl-0"
 			data-actions-state={isContrastDragOut ? 'out' : notchActive ? 'open' : 'closed'}
 			inert={shadesOpen || isContrastDragOut}
 			aria-hidden={isContrastDragOut ? 'true' : undefined}
