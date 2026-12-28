@@ -34,6 +34,7 @@ Size: XL | L
 
 - Files and modules inspected, with paths.
 - Figma node refs and the exact states/semantics needed.
+- For motion: playback or frame-sequence reference, observed transition, and the existing app pattern to reuse. Resolve missing motion evidence during review.
 - Current behaviour that must be preserved.
 
 ## Decisions

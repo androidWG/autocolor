@@ -8,7 +8,7 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 2. Before writing code, read the entire active step and its applicable approved plan or settled decisions. State the intended user flow, then ask blocking UX questions before drafting or implementing. For L/XL, a short decision sheet with Plannotator question blocks comes first; the detailed plan follows resolved decisions. Figma alone does not define interaction.
 3. Implement only the requested step. Record what it replaces in the plan or step checkpoint. A step must not leave two live implementations of the same control.
 4. Inspect Figma `App` nodes for layout, appearance and semantics. Use `Animation` only for timing, easing and choreography, never as a layout or styling reference. Revisit only the references needed for the active step or disputed facts.
-5. After implementation, record the step outcome once in the [progress log](docs/history/progress-log.md): commits, decisions, focused tests and final gate evidence. Update this roadmap with the checkbox, current position and only constraints future work needs. Do not repeat implementation narratives across roadmap, plan and `AGENTS.md`.
+5. At confirmation, record the outcome once in the [progress log](docs/history/progress-log.md): commits, decisions and focused checks. Update this roadmap with the checkbox, current position and only constraints future work needs. Control reports final gate evidence for that tree in the confirmation report.
 6. Keep completed details in history. If scope changes, update the active step and note why; do not rewrite historical records.
 7. Ask the user when intent remains unclear. Do not start later steps opportunistically.
 
