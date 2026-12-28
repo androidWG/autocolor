@@ -128,10 +128,10 @@
 	let controlsTransition = $state<'idle' | 'out' | 'in-arming' | 'in'>('idle');
 	let xMorphActive = $state(false);
 	let closeMorphPhase = $state<'idle' | 'measuring' | 'placed' | 'opening' | 'closing'>('idle');
-	let closeOffset = $state({ x: 0, y: 0, scale: 1 });
+	let closeOffset = $state({ x: 0, y: 0 });
 	let controlsExitTimer: ReturnType<typeof setTimeout> | null = null;
 	let controlsEnterFrame: number | null = null;
-	let pendingSourceCenter: { x: number; y: number; width: number } | null = null;
+	let pendingSourceCenter: { x: number; y: number } | null = null;
 	let shadesOpen = $state(false);
 	let isDragging = $state(false);
 	let dropSide = $state<'before' | 'after' | null>(null);
@@ -308,7 +308,7 @@
 		};
 	}
 
-	function closingCloseOffset(source: DOMRect, wrap: HTMLElement) {
+	function closingCloseOffset(sourceCenter: { x: number; y: number }, wrap: HTMLElement) {
 		const rect = wrap.getBoundingClientRect();
 		const own = translateOf(wrap);
 		const baseCenterX = rect.left + rect.width / 2 - own.x;
@@ -317,9 +317,8 @@
 		const parentCurrentY = frame ? translateOf(frame).y : 0;
 		const parentFinalY = frame ? -PICKER_FRAME_OFFSET_PX : 0;
 		return {
-			x: source.left + source.width / 2 - baseCenterX,
-			y: source.top + source.height / 2 - baseCenterY + parentCurrentY - parentFinalY,
-			scale: source.width / wrap.offsetWidth
+			x: sourceCenter.x - baseCenterX,
+			y: sourceCenter.y - baseCenterY + parentCurrentY - parentFinalY
 		};
 	}
 
@@ -328,7 +327,7 @@
 		controlsTransition = 'idle';
 		xMorphActive = false;
 		closeMorphPhase = 'idle';
-		closeOffset = { x: 0, y: 0, scale: 1 };
+		closeOffset = { x: 0, y: 0 };
 		pendingSourceCenter = null;
 	}
 
@@ -401,7 +400,7 @@
 			startControlsExit();
 			if (pickerCloseWrap && xMorphActive) {
 				closeMorphPhase = 'opening';
-				closeOffset = { x: 0, y: 0, scale: 1 };
+				closeOffset = { x: 0, y: 0 };
 			}
 			return;
 		}
@@ -410,12 +409,11 @@
 		pendingSourceCenter = sourceRect
 			? {
 					x: sourceRect.left + sourceRect.width / 2,
-					y: sourceRect.top + sourceRect.height / 2,
-					width: sourceRect.width
+					y: sourceRect.top + sourceRect.height / 2
 				}
 			: null;
 		xMorphActive = Boolean(pendingSourceCenter);
-		closeOffset = { x: 0, y: 0, scale: 1 };
+		closeOffset = { x: 0, y: 0 };
 		closeMorphPhase = pendingSourceCenter ? 'measuring' : 'idle';
 		startControlsExit();
 		pickerOpen = true;
@@ -427,8 +425,7 @@
 				const rect = wrap.getBoundingClientRect();
 				closeOffset = {
 					x: pendingSourceCenter.x - (rect.left + rect.width / 2),
-					y: pendingSourceCenter.y - (rect.top + rect.height / 2),
-					scale: pendingSourceCenter.width / wrap.offsetWidth
+					y: pendingSourceCenter.y - (rect.top + rect.height / 2)
 				};
 				closeMorphPhase = 'placed';
 				await tick();
@@ -441,7 +438,7 @@
 				pickerPhase = 'open';
 				if (wrap && pendingSourceCenter) {
 					closeMorphPhase = 'opening';
-					closeOffset = { x: 0, y: 0, scale: 1 };
+					closeOffset = { x: 0, y: 0 };
 				}
 			});
 		});
@@ -465,10 +462,10 @@
 				void tick().then(() => {
 					if (pickerOpen || pickerPhase !== 'leaving' || !xMorphActive) return;
 					const wrap = pickerCloseWrap;
-					const removeEl = rootEl?.querySelector<HTMLElement>('[data-controls-role="remove"]');
-					if (!wrap || !removeEl) return;
+					const sourceCenter = pendingSourceCenter;
+					if (!wrap || !sourceCenter) return;
 					closeMorphPhase = 'closing';
-					closeOffset = closingCloseOffset(removeEl.getBoundingClientRect(), wrap);
+					closeOffset = closingCloseOffset(sourceCenter, wrap);
 				});
 			}
 		}
@@ -943,7 +940,7 @@
 										bind:this={pickerCloseWrap}
 										class="material-picker-close-wrap"
 										data-picker-x-morph={closeMorphPhase}
-										style="translate: {closeOffset.x}px {closeOffset.y}px; scale: {closeOffset.scale};"
+										style="translate: {closeOffset.x}px {closeOffset.y}px;"
 										inert={!pickerOpen}
 										aria-hidden={!pickerOpen ? 'true' : undefined}
 									>
@@ -1014,7 +1011,7 @@
 				bind:this={pickerCloseWrap}
 				class="material-picker-close-wrap"
 				data-picker-x-morph={closeMorphPhase}
-				style="translate: {closeOffset.x}px {closeOffset.y}px; scale: {closeOffset.scale};"
+				style="translate: {closeOffset.x}px {closeOffset.y}px;"
 				inert={!pickerOpen}
 				aria-hidden={!pickerOpen ? 'true' : undefined}
 			>

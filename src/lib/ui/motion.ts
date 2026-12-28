@@ -36,7 +36,6 @@ export const MOTION_EASE = {
 	pickerControlRise: 'cubic-bezier(0.3, -1.2, 0.16, 1.01)',
 	pickerControlsCollapse: 'cubic-bezier(0.42, 0, 0.174, 0.992)',
 	pickerControlsFill: 'cubic-bezier(0, 0, 0.139, 0.999)',
-	pickerControlsExit: 'cubic-bezier(0.921, 0.003, 1, 1)',
 	formatMorph: 'cubic-bezier(0.42, 0, 0.58, 1)'
 } as const;
 
@@ -101,7 +100,7 @@ export const MOTION_DURATION = {
 	addPlus: 180,
 	addRotate: 180,
 	addFadeOut: 150,
-	pickerFrame: 450,
+	pickerFrame: 300,
 	pickerFrameFade: 300,
 	pickerHandleSlide: 450,
 	pickerHandleScale: 350,
@@ -112,6 +111,8 @@ export const MOTION_DURATION = {
 	pickerCloseMorph: 300,
 	pickerCloseSurface: 400,
 	pickerControls: 400,
+	pickerControlsReturn: 280,
+	pickerControlReturn: 160,
 	pickerFormat: 220,
 	pickerSliderExit: 80,
 	pickerSliderSlide: 220,
@@ -131,6 +132,8 @@ export const MOTION_DELAY = {
 	contrastStat4: 80,
 	addRotate: 30,
 	pickerControl: 30,
+	pickerCardIn: 90,
+	pickerControlsReturn: 140,
 	pickerControlExit1: 0,
 	pickerControlExit2: 30,
 	pickerControlExit3: 60,
@@ -242,11 +245,12 @@ export function sequenceWithinCap(
 /** Figma Color Picker frame enters/exits from this vertical offset (px). */
 export const PICKER_FRAME_OFFSET_PX = 40;
 
-/** Picker frame close visual duration; the frame unmounts after this. */
-export const PICKER_FRAME_EXIT_MS = Math.max(
-	MOTION_DURATION.pickerFrame,
-	MOTION_DURATION.pickerFrameFade
-);
+/**
+ * Leaving picker frame retention. Visual motion (frame translate, card fade and
+ * close X handoff) finishes by 300ms; the inert frame stays mounted until 450ms so
+ * the returning controls, close X handoff and mid-close reopen retarget settle.
+ */
+export const PICKER_FRAME_EXIT_MS = 450;
 
 /** Reduced motion unmounts the leaving picker frame immediately. */
 export function pickerFrameExitMs(reducedMotion: boolean): number {
