@@ -49,12 +49,26 @@ describe('SwatchCard picker', () => {
 		await expect.element(dialog).toBeVisible();
 		const frame = card.querySelector<HTMLElement>('[data-picker-frame]')!;
 		expect(frameId).toBe(frame.id);
-		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		expect(
+			card.querySelector<HTMLElement>('.material-swatch-controls')!.dataset.controlsPickerState
+		).toBe('out');
+		await expect
+			.poll(() => card.querySelector('.material-swatch-controls'), { timeout: 3000 })
+			.toBeNull();
+		const close = screen.getByRole('button', { name: 'Close colour picker' });
+		await expect
+			.poll(
+				() =>
+					frame.dataset.pickerState === 'open' &&
+					Boolean(frame.querySelector('.material-picker-close-wrap')) &&
+					frame.getAnimations({ subtree: true }).length === 0,
+				{ timeout: 3000 }
+			)
+			.toBe(true);
 		expect(getComputedStyle(frame).position).toBe('static');
 		const frameBox = frame.getBoundingClientRect();
 		const picker = frame.querySelector<HTMLElement>('.material-picker-card')!;
 		const pickerBox = picker.getBoundingClientRect();
-		const close = screen.getByRole('button', { name: 'Close colour picker' });
 		const closeBox = close.element().getBoundingClientRect();
 		const chip = card.querySelector<HTMLElement>('button[aria-label="Copy #2274a5"]')!;
 		const chipBox = chip.getBoundingClientRect();
@@ -97,7 +111,9 @@ describe('SwatchCard picker', () => {
 		await expect.poll(() => pathOf(card)).not.toBe(restPath);
 		await expect.poll(() => getComputedStyle(actions).opacity).toBe('1');
 		await page.elementLocator(card).hover();
-		expect(card.querySelector('.material-swatch-controls')).toBeNull();
+		await expect
+			.poll(() => card.querySelector('.material-swatch-controls'), { timeout: 3000 })
+			.toBeNull();
 		await screen.getByRole('button', { name: 'Close colour picker' }).click();
 		await expect.poll(() => card.querySelector('[data-picker-frame]')).toBeNull();
 		await expect.poll(() => controlsOf(card).dataset.controlsState).toBe('open');

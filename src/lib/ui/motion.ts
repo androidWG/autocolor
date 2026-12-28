@@ -34,6 +34,9 @@ export const MOTION_EASE = {
 	addBubbleOut: 'cubic-bezier(0, 0, 0.409, 0.994)',
 	addVectorOut: 'cubic-bezier(0.002, 0, 0, 1.005)',
 	pickerControlRise: 'cubic-bezier(0.3, -1.2, 0.16, 1.01)',
+	pickerControlsCollapse: 'cubic-bezier(0.42, 0, 0.174, 0.992)',
+	pickerControlsFill: 'cubic-bezier(0, 0, 0.139, 0.999)',
+	pickerControlsExit: 'cubic-bezier(0.921, 0.003, 1, 1)',
 	formatMorph: 'cubic-bezier(0.42, 0, 0.58, 1)'
 } as const;
 
@@ -106,8 +109,12 @@ export const MOTION_DURATION = {
 	pickerControlSlide: 420,
 	pickerControlScale: 330,
 	pickerControlFade: 165,
+	pickerCloseMorph: 300,
+	pickerCloseSurface: 400,
+	pickerControls: 400,
 	pickerFormat: 220,
-	pickerSliderSlide: 260,
+	pickerSliderExit: 80,
+	pickerSliderSlide: 220,
 	pickerSliderScale: 200,
 	pickerSliderFade: 110
 } as const;
@@ -124,9 +131,12 @@ export const MOTION_DELAY = {
 	contrastStat4: 80,
 	addRotate: 30,
 	pickerControl: 30,
-	pickerSlider2: 45,
-	pickerSlider3: 90,
-	pickerSlider4: 135
+	pickerControlExit1: 0,
+	pickerControlExit2: 30,
+	pickerControlExit3: 60,
+	pickerSlider2: 40,
+	pickerSlider3: 80,
+	pickerSlider4: 120
 } as const;
 
 /** Format-change slider stagger delays (ms), indexed by slider slot (1-based in CSS). */
@@ -228,6 +238,9 @@ export function sequenceWithinCap(
 ): boolean {
 	return sequenceSpanMs(parts) <= cap;
 }
+
+/** Figma Color Picker frame enters/exits from this vertical offset (px). */
+export const PICKER_FRAME_OFFSET_PX = 40;
 
 /** Picker frame close visual duration; the frame unmounts after this. */
 export const PICKER_FRAME_EXIT_MS = Math.max(

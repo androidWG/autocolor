@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
@@ -16,6 +16,7 @@
 		padSvFromPoint,
 		pickerChannels,
 		pickerHueHex,
+		type PickerChannel,
 		type PickerChannelId
 	} from '#lib/color/picker';
 	import {
@@ -24,7 +25,7 @@
 		type PickerSession
 	} from '#lib/color/picker-session';
 	import { cn } from '#lib/ui/cn';
-	import { prefersReducedMotion } from '#lib/ui/motion';
+	import { MOTION_DURATION, prefersReducedMotion } from '#lib/ui/motion';
 	import DropdownSmall from './DropdownSmall.svelte';
 	import IconButton from './IconButton.svelte';
 	import Slider from './Slider.svelte';
@@ -80,37 +81,111 @@
 	let session = $state.raw<PickerSession>(
 		untrack(() => createPickerSession(formatHex(value).slice(1), format))
 	);
-	let channels = $derived(pickerChannels(session.format));
 	let channelValues = $derived(session.values.channels);
 	let hsv = $derived(session.hsv);
 	let current = $derived(session.hex);
 	let selectedFormatLabel = $derived(formatLabels[session.format]());
 	let hueHex = $derived(pickerHueHex(hsv));
 	let effectiveTone = $derived(tone ?? overlayToneFor(current));
+	type SliderRowPhase = 'stable' | 'exiting' | 'entering';
+	interface SliderRow {
+		channel: PickerChannel;
+		phase: SliderRowPhase;
+		enterOrder: number;
+	}
+
 	let hexDraft = $state<string | null>(null);
 	let svActive = $state(false);
-	let formatRevision = $state(0);
-	let slidersState = $state<'idle' | 'arming' | 'open'>('idle');
+	let slidersState = $state<'idle' | 'exiting' | 'arming' | 'open'>('idle');
 	let slidersEl = $state<HTMLElement | null>(null);
+	let rows = $state<SliderRow[]>(
+		untrack(() =>
+			pickerChannels(session.format).map((channel) => ({
+				channel,
+				phase: 'stable' as const,
+				enterOrder: 0
+			}))
+		)
+	);
+	let motionGeneration = 0;
+	let listTimer: ReturnType<typeof setTimeout> | null = null;
+	let listFrame: number | null = null;
 	const hintId = $props.id();
 	let parsedDraft = $derived(hexDraft === null ? null : normaliseHexInput(hexDraft));
 	let displayHex = $derived(hexDraft ?? current.toUpperCase());
 
-	function noteFormatChange(previousFormat: PickerColorFormat, nextFormat: PickerColorFormat) {
-		if (nextFormat === previousFormat) return;
-		formatRevision += 1;
-		slidersState = prefersReducedMotion() ? 'idle' : 'arming';
+	function cancelSliderListMotion() {
+		if (listTimer !== null) {
+			clearTimeout(listTimer);
+			listTimer = null;
+		}
+		if (listFrame !== null) {
+			cancelAnimationFrame(listFrame);
+			listFrame = null;
+		}
+		motionGeneration += 1;
+		return motionGeneration;
 	}
 
-	$effect(() => {
-		void formatRevision;
-		if (slidersState !== 'arming') return;
-		// Commit the hidden row styles before the next frame flips to open, starting transitions.
-		void slidersEl?.offsetHeight;
-		const frame = requestAnimationFrame(() => {
-			if (slidersState === 'arming') slidersState = 'open';
+	function applyFinalRows(nextChannels: PickerChannel[], generation: number) {
+		const existing = new Map(rows.map((row) => [row.channel.id, row]));
+		let enterOrder = 0;
+		rows = nextChannels.map((channel) => {
+			if (existing.has(channel.id)) {
+				return { channel, phase: 'stable' as const, enterOrder: 0 };
+			}
+			return { channel, phase: 'entering' as const, enterOrder: enterOrder++ };
 		});
-		return () => cancelAnimationFrame(frame);
+		if (enterOrder === 0) {
+			slidersState = 'idle';
+			return;
+		}
+		slidersState = 'arming';
+		void tick().then(() => {
+			if (generation !== motionGeneration || slidersState !== 'arming') return;
+			// Commit the hidden row styles before the next frame flips to open, starting transitions.
+			void slidersEl?.offsetHeight;
+			listFrame = requestAnimationFrame(() => {
+				listFrame = null;
+				if (generation === motionGeneration && slidersState === 'arming') slidersState = 'open';
+			});
+		});
+	}
+
+	function noteFormatChange(previousFormat: PickerColorFormat, nextFormat: PickerColorFormat) {
+		if (nextFormat === previousFormat) return;
+		const generation = cancelSliderListMotion();
+		const nextChannels = pickerChannels(nextFormat);
+		if (prefersReducedMotion()) {
+			rows = nextChannels.map((channel) => ({
+				channel,
+				phase: 'stable' as const,
+				enterOrder: 0
+			}));
+			slidersState = 'idle';
+			return;
+		}
+		const nextIds = new Set(nextChannels.map((channel) => channel.id));
+		const hasExiting = rows.some((row) => !nextIds.has(row.channel.id));
+		if (!hasExiting) {
+			applyFinalRows(nextChannels, generation);
+			return;
+		}
+		rows = rows.map((row) =>
+			nextIds.has(row.channel.id)
+				? { channel: row.channel, phase: 'stable' as const, enterOrder: 0 }
+				: { channel: row.channel, phase: 'exiting' as const, enterOrder: 0 }
+		);
+		slidersState = 'exiting';
+		listTimer = setTimeout(() => {
+			listTimer = null;
+			if (generation !== motionGeneration) return;
+			applyFinalRows(nextChannels, generation);
+		}, MOTION_DURATION.pickerSliderExit);
+	}
+
+	$effect(() => () => {
+		cancelSliderListMotion();
 	});
 
 	$effect(() => {
@@ -327,24 +402,28 @@
 		class="material-picker-sliders flex min-h-0 w-full flex-col gap-1 overflow-y-auto px-3"
 		data-picker-sliders-state={slidersState}
 	>
-		{#key formatRevision}
-			{#each channels as channel, index (channel.id)}
-				<div class="material-picker-slider shrink-0" data-picker-slider-index={index + 1}>
-					<Slider
-						size="picker"
-						label={labelFor[channel.labelKey]()}
-						value={channelValues[channel.id] ?? channel.min}
-						min={channel.min}
-						max={channel.max}
-						step={channel.step}
-						track="hue"
-						stops={channelTrackStopsFromChannels(session.format, channelValues, channel.id)}
-						inputPolicy="live"
-						draftResetKey={session.externalRevision}
-						onValueChange={(next: number) => setChannel(channel.id, next)}
-					/>
-				</div>
-			{/each}
-		{/key}
+		{#each rows as row, index (row.channel.id)}
+			<div
+				class="material-picker-slider shrink-0"
+				data-picker-channel={row.channel.id}
+				data-picker-slider-index={index + 1}
+				data-picker-slider-phase={row.phase}
+				data-picker-slider-enter-index={row.enterOrder + 1}
+			>
+				<Slider
+					size="picker"
+					label={labelFor[row.channel.labelKey]()}
+					value={channelValues[row.channel.id] ?? row.channel.min}
+					min={row.channel.min}
+					max={row.channel.max}
+					step={row.channel.step}
+					track="hue"
+					stops={channelTrackStopsFromChannels(session.format, channelValues, row.channel.id)}
+					inputPolicy="live"
+					draftResetKey={session.externalRevision}
+					onValueChange={(next: number) => setChannel(row.channel.id, next)}
+				/>
+			</div>
+		{/each}
 	</div>
 </div>

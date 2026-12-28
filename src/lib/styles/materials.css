@@ -874,13 +874,10 @@
 		scale: 1.2;
 		opacity: 0;
 		filter: var(--elevation-medium-filter);
-		transition:
-			scale var(--motion-duration-add-bubble) var(--motion-ease-add-bubble-out),
-			opacity var(--motion-duration-fast) var(--motion-ease-out);
 	}
 
 	.material-add-bubble-path {
-		fill: var(--app-bg);
+		background: var(--app-bg);
 	}
 
 	.material-add-bubble-button {
@@ -896,16 +893,6 @@
 		transform-origin: center;
 	}
 
-	.material-add-bubble-button {
-		transition: scale var(--motion-duration-add-bubble) var(--motion-ease-add-bubble-out);
-	}
-
-	.material-add-bubble-plus {
-		transition:
-			scale var(--motion-duration-add-plus) var(--motion-ease-overshoot),
-			opacity var(--motion-duration-add-fade-out) var(--motion-ease-in);
-	}
-
 	.material-add-bubble[data-add-state='open'] .material-add-bubble-shape {
 		opacity: 1;
 		scale: 1;
@@ -914,10 +901,25 @@
 			opacity var(--motion-duration-fast) var(--motion-ease-out);
 	}
 
+	.material-add-bubble[data-add-state='closed'][data-add-exiting='true']
+		.material-add-bubble-shape {
+		opacity: 0;
+		scale: 0.8;
+		transition:
+			scale var(--motion-duration-add-bubble) var(--motion-ease-add-bubble-out),
+			opacity var(--motion-duration-fast) var(--motion-ease-out);
+	}
+
 	.material-add-bubble[data-add-state='open'] .material-add-bubble-button {
 		pointer-events: auto;
 		scale: 1;
 		transition: scale var(--motion-duration-add-bubble) var(--motion-ease-add-bubble-in);
+	}
+
+	.material-add-bubble[data-add-state='closed'][data-add-exiting='true']
+		.material-add-bubble-button {
+		scale: 0.8;
+		transition: scale var(--motion-duration-add-bubble) var(--motion-ease-add-bubble-out);
 	}
 
 	.material-add-bubble[data-add-state='open'] .material-add-bubble-plus {
@@ -931,24 +933,171 @@
 			opacity var(--motion-duration-fast) var(--motion-ease-out);
 	}
 
-	.material-picker-frame {
-		pointer-events: auto;
+	.material-add-bubble[data-add-state='closed'][data-add-exiting='true'] .material-add-bubble-plus {
 		opacity: 0;
-		translate: 0 -40px;
+		scale: 0.8;
+		rotate: 0deg;
 		transition:
-			translate var(--motion-duration-picker-frame) var(--motion-ease-content),
-			opacity var(--motion-duration-picker-frame-fade) var(--motion-ease-fade);
+			scale var(--motion-duration-add-plus) var(--motion-ease-add-bubble-out),
+			opacity var(--motion-duration-add-fade-out) var(--motion-ease-in);
 	}
 
-	.material-picker-frame[data-picker-state='open'] {
+	.material-swatch-controls[data-picker-x-hidden='true'] [data-controls-role='remove'] {
+		visibility: hidden;
+		opacity: 0;
+		pointer-events: none;
+		transition: none;
+	}
+
+	.material-swatch-controls[data-controls-picker-state='out'] {
+		overflow: hidden;
+		height: 58px;
+		padding: 0;
+		gap: 0;
+		border-radius: 29px;
+		opacity: 0;
+		pointer-events: none;
+		transition:
+			opacity var(--motion-duration-picker-controls) var(--motion-ease-picker-controls-fill),
+			height var(--motion-duration-picker-controls) var(--motion-ease-picker-controls-collapse),
+			padding var(--motion-duration-picker-controls) var(--motion-ease-format-morph),
+			gap var(--motion-duration-picker-controls) var(--motion-ease-format-morph);
+	}
+
+	.material-swatch-controls[data-controls-picker-state='out'] [data-controls-role='remove'] {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.material-swatch-controls[data-controls-picker-state='out']
+		.material-swatch-button:not([data-controls-role='remove']),
+	.material-swatch-controls[data-controls-picker-state='in']
+		.material-swatch-button:not([data-controls-role='remove']) {
+		transition:
+			opacity var(--motion-duration-controls) var(--motion-ease-out)
+				var(--picker-control-picker-delay),
+			translate var(--motion-duration-controls) var(--motion-ease-picker-controls-exit)
+				var(--picker-control-picker-delay);
+	}
+
+	.material-swatch-controls[data-controls-picker-state='out']
+		.material-swatch-button:not([data-controls-role='remove']) {
+		opacity: 0;
+		translate: 0 160px;
+		pointer-events: none;
+	}
+
+	.material-swatch-controls[data-controls-picker-state='out'] [data-controls-role='shades'],
+	.material-swatch-controls[data-controls-picker-state='in'] [data-controls-role='shades'] {
+		--picker-control-picker-delay: var(--motion-delay-picker-control-exit3);
+	}
+
+	.material-swatch-controls[data-controls-picker-state='out'] [data-controls-role='lock'],
+	.material-swatch-controls[data-controls-picker-state='in'] [data-controls-role='lock'] {
+		--picker-control-picker-delay: var(--motion-delay-picker-control-exit2);
+	}
+
+	.material-swatch-controls[data-controls-picker-state='out'] [data-controls-role='edit'],
+	.material-swatch-controls[data-controls-picker-state='in'] [data-controls-role='edit'] {
+		--picker-control-picker-delay: var(--motion-delay-picker-control-exit1);
+	}
+
+	.material-swatch-controls[data-controls-picker-state='in-arming'] {
+		overflow: hidden;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.material-swatch-controls[data-controls-picker-state='in'] {
+		overflow: hidden;
+		transition: opacity var(--motion-duration-picker-controls)
+			var(--motion-ease-picker-controls-fill);
+	}
+
+	.material-swatch-controls[data-controls-picker-state='in-arming']
+		.material-swatch-button:not([data-controls-role='remove']) {
+		opacity: 0;
+		translate: 0 160px;
+	}
+
+	.material-swatch-controls[data-controls-picker-state='in']
+		.material-swatch-button:not([data-controls-role='remove']) {
 		opacity: 1;
 		translate: 0 0;
 	}
 
+	.material-picker-frame {
+		pointer-events: auto;
+		translate: 0 -40px;
+		transition: translate var(--motion-duration-picker-frame) var(--motion-ease-content);
+	}
+
+	.material-picker-frame[data-picker-state='open'] {
+		translate: 0 0;
+	}
+
 	.material-picker-frame[data-picker-state='leaving'] {
-		opacity: 0;
 		translate: 0 -40px;
 		pointer-events: none;
+	}
+
+	.material-picker-frame .material-picker-card {
+		opacity: 0;
+		transition: opacity var(--motion-duration-picker-frame-fade) var(--motion-ease-fade);
+	}
+
+	.material-picker-frame[data-picker-state='open'] .material-picker-card {
+		opacity: 1;
+	}
+
+	.material-picker-frame[data-picker-state='leaving'] .material-picker-card {
+		opacity: 0;
+	}
+
+	.material-picker-close-wrap {
+		display: flex;
+		flex-shrink: 0;
+		transform-origin: center;
+	}
+
+	.material-picker-close-wrap[data-picker-x-morph='measuring'] {
+		visibility: hidden;
+	}
+
+	.material-picker-close-wrap[data-picker-x-morph='opening'] {
+		transition:
+			translate var(--motion-duration-picker-close-morph) var(--motion-ease-in),
+			scale var(--motion-duration-picker-close-morph) var(--motion-ease-in);
+	}
+
+	.material-picker-close-wrap[data-picker-x-morph='closing'] {
+		transition:
+			translate var(--motion-duration-picker-close-morph) var(--motion-ease-out),
+			scale var(--motion-duration-picker-close-morph) var(--motion-ease-out);
+	}
+
+	.material-icon-button.material-picker-close {
+		--material-fill: transparent;
+		--material-stroke-base: transparent;
+		--material-shadow: none;
+		--material-blur: 0px;
+		transition:
+			background-color var(--motion-duration-picker-close-surface) var(--motion-ease-fade),
+			box-shadow var(--motion-duration-picker-close-surface) var(--motion-ease-fade),
+			color var(--motion-duration-fast) var(--motion-ease-out),
+			opacity var(--motion-duration-fast) var(--motion-ease-out),
+			-webkit-backdrop-filter var(--motion-duration-picker-close-surface) var(--motion-ease-fade),
+			backdrop-filter var(--motion-duration-picker-close-surface) var(--motion-ease-fade),
+			scale var(--motion-duration-fast) var(--motion-ease-out);
+	}
+
+	.material-picker-frame[data-picker-state='open'] .material-icon-button.material-picker-close,
+	[data-picker-open='true'] .material-icon-button.material-picker-close {
+		--material-fill: var(--scheme-fill);
+		--material-shine: var(--scheme-shine);
+		--material-stroke-base: var(--scheme-shine-base);
+		--material-shadow: var(--elevation-light);
+		--material-blur: var(--material-blur-strong);
 	}
 
 	.material-picker-frame .material-picker-enter {
@@ -1020,13 +1169,26 @@
 		scale: 1;
 	}
 
-	.material-picker-sliders[data-picker-sliders-state='arming'] .material-picker-slider {
+	.material-picker-slider[data-picker-slider-phase='exiting'] {
+		pointer-events: none;
+		opacity: 0;
+		translate: 0 12px;
+		scale: 0.8;
+		transition:
+			opacity var(--motion-duration-picker-slider-exit) var(--motion-ease-exit),
+			translate var(--motion-duration-picker-slider-exit) var(--motion-ease-exit),
+			scale var(--motion-duration-picker-slider-exit) var(--motion-ease-exit);
+	}
+
+	.material-picker-sliders[data-picker-sliders-state='arming']
+		.material-picker-slider[data-picker-slider-phase='entering'] {
 		opacity: 0;
 		translate: 0 20px;
 		scale: 0.6;
 	}
 
-	.material-picker-sliders[data-picker-sliders-state='open'] .material-picker-slider {
+	.material-picker-sliders[data-picker-sliders-state='open']
+		.material-picker-slider[data-picker-slider-phase='entering'] {
 		transition:
 			translate var(--motion-duration-picker-slider-slide) var(--motion-ease-rise),
 			scale var(--motion-duration-picker-slider-scale) var(--motion-ease-pop),
@@ -1034,21 +1196,21 @@
 	}
 
 	.material-picker-sliders[data-picker-sliders-state='open']
-		.material-picker-slider[data-picker-slider-index='2'] {
+		.material-picker-slider[data-picker-slider-phase='entering'][data-picker-slider-enter-index='2'] {
 		transition-delay:
 			var(--motion-delay-picker-slider2), var(--motion-delay-picker-slider2),
 			var(--motion-delay-picker-slider2);
 	}
 
 	.material-picker-sliders[data-picker-sliders-state='open']
-		.material-picker-slider[data-picker-slider-index='3'] {
+		.material-picker-slider[data-picker-slider-phase='entering'][data-picker-slider-enter-index='3'] {
 		transition-delay:
 			var(--motion-delay-picker-slider3), var(--motion-delay-picker-slider3),
 			var(--motion-delay-picker-slider3);
 	}
 
 	.material-picker-sliders[data-picker-sliders-state='open']
-		.material-picker-slider[data-picker-slider-index='4'] {
+		.material-picker-slider[data-picker-slider-phase='entering'][data-picker-slider-enter-index='4'] {
 		transition-delay:
 			var(--motion-delay-picker-slider4), var(--motion-delay-picker-slider4),
 			var(--motion-delay-picker-slider4);

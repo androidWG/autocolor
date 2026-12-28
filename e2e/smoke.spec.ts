@@ -124,7 +124,10 @@ test('add midpoint, remove and reorder update the palette', async ({ page }) => 
 	const swatches = page.locator('#palette [role="listitem"]');
 	await expect(swatches).toHaveCount(5);
 	await swatches.nth(1).hover();
-	await page.getByRole('button', { name: 'Add colour between these two colours' }).first().click();
+	await swatches
+		.nth(1)
+		.getByRole('button', { name: 'Add colour between these two colours' })
+		.click();
 	await expect(swatches).toHaveCount(6);
 
 	await swatches.nth(1).hover();

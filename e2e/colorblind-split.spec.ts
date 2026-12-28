@@ -1,5 +1,6 @@
 import { expect, test } from './helpers/fixtures';
 import type { Locator, Page } from '@playwright/test';
+import { settleAnimations } from './helpers/motion';
 import {
 	clickAway,
 	expectAttributeAbsent,
@@ -486,6 +487,8 @@ test('split controls stay inside the top half at a ~700px desktop viewport', asy
 	await expect(card).toHaveAttribute('data-picker-open', 'true');
 	await expect(shortOriginal).toHaveCSS('visibility', 'hidden');
 	await expect(shortSimulated).toHaveCSS('visibility', 'visible');
+	await expect(card.locator('[data-picker-frame]')).toHaveAttribute('data-picker-state', 'open');
+	await settleAnimations(card);
 	const pickerBox = (await card.locator('.material-picker-card').boundingBox())!;
 	const shortCardBox = (await card.boundingBox())!;
 	expect(pickerBox.x + pickerBox.width / 2).toBeCloseTo(shortCardBox.x + shortCardBox.width / 2, 0);

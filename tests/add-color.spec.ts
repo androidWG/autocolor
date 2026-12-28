@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ADD_COLOR_CLIP_BLEED,
 	ADD_COLOR_DISC_RADIUS,
 	ADD_COLOR_HEIGHT,
 	ADD_COLOR_TAIL_HEIGHT,
 	ADD_COLOR_TAIL_WIDTH,
 	ADD_COLOR_WIDTH,
+	addColorClipPath,
 	addColorPath
 } from '#lib/ui/add-color';
 
@@ -83,7 +85,7 @@ describe('addColorPath', () => {
 		expect(ADD_COLOR_TAIL_HEIGHT).toBe(36);
 	});
 
-	it('settles into a single symmetric silhouette matching the exact App connector curves', () => {
+	it('settles into a single silhouette symmetric around x=34 and the horizontal midline', () => {
 		const path = addColorPath({ progress: 1 });
 		const cubics = parsePath(path);
 		expect(cubics).toHaveLength(14);
@@ -97,30 +99,81 @@ describe('addColorPath', () => {
 		expect(bounds.width).toBeCloseTo(68, 2);
 		expect(bounds.height).toBeCloseTo(112.16, 2);
 
-		// Top and bottom connector contours keep the exact Figma 96:4275 cubic anchors/controls.
+		// Connector contours average the Figma 96:4275 exports across the group centre,
+		// making the top/bottom stems exactly 8px wide and centred on x=34 (30..38).
 		expect(path).toContain('M 61.5 36');
-		expect(path).toContain('C 53.609 25.565 54.131 29.322 46.5 22');
-		expect(path).toContain('C 38.869 14.678 38.5 0 38.5 0');
-		expect(path).toContain('C 30.5 0 29.256 15.095 21.5 22');
-		expect(path).toContain('C 13.744 28.905 15.727 25.252 6.5 36');
-		expect(path).toContain('C 15.727 86.908 13.744 83.255 21.5 90.16');
-		expect(path).toContain('C 29.256 97.065 30.5 112.16 30.5 112.16');
-		expect(path).toContain('C 38.5 112.16 38.869 97.482 46.5 90.16');
-		expect(path).toContain('C 54.131 82.838 53.609 86.595 61.5 76.16');
+		expect(path).toContain('C 52.941 25.409 54.193 29.113 46.5 22');
+		expect(path).toContain('C 38.807 14.887 38 0 38 0');
+		expect(path).toContain('C 35.333 0 32.667 0 30 0');
+		expect(path).toContain('C 30 0 29.193 14.887 21.5 22');
+		expect(path).toContain('C 13.807 29.113 15.059 25.409 6.5 36');
+		expect(path).not.toContain('38.5 0');
+		expect(path).not.toContain('30.5 0');
 
-		// Every sampled boundary point has a matching reflection across the group midline.
+		// Every sampled boundary point has matching reflections across both midlines.
 		const samples = cubics.flatMap((segment) =>
-			Array.from({ length: 11 }, (_, index) => cubicPoint(segment, index / 10))
+			Array.from({ length: 21 }, (_, index) => cubicPoint(segment, index / 20))
 		);
 		for (const point of samples) {
+			const mirrorX = ADD_COLOR_WIDTH - point.x;
 			const mirrorY = ADD_COLOR_HEIGHT - point.y;
 			expect(
 				samples.some(
 					(candidate) =>
-						Math.abs(candidate.x - point.x) < 1e-3 && Math.abs(candidate.y - mirrorY) < 1e-3
+						Math.abs(candidate.x - mirrorX) < 0.003 && Math.abs(candidate.y - point.y) < 0.003
+				)
+			).toBe(true);
+			expect(
+				samples.some(
+					(candidate) =>
+						Math.abs(candidate.x - point.x) < 0.003 && Math.abs(candidate.y - mirrorY) < 0.003
 				)
 			).toBe(true);
 		}
+		const topStem = samples.filter((point) => Math.abs(point.y) < 0.003);
+		expect(Math.min(...topStem.map((point) => point.x))).toBeCloseTo(30, 2);
+		expect(Math.max(...topStem.map((point) => point.x))).toBeCloseTo(38, 2);
+		const bottomStem = samples.filter((point) => Math.abs(point.y - ADD_COLOR_HEIGHT) < 0.003);
+		expect(Math.min(...bottomStem.map((point) => point.x))).toBeCloseTo(30, 2);
+		expect(Math.max(...bottomStem.map((point) => point.x))).toBeCloseTo(38, 2);
+	});
+
+	it('offsets the CSS clip silhouette by the bleed while keeping its geometry and symmetry', () => {
+		expect(ADD_COLOR_CLIP_BLEED).toBeGreaterThanOrEqual(1);
+		for (const progress of [0, 0.5, 1]) {
+			const base = parsePath(addColorPath({ progress }));
+			const shifted = parsePath(addColorClipPath({ progress }));
+			expect(shifted).toHaveLength(base.length);
+			const baseBounds = boundsOf(addColorPath({ progress }));
+			const shiftedBounds = boundsOf(addColorClipPath({ progress }));
+			expect(shiftedBounds.minX).toBeCloseTo(baseBounds.minX + ADD_COLOR_CLIP_BLEED, 2);
+			expect(shiftedBounds.maxX).toBeCloseTo(baseBounds.maxX + ADD_COLOR_CLIP_BLEED, 2);
+			expect(shiftedBounds.minY).toBeCloseTo(baseBounds.minY + ADD_COLOR_CLIP_BLEED, 2);
+			expect(shiftedBounds.maxY).toBeCloseTo(baseBounds.maxY + ADD_COLOR_CLIP_BLEED, 2);
+			expect(shiftedBounds.width).toBeCloseTo(baseBounds.width, 2);
+			expect(shiftedBounds.height).toBeCloseTo(baseBounds.height, 2);
+			for (const [index, segment] of shifted.entries()) {
+				const reference = base[index];
+				expect(segment.p0.x - reference.p0.x).toBeCloseTo(ADD_COLOR_CLIP_BLEED, 2);
+				expect(segment.p0.y - reference.p0.y).toBeCloseTo(ADD_COLOR_CLIP_BLEED, 2);
+				expect(segment.p3.y - reference.p3.y).toBeCloseTo(ADD_COLOR_CLIP_BLEED, 2);
+			}
+			// Shifting both axes preserves mirror symmetry around the shifted centre.
+			const samples = shifted.flatMap((segment) =>
+				Array.from({ length: 11 }, (_, index) => cubicPoint(segment, index / 10))
+			);
+			for (const point of samples) {
+				const mirrorX = ADD_COLOR_WIDTH + ADD_COLOR_CLIP_BLEED * 2 - point.x;
+				expect(
+					samples.some(
+						(candidate) =>
+							Math.abs(candidate.x - mirrorX) < 0.004 && Math.abs(candidate.y - point.y) < 0.004
+					)
+				).toBe(true);
+			}
+		}
+		expect(addColorClipPath()).toBe(addColorClipPath({ progress: 1 }));
+		expectFinitePath(addColorClipPath({ progress: Number.NaN }));
 	});
 
 	it('collapses to the 68px disc centred on the 8px gap and interpolates smoothly', () => {

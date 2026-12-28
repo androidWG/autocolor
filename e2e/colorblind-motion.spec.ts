@@ -198,7 +198,6 @@ test('split hover controls animate reversibly while both codes stay visible and 
 	const restTop = restBox.y - cardBox.y;
 	await lockedCard.hover();
 	await expect(lockedControls).toHaveAttribute('data-controls-state', 'open');
-	await nextFrame(page);
 	await pauseAnimationsAt(lockedCard, 120);
 	const opening = await lockedCard.evaluate((element) => {
 		const controls = element.querySelector<HTMLElement>('.material-swatch-controls')!;
@@ -252,7 +251,6 @@ test('split hover controls animate reversibly while both codes stay visible and 
 
 	await page.mouse.move(5, 5);
 	await expect(lockedControls).toHaveAttribute('data-controls-state', 'locked-rest');
-	await nextFrame(page);
 	await pauseAnimationsAt(lockedCard, 150);
 	const closing = await lockedCard.evaluate((element) => {
 		const controls = element.querySelector<HTMLElement>('.material-swatch-controls')!;
@@ -290,7 +288,6 @@ test('split hover controls animate reversibly while both codes stay visible and 
 	await expect(unlockedControls).toHaveAttribute('data-controls-state', 'hidden');
 	await unlockedCard.hover();
 	await expect(unlockedControls).toHaveAttribute('data-controls-state', 'open');
-	await nextFrame(page);
 	await pauseAnimationsAt(unlockedCard, 120);
 	const fadingIn = await unlockedControls.evaluate((element) => ({
 		opacity: Number(getComputedStyle(element).opacity),
@@ -310,7 +307,6 @@ test('split hover controls animate reversibly while both codes stay visible and 
 
 	await page.mouse.move(5, 5);
 	await expect(unlockedControls).toHaveAttribute('data-controls-state', 'hidden');
-	await nextFrame(page);
 	await pauseAnimationsAt(unlockedCard, 120);
 	const fadingOut = await unlockedCard.evaluate((element) => {
 		const controls = element.querySelector<HTMLElement>('.material-swatch-controls')!;

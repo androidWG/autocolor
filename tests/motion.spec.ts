@@ -126,7 +126,11 @@ const pickerOpenSchedule: MotionSequencePart[] = [
 	{ duration: MOTION_DURATION.pickerHandleFade },
 	{ duration: MOTION_DURATION.pickerControlSlide, delay: MOTION_DELAY.pickerControl },
 	{ duration: MOTION_DURATION.pickerControlScale, delay: MOTION_DELAY.pickerControl },
-	{ duration: MOTION_DURATION.pickerControlFade, delay: MOTION_DELAY.pickerControl }
+	{ duration: MOTION_DURATION.pickerControlFade, delay: MOTION_DELAY.pickerControl },
+	{ duration: MOTION_DURATION.pickerCloseMorph },
+	{ duration: MOTION_DURATION.pickerCloseSurface },
+	{ duration: MOTION_DURATION.pickerControls },
+	{ duration: MOTION_DURATION.controls, delay: MOTION_DELAY.pickerControlExit3 }
 ];
 
 const pickerCloseSchedule: MotionSequencePart[] = [
@@ -137,16 +141,27 @@ const pickerCloseSchedule: MotionSequencePart[] = [
 	{ duration: MOTION_DURATION.pickerHandleFade },
 	{ duration: MOTION_DURATION.pickerControlSlide },
 	{ duration: MOTION_DURATION.pickerControlScale },
-	{ duration: MOTION_DURATION.pickerControlFade }
+	{ duration: MOTION_DURATION.pickerControlFade },
+	{ duration: MOTION_DURATION.pickerCloseMorph },
+	{ duration: MOTION_DURATION.pickerControls }
 ];
 
 const lastSliderDelay = PICKER_SLIDER_DELAYS[PICKER_SLIDER_DELAYS.length - 1];
 
 const formatChangeSchedule: MotionSequencePart[] = [
 	{ duration: MOTION_DURATION.pickerFormat },
-	{ duration: MOTION_DURATION.pickerSliderSlide, delay: lastSliderDelay },
-	{ duration: MOTION_DURATION.pickerSliderScale, delay: lastSliderDelay },
-	{ duration: MOTION_DURATION.pickerSliderFade, delay: lastSliderDelay }
+	{
+		duration: MOTION_DURATION.pickerSliderExit + MOTION_DURATION.pickerSliderSlide,
+		delay: lastSliderDelay
+	},
+	{
+		duration: MOTION_DURATION.pickerSliderExit + MOTION_DURATION.pickerSliderScale,
+		delay: lastSliderDelay
+	},
+	{
+		duration: MOTION_DURATION.pickerSliderExit + MOTION_DURATION.pickerSliderFade,
+		delay: lastSliderDelay
+	}
 ];
 
 const addEnterSchedule: MotionSequencePart[] = [
@@ -318,7 +333,7 @@ describe('overlay and dropdown motion', () => {
 	it('keeps Add Color and Color Picker recipes token-only with semantic state hooks', () => {
 		const newRecipes = ruleBodies(
 			materialsCss,
-			/\.material-(?:add-bubble|picker-frame|picker-enter|picker-handle|picker-sliders|picker-slider|picker-card)\b/
+			/\.material-(?:add-bubble|picker-frame|picker-enter|picker-handle|picker-sliders|picker-slider|picker-card|picker-close|picker-close-wrap)\b|\.material-swatch-controls\[data-controls-picker-state|\.material-icon-button\.material-picker-close/
 		);
 		expect(newRecipes.length).toBeGreaterThan(10);
 		expect(motionTokenViolations(newRecipes)).toEqual([]);
@@ -339,6 +354,14 @@ describe('overlay and dropdown motion', () => {
 		expect(compactMaterials).not.toContain('@starting-style');
 		expect(compactMaterials).toContain("data-picker-sliders-state='arming'");
 		expect(compactMaterials).toContain("data-picker-sliders-state='open'");
+		expect(compactMaterials).toContain("data-picker-slider-phase='entering'");
+		expect(compactMaterials).toContain("data-picker-slider-phase='exiting'");
+		expect(compactMaterials).toContain("data-controls-picker-state='out'");
+		expect(compactMaterials).toContain("data-picker-x-morph='opening'");
+		expect(compactMaterials).toContain('var(--motion-ease-picker-controls-collapse)');
+		expect(compactMaterials).toContain('var(--motion-ease-picker-controls-exit)');
+		expect(compactMaterials).toContain('var(--motion-duration-picker-slider-exit)');
+		expect(compactMaterials).toContain('var(--motion-duration-picker-close-morph)');
 		expect(compactMaterials).toContain('var(--motion-ease-add-bubble-in)');
 		expect(compactMaterials).toContain('var(--motion-ease-add-bubble-out)');
 		expect(compactMaterials).toContain('.material-add-bubble-shape');
@@ -390,7 +413,7 @@ describe('shared motion presets, bounds and helpers', () => {
 		expect(cssDurations).toEqual(tsDurations);
 		expect(cssEases).toEqual(tsEases);
 		expect(cssDelays).toEqual(tsDelays);
-		expect(PICKER_SLIDER_DELAYS).toEqual([0, 45, 90, 135]);
+		expect(PICKER_SLIDER_DELAYS).toEqual([0, 40, 80, 120]);
 		expect(MOTION_SEQUENCE_CAP_MS).toBe(450);
 		expect(ADD_COLOR_SEQUENCE_MIN_MS).toBe(180);
 		expect(ADD_COLOR_SEQUENCE_MAX_MS).toBe(250);
@@ -414,7 +437,7 @@ describe('shared motion presets, bounds and helpers', () => {
 		expect(PICKER_FRAME_EXIT_MS).toBe(450);
 		expect(pickerFrameExitMs(false)).toBe(450);
 		expect(pickerFrameExitMs(true)).toBe(0);
-		expect(sequenceSpanMs(formatChangeSchedule)).toBe(395);
+		expect(sequenceSpanMs(formatChangeSchedule)).toBe(420);
 		for (const schedule of [
 			contrastSchedule,
 			pickerOpenSchedule,

@@ -11,7 +11,7 @@
 		prefersReducedMotion,
 		reducedMotionActive
 	} from '#lib/ui/motion';
-	import { ADD_COLOR_HEIGHT, ADD_COLOR_WIDTH, addColorPath } from '#lib/ui/add-color';
+	import { ADD_COLOR_CLIP_BLEED, addColorClipPath } from '#lib/ui/add-color';
 	import GlassTooltip from '#lib/components/kit/GlassTooltip.svelte';
 
 	type Props = {
@@ -27,6 +27,16 @@
 	let mountedReady = $state(untrack(() => prefersReducedMotion()));
 
 	let active = $derived(mountedReady && (revealed || focusVisible));
+	let exiting = $state(false);
+	let wasActive = false;
+	let exitTimer: ReturnType<typeof setTimeout> | null = null;
+
+	function clearExitTimer() {
+		if (exitTimer !== null) {
+			clearTimeout(exitTimer);
+			exitTimer = null;
+		}
+	}
 
 	const morphIn = cubicBezierEasing(MOTION_EASE.addVectorIn);
 	const morphOut = cubicBezierEasing(MOTION_EASE.addVectorOut);
@@ -47,7 +57,29 @@
 		});
 	});
 
-	let shapePath = $derived(addColorPath({ progress: shape.current }));
+	let shapePath = $derived(addColorClipPath({ progress: shape.current }));
+
+	$effect(() => {
+		const current = active;
+		clearExitTimer();
+		if (current) {
+			wasActive = true;
+			exiting = false;
+			return;
+		}
+		if (!wasActive) return;
+		wasActive = false;
+		if (reducedMotionActive(mediaPrefersReducedMotion.current)) {
+			exiting = false;
+			return;
+		}
+		exiting = true;
+		exitTimer = setTimeout(() => {
+			exitTimer = null;
+			exiting = false;
+		}, MOTION_DURATION.addBubble);
+		return clearExitTimer;
+	});
 
 	$effect(() => {
 		if (mountedReady) return;
@@ -86,17 +118,20 @@
 		className
 	)}
 	data-add-state={active ? 'open' : 'closed'}
+	data-add-exiting={exiting ? 'true' : undefined}
 >
-	<svg
-		class="material-add-bubble-shape pointer-events-none absolute inset-0 size-full overflow-visible"
-		viewBox="0 0 {ADD_COLOR_WIDTH} {ADD_COLOR_HEIGHT}"
-		width={ADD_COLOR_WIDTH}
-		height={ADD_COLOR_HEIGHT}
+	<div
+		class="material-add-bubble-shape pointer-events-none absolute inset-0 size-full"
 		aria-hidden="true"
-		focusable="false"
 	>
-		<path class="material-add-bubble-path" d={shapePath} />
-	</svg>
+		<!-- CSS clip-path keeps the silhouette on the fractional gap centre instead of
+		     snapping the inline SVG viewport to whole pixels at fractional card widths. -->
+		<div
+			class="material-add-bubble-path absolute"
+			style:inset={`-${ADD_COLOR_CLIP_BLEED}px`}
+			style:clip-path={`path("${shapePath}")`}
+		></div>
+	</div>
 	<GlassTooltip label={m.tool_add()}>
 		{#snippet trigger(props)}
 			<button

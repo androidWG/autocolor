@@ -91,37 +91,57 @@ export interface E2ETransition {
 	timing: string;
 }
 
-export async function transitionsOf(locator: Locator): Promise<E2ETransition[]> {
-	return locator.evaluate((element) => {
-		const split = (value: string): string[] => {
-			const parts: string[] = [];
-			let depth = 0;
-			let current = '';
-			for (const char of value) {
-				if (char === '(') depth += 1;
-				if (char === ')') depth -= 1;
-				if (char === ',' && depth === 0) {
-					parts.push(current.trim());
-					current = '';
-				} else {
-					current += char;
-				}
-			}
+export interface RawTransitions {
+	properties: string;
+	durations: string;
+	delays: string;
+	timings: string;
+}
+
+function splitCssList(value: string): string[] {
+	const parts: string[] = [];
+	let depth = 0;
+	let current = '';
+	for (const char of value) {
+		if (char === '(') depth += 1;
+		if (char === ')') depth -= 1;
+		if (char === ',' && depth === 0) {
 			parts.push(current.trim());
-			return parts;
-		};
-		const style = getComputedStyle(element);
-		const properties = split(style.transitionProperty);
-		const durations = split(style.transitionDuration);
-		const delays = split(style.transitionDelay);
-		const timings = split(style.transitionTimingFunction);
-		return properties.map((property, index) => ({
-			property,
-			durationMs: Number.parseFloat(durations[index] ?? '0s') * 1000,
-			delayMs: Number.parseFloat(delays[index] ?? '0s') * 1000,
-			timing: timings[index] ?? ''
-		}));
-	});
+			current = '';
+		} else {
+			current += char;
+		}
+	}
+	parts.push(current.trim());
+	return parts;
+}
+
+export function parseTransitions(raw: RawTransitions): E2ETransition[] {
+	const properties = splitCssList(raw.properties);
+	const durations = splitCssList(raw.durations);
+	const delays = splitCssList(raw.delays);
+	const timings = splitCssList(raw.timings);
+	return properties.map((property, index) => ({
+		property,
+		durationMs: Number.parseFloat(durations[index] ?? '0s') * 1000,
+		delayMs: Number.parseFloat(delays[index] ?? '0s') * 1000,
+		timing: timings[index] ?? ''
+	}));
+}
+
+export async function transitionsOf(locator: Locator): Promise<E2ETransition[]> {
+	return parseTransitions(await locator.evaluate(transitionStylesOf));
+}
+
+/** Serialised computed transition lists for a node, safe to call inside page scripts. */
+export function transitionStylesOf(element: Element): RawTransitions {
+	const style = getComputedStyle(element);
+	return {
+		properties: style.transitionProperty,
+		durations: style.transitionDuration,
+		delays: style.transitionDelay,
+		timings: style.transitionTimingFunction
+	};
 }
 
 export function transitionFor(transitions: E2ETransition[], property: string): E2ETransition {

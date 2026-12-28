@@ -228,8 +228,12 @@
 	--motion-duration-picker-control-slide: 420ms;
 	--motion-duration-picker-control-scale: 330ms;
 	--motion-duration-picker-control-fade: 165ms;
+	--motion-duration-picker-close-morph: 300ms;
+	--motion-duration-picker-close-surface: 400ms;
+	--motion-duration-picker-controls: 400ms;
 	--motion-duration-picker-format: 220ms;
-	--motion-duration-picker-slider-slide: 260ms;
+	--motion-duration-picker-slider-exit: 80ms;
+	--motion-duration-picker-slider-slide: 220ms;
 	--motion-duration-picker-slider-scale: 200ms;
 	--motion-duration-picker-slider-fade: 110ms;
 	--motion-delay-contrast-preview-body: 40ms;
@@ -242,9 +246,12 @@
 	--motion-delay-contrast-stat4: 80ms;
 	--motion-delay-add-rotate: 30ms;
 	--motion-delay-picker-control: 30ms;
-	--motion-delay-picker-slider2: 45ms;
-	--motion-delay-picker-slider3: 90ms;
-	--motion-delay-picker-slider4: 135ms;
+	--motion-delay-picker-control-exit1: 0ms;
+	--motion-delay-picker-control-exit2: 30ms;
+	--motion-delay-picker-control-exit3: 60ms;
+	--motion-delay-picker-slider2: 40ms;
+	--motion-delay-picker-slider3: 80ms;
+	--motion-delay-picker-slider4: 120ms;
 	--motion-ease-out: cubic-bezier(0, 0, 0.58, 1);
 	--motion-ease-swift: cubic-bezier(0.514, -0.002, 0.251, 1);
 	--motion-ease-settle: cubic-bezier(0, 0, 0.58, 1);
@@ -272,6 +279,9 @@
 	--motion-ease-add-bubble-out: cubic-bezier(0, 0, 0.409, 0.994);
 	--motion-ease-add-vector-out: cubic-bezier(0.002, 0, 0, 1.005);
 	--motion-ease-picker-control-rise: cubic-bezier(0.3, -1.2, 0.16, 1.01);
+	--motion-ease-picker-controls-collapse: cubic-bezier(0.42, 0, 0.174, 0.992);
+	--motion-ease-picker-controls-fill: cubic-bezier(0, 0, 0.139, 0.999);
+	--motion-ease-picker-controls-exit: cubic-bezier(0.921, 0.003, 1, 1);
 	--motion-ease-format-morph: cubic-bezier(0.42, 0, 0.58, 1);
 }
 

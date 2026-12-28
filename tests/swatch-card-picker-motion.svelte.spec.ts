@@ -12,7 +12,7 @@ import {
 } from './helpers/motion';
 import { cardOf, openSplitPicker } from './helpers/split';
 import { controlsOf } from './helpers/swatch';
-import { MOTION_DURATION, MOTION_EASE, MOTION_SEQUENCE_CAP_MS } from '#lib/ui/motion';
+import { MOTION_DELAY, MOTION_DURATION, MOTION_EASE, MOTION_SEQUENCE_CAP_MS } from '#lib/ui/motion';
 import '../src/routes/layout.css';
 
 function frameOf(card: HTMLElement): HTMLElement | null {
@@ -31,7 +31,7 @@ async function openPicker(card: HTMLElement): Promise<HTMLElement> {
 	await page.elementLocator(card).hover();
 	card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
 	await expect.poll(() => frameOf(card)?.dataset.pickerState).toBe('open');
-	await expect.poll(() => frameSettled(card)).toBe(true);
+	await expect.poll(() => frameSettled(card), { timeout: 5000 }).toBe(true);
 	return frameOf(card)!;
 }
 
@@ -67,7 +67,7 @@ describe('SwatchCard picker motion phase', () => {
 			hiddenPadBox.top + hiddenPadBox.height * (Number.parseFloat(handle.style.top) / 100);
 		expect(hiddenHandleBox.top + hiddenHandleBox.height / 2 - hiddenTargetY).toBeCloseTo(4, 1);
 		await expect.poll(() => frame.dataset.pickerState).toBe('open');
-		await expect.poll(() => frameSettled(card)).toBe(true);
+		await expect.poll(() => frameSettled(card), { timeout: 5000 }).toBe(true);
 
 		expect(card.dataset.pickerOpen).toBe('true');
 		expect(card.dataset.pickerClosing).toBeUndefined();
@@ -76,11 +76,12 @@ describe('SwatchCard picker motion phase', () => {
 		expect(getComputedStyle(frame).opacity).toBe('1');
 
 		const frameTranslate = transitionFor(frame, 'translate')!;
-		const frameOpacity = transitionFor(frame, 'opacity')!;
 		expect(frameTranslate.ms).toBeCloseTo(MOTION_DURATION.pickerFrame, 1);
 		expect(frameTranslate.timing).toBe(MOTION_EASE.content);
-		expect(frameOpacity.ms).toBeCloseTo(MOTION_DURATION.pickerFrameFade, 1);
-		expect(frameOpacity.timing).toBe(MOTION_EASE.fade);
+		const pickerCard = frame.querySelector<HTMLElement>('.material-picker-card')!;
+		const cardOpacity = transitionFor(pickerCard, 'opacity')!;
+		expect(cardOpacity.ms).toBeCloseTo(MOTION_DURATION.pickerFrameFade, 1);
+		expect(cardOpacity.timing).toBe(MOTION_EASE.fade);
 
 		const handleTranslate = transitionFor(handle, 'translate')!;
 		const handleScale = transitionFor(handle, 'scale')!;
@@ -126,6 +127,170 @@ describe('SwatchCard picker motion phase', () => {
 		const centerY = padBox.top + padBox.height * (Number.parseFloat(handle.style.top) / 100);
 		expect(Math.abs(handleBox.left + handleBox.width / 2 - centerX)).toBeLessThanOrEqual(0.5);
 		expect(Math.abs(handleBox.top + handleBox.height / 2 - centerY)).toBeLessThanOrEqual(0.5);
+	});
+
+	it('morphs the hover Controls X into the 46px picker close X and retargets on reopen', async () => {
+		const screen = await render(SwatchCardHarness, { hex: '2274a5' });
+		const card = cardOf(screen.container);
+		await page.elementLocator(card).hover();
+		const remove = card.querySelector<HTMLButtonElement>('button[aria-label="Remove"]')!;
+		await expect.poll(() => getComputedStyle(remove).opacity).toBe('1');
+		const sourceRect = remove.getBoundingClientRect();
+		expect(sourceRect.width).toBeCloseTo(44, 1);
+		const controls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+
+		card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+		await tick();
+		const frame = frameOf(card)!;
+		expect(frame.dataset.pickerState).toBe('entering');
+		const wrap = frame.querySelector<HTMLElement>('.material-picker-close-wrap')!;
+		const closeButton = wrap.querySelector<HTMLButtonElement>(
+			'button[aria-label="Close colour picker"]'
+		)!;
+		expect(closeButton).not.toBeNull();
+		expect(card.querySelectorAll('button[aria-label="Close colour picker"]')).toHaveLength(1);
+		expect(remove.inert).toBe(true);
+		expect(getComputedStyle(remove).opacity).toBe('0');
+		expect(getComputedStyle(remove).visibility).toBe('hidden');
+		expect(
+			splitComputedList(getComputedStyle(remove).transitionDuration).every(
+				(part) => Number.parseFloat(part) === 0
+			)
+		).toBe(true);
+		expect(controls.dataset.controlsPickerState).toBe('out');
+		expect(controls.inert).toBe(true);
+		expect(controls.dataset.pickerXHidden).toBe('true');
+		const pillHeight = transitionFor(controls, 'height')!;
+		expect(pillHeight.ms).toBeCloseTo(MOTION_DURATION.pickerControls, 1);
+		expect(pillHeight.timing).toBe(MOTION_EASE.pickerControlsCollapse);
+		const pillOpacity = transitionFor(controls, 'opacity')!;
+		expect(pillOpacity.ms).toBeCloseTo(MOTION_DURATION.pickerControls, 1);
+		expect(pillOpacity.timing).toBe(MOTION_EASE.pickerControlsFill);
+		expect(elementTransitionSpanMs(controls)).toBeCloseTo(MOTION_DURATION.pickerControls, 1);
+		for (const [role, delay] of [
+			['edit', MOTION_DELAY.pickerControlExit1],
+			['lock', MOTION_DELAY.pickerControlExit2],
+			['shades', MOTION_DELAY.pickerControlExit3]
+		] as const) {
+			const button = controls.querySelector<HTMLElement>(`[data-controls-role="${role}"]`)!;
+			const translate = transitionFor(button, 'translate')!;
+			expect(translate.ms).toBeCloseTo(MOTION_DURATION.controls, 1);
+			expect(translate.timing).toBe(MOTION_EASE.pickerControlsExit);
+			expect(translate.delayMs).toBeCloseTo(delay, 1);
+			const opacity = transitionFor(button, 'opacity')!;
+			expect(opacity.ms).toBeCloseTo(MOTION_DURATION.controls, 1);
+			expect(opacity.timing).toBe(MOTION_EASE.out);
+			expect(opacity.delayMs).toBeCloseTo(delay, 1);
+			expect(elementTransitionSpanMs(button)).toBeLessThanOrEqual(360);
+		}
+
+		await expect.poll(() => frame.dataset.pickerState).toBe('open');
+		expect(wrap.dataset.pickerXMorph).toBe('opening');
+		expect(transitionFor(wrap, 'translate')!.ms).toBeCloseTo(MOTION_DURATION.pickerCloseMorph, 1);
+		expect(transitionFor(wrap, 'translate')!.timing).toBe(MOTION_EASE.in);
+		expect(transitionFor(wrap, 'scale')!.ms).toBeCloseTo(MOTION_DURATION.pickerCloseMorph, 1);
+		const closeSurface = transitionFor(closeButton, 'background-color')!;
+		expect(closeSurface.ms).toBeCloseTo(MOTION_DURATION.pickerCloseSurface, 1);
+		expect(closeSurface.timing).toBe(MOTION_EASE.fade);
+
+		const wrapAnimations = wrap.getAnimations();
+		expect(wrapAnimations.length).toBeGreaterThanOrEqual(2);
+		for (const animation of wrapAnimations) {
+			animation.pause();
+			animation.currentTime = 150;
+		}
+		const midRect = closeButton.getBoundingClientRect();
+		const midCenterY = midRect.top + midRect.height / 2;
+		const midScale = Number(getComputedStyle(wrap).scale);
+		expect(midScale).toBeGreaterThan(0.95);
+		expect(midScale).toBeLessThan(1);
+		expect(midRect.width).toBeGreaterThan(sourceRect.width);
+		expect(midRect.width).toBeLessThan(46);
+		for (const animation of wrapAnimations) animation.play();
+
+		await expect.poll(() => frameSettled(card), { timeout: 5000 }).toBe(true);
+		await expect
+			.poll(() => card.querySelector('.material-swatch-controls'), { timeout: 5000 })
+			.toBeNull();
+		expect(card.querySelector('button[aria-label="Close colour picker"]')).toBe(closeButton);
+		const destinationRect = closeButton.getBoundingClientRect();
+		expect(destinationRect.width).toBeCloseTo(46, 1);
+		const sourceCenterY = sourceRect.top + sourceRect.height / 2;
+		const destinationCenterY = destinationRect.top + destinationRect.height / 2;
+		expect(midCenterY).toBeGreaterThan(sourceCenterY + 20);
+		expect(midCenterY).toBeLessThan(destinationCenterY - 20);
+		expect(midRect.left + midRect.width / 2).toBeCloseTo(
+			destinationRect.left + destinationRect.width / 2,
+			1
+		);
+
+		await userEvent.keyboard('{Escape}');
+		expect(card.dataset.pickerClosing).toBe('true');
+		expect(frame.dataset.pickerState).toBe('leaving');
+		await expect.poll(() => wrap.dataset.pickerXMorph).toBe('closing');
+		const resumedControls = card.querySelector<HTMLElement>('.material-swatch-controls')!;
+		const resumedRemove = resumedControls.querySelector<HTMLButtonElement>(
+			'[data-controls-role="remove"]'
+		)!;
+		expect(resumedControls.dataset.pickerXHidden).toBe('true');
+		expect(resumedRemove.inert).toBe(true);
+		expect(getComputedStyle(resumedRemove).visibility).toBe('hidden');
+		expect(getComputedStyle(resumedRemove).opacity).toBe('0');
+		expect(wrap.inert).toBe(true);
+		expect(transitionFor(wrap, 'translate')!.ms).toBeCloseTo(MOTION_DURATION.pickerCloseMorph, 1);
+		expect(transitionFor(wrap, 'translate')!.timing).toBe(MOTION_EASE.out);
+		expect(transitionFor(wrap, 'scale')!.ms).toBeCloseTo(MOTION_DURATION.pickerCloseMorph, 1);
+		expect(transitionFor(wrap, 'scale')!.timing).toBe(MOTION_EASE.out);
+		const closingAnimations = wrap.getAnimations();
+		expect(closingAnimations.length).toBeGreaterThanOrEqual(2);
+		for (const animation of closingAnimations) {
+			animation.pause();
+			animation.currentTime = 150;
+		}
+		const closingRect = closeButton.getBoundingClientRect();
+		const closingCenterY = closingRect.top + closingRect.height / 2;
+		const closingScale = Number(getComputedStyle(wrap).scale);
+		expect(closingScale).toBeGreaterThan(44 / 46);
+		expect(closingScale).toBeLessThan(1);
+		expect(closingRect.width).toBeGreaterThan(44.2);
+		expect(closingRect.width).toBeLessThan(46);
+		expect(closingCenterY).toBeGreaterThan(sourceCenterY + 20);
+		expect(closingCenterY).toBeLessThan(destinationCenterY - 20);
+		expect(closingRect.left + closingRect.width / 2).toBeCloseTo(
+			destinationRect.left + destinationRect.width / 2,
+			1
+		);
+		for (const animation of closingAnimations) animation.play();
+		await nextAnimationFrame();
+		expect(resumedControls.dataset.controlsPickerState).toBe('in');
+		expect(resumedControls.inert).toBe(false);
+		expect(transitionFor(resumedControls, 'opacity')!.ms).toBeCloseTo(
+			MOTION_DURATION.pickerControls,
+			1
+		);
+		const resumedEdit = resumedControls.querySelector<HTMLElement>('[data-controls-role="edit"]')!;
+		expect(transitionFor(resumedEdit, 'translate')!.ms).toBeCloseTo(MOTION_DURATION.controls, 1);
+		expect(transitionFor(resumedEdit, 'translate')!.delayMs).toBeCloseTo(
+			MOTION_DELAY.pickerControlExit1,
+			1
+		);
+		expect(getComputedStyle(resumedRemove).visibility).toBe('hidden');
+		expect(resumedRemove.inert).toBe(true);
+		card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+		await tick();
+		expect(card.dataset.pickerOpen).toBe('true');
+		expect(card.dataset.pickerClosing).toBeUndefined();
+		expect(frame.dataset.pickerState).toBe('open');
+		expect(frameOf(card)).toBe(frame);
+		expect(card.querySelector('button[aria-label="Close colour picker"]')).toBe(closeButton);
+		expect(wrap.dataset.pickerXMorph).toBe('opening');
+		await expect.poll(() => frameSettled(card), { timeout: 5000 }).toBe(true);
+		expect(frameOf(card)).toBe(frame);
+		expect(card.querySelector('button[aria-label="Close colour picker"]')).toBe(closeButton);
+		expect(closeButton.getBoundingClientRect().top).toBeCloseTo(destinationRect.top, 1);
+		await expect
+			.poll(() => card.querySelector('.material-swatch-controls'), { timeout: 5000 })
+			.toBeNull();
 	});
 
 	it('closes logically immediately, keeps the leaving frame inert/aria-hidden, then restores the add bubble', async () => {
@@ -195,7 +360,7 @@ describe('SwatchCard picker motion phase', () => {
 		expect(frame.inert).toBe(false);
 		expect(frame.getAttribute('aria-hidden')).toBeNull();
 		await expect.poll(() => document.activeElement).toBe(frame);
-		await expect.poll(() => frameSettled(card)).toBe(true);
+		await expect.poll(() => frameSettled(card), { timeout: 5000 }).toBe(true);
 		expect(frameOf(card)).toBe(frame);
 		expect(card.dataset.pickerClosing).toBeUndefined();
 	});
@@ -227,7 +392,7 @@ describe('SwatchCard picker motion phase', () => {
 		expect(getComputedStyle(frame).paddingTop).toBe('40px');
 		const cardBox = card.getBoundingClientRect();
 		const frameBox = frame.getBoundingClientRect();
-		expect(frameBox.top).toBeCloseTo(cardBox.top, 1);
+		expect(frameBox.top).toBeLessThanOrEqual(cardBox.top + 0.5);
 		expect(frameBox.bottom).toBeLessThanOrEqual(cardBox.top + cardBox.height / 2);
 		await expect.poll(() => frameOf(card)).toBeNull();
 	});

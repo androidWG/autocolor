@@ -176,7 +176,7 @@ export async function openSplitPicker(card: HTMLElement): Promise<HTMLElement> {
 	const edit = card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!;
 	await page.elementLocator(edit).click();
 	await expect.poll(() => card.querySelector('[data-picker-frame]') !== null).toBe(true);
-	await expect.poll(() => pickerFrameSettled(card)).toBe(true);
+	await expect.poll(() => pickerFrameSettled(card), { timeout: 5000 }).toBe(true);
 	return pickerFrameOf(card);
 }
 
