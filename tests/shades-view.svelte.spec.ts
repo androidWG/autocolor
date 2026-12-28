@@ -66,7 +66,7 @@ describe('ShadesView', () => {
 		expect(base.getAttribute('aria-current')).toBe('true');
 		expect(base.getAttribute('aria-label')).toBe('Close shades — base 2274A5');
 		expect(base.textContent).toContain('2274A5');
-		expect(base.textContent).toContain('0.000');
+		expect(base.textContent).toContain('ΔL 0.000');
 		for (const [index, row] of rows.entries()) {
 			expect(getComputedStyle(row).backgroundColor).toBe(rgbOf(FIGMA_RAMP[index]));
 			expect(row.dataset.overlayTone).toBe(overlayToneFor(FIGMA_RAMP[index]));
@@ -84,6 +84,8 @@ describe('ShadesView', () => {
 		}
 		expect(rows[14].getAttribute('aria-label')).toBe('Use 2684BA (ΔL +0.060)');
 		expect(rows[16].getAttribute('aria-label')).toBe('Use 1F6C98 (ΔL -0.032)');
+		expect(rows[14].getAttribute('aria-label')?.match(/ΔL/g)).toHaveLength(1);
+		expect(rows[14].textContent).toContain('ΔL +0.060');
 
 		const firstStyle = getComputedStyle(rows[0]);
 		const middleStyle = getComputedStyle(rows[1]);
@@ -115,7 +117,7 @@ describe('ShadesView', () => {
 
 		const baseDelta = base.querySelector<HTMLElement>('.material-color-shade-delta')!;
 		const deltaStyle = getComputedStyle(baseDelta);
-		expect(baseDelta.textContent?.trim()).toBe('0.000');
+		expect(baseDelta.textContent?.trim()).toBe('ΔL 0.000');
 		expect(deltaStyle.fontFamily).toContain('Space Mono');
 		expect(deltaStyle.fontSize).toBe('12px');
 		expect(deltaStyle.lineHeight).toBe('16px');
@@ -182,7 +184,7 @@ describe('ShadesView', () => {
 		await page.elementLocator(other).hover();
 		await expect.poll(() => getComputedStyle(otherParts.label).visibility).toBe('visible');
 		expect(otherParts.label.textContent?.trim()).toBe('2684BA');
-		expect(otherParts.delta.textContent?.trim()).toBe('+0.060');
+		expect(otherParts.delta.textContent?.trim()).toBe('ΔL +0.060');
 		expect(getComputedStyle(otherParts.delta).visibility).toBe('visible');
 		expect(getComputedStyle(otherParts.delta).opacity).toBe('1');
 		expect(getComputedStyle(otherParts.dot).visibility).toBe('hidden');
@@ -203,7 +205,7 @@ describe('ShadesView', () => {
 		await expect.poll(() => document.activeElement).toBe(first);
 		expect(first.matches(':focus-visible')).toBe(true);
 		expect(firstParts.label.textContent?.trim()).toBe('FFFFFF');
-		expect(firstParts.delta.textContent?.trim()).toMatch(/^\+\d\.\d{3}$/);
+		expect(firstParts.delta.textContent?.trim()).toMatch(/^ΔL \+\d\.\d{3}$/);
 		expect(getComputedStyle(firstParts.label).visibility).toBe('visible');
 		expect(getComputedStyle(firstParts.delta).visibility).toBe('visible');
 		expect(getComputedStyle(firstParts.dot).visibility).toBe('hidden');

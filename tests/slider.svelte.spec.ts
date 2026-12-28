@@ -201,7 +201,7 @@ describe('Slider', () => {
 		expect(onValueChange).toHaveBeenCalledTimes(2);
 	});
 
-	it('sizes the picker track with its dedicated geometry and typography', async () => {
+	it('sizes the picker track with the shared Medium geometry and typography', async () => {
 		const onValueChange = vi.fn();
 		const screen = await render(Slider, {
 			label: 'Brightness',
@@ -215,9 +215,9 @@ describe('Slider', () => {
 		});
 		const wrapper = screen.container.firstElementChild as HTMLElement;
 		expect(wrapper.dataset.size).toBe('picker');
-		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 176, height: 34 });
+		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 176, height: 31 });
 		const labelRow = wrapper.firstElementChild!;
-		expect(labelRow.getBoundingClientRect().height).toBe(16);
+		expect(labelRow.getBoundingClientRect().height).toBe(9);
 		const label = labelRow.querySelector('span')!;
 		const labelStyle = getComputedStyle(label);
 		expect(labelStyle.fontFamily.toLowerCase()).toContain('space grotesk');
@@ -229,6 +229,7 @@ describe('Slider', () => {
 		expect(track.getBoundingClientRect()).toMatchObject({ width: 176, height: 10 });
 		const rail = track.parentElement!;
 		expect(rail.getBoundingClientRect().height).toBe(18);
+		expect(rail.getBoundingClientRect().top - wrapper.getBoundingClientRect().top).toBe(13);
 		expect(track.getBoundingClientRect().top - rail.getBoundingClientRect().top).toBe(4);
 		const thumb = page
 			.getByRole('slider', { name: 'Brightness' })
@@ -258,9 +259,9 @@ describe('Slider', () => {
 		const screen = await render(Slider, { label: 'Hue', value: 45, track: 'hue' });
 		const wrapper = screen.container.firstElementChild as HTMLElement;
 		expect(wrapper.dataset.size).toBe('md');
-		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 130, height: 30 });
+		expect(wrapper.getBoundingClientRect()).toMatchObject({ width: 130, height: 31 });
 		const labelRow = wrapper.firstElementChild!;
-		expect(labelRow.getBoundingClientRect().height).toBe(12);
+		expect(labelRow.getBoundingClientRect().height).toBe(9);
 		const label = labelRow.querySelector('span')!;
 		const labelStyle = getComputedStyle(label);
 		expect(labelStyle.fontFamily.toLowerCase()).toContain('space grotesk');
@@ -270,6 +271,7 @@ describe('Slider', () => {
 		expect(track.getBoundingClientRect()).toMatchObject({ width: 130, height: 10 });
 		const rail = track.parentElement!;
 		expect(rail.getBoundingClientRect()).toMatchObject({ width: 130, height: 18 });
+		expect(rail.getBoundingClientRect().top - wrapper.getBoundingClientRect().top).toBe(13);
 		expect(track.getBoundingClientRect().top - rail.getBoundingClientRect().top).toBe(4);
 		const dot = rail.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
 		expect(getComputedStyle(dot).display).not.toBe('none');

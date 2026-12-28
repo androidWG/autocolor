@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hsvToHex, type PickerColorFormat } from '#lib/color/color';
+import { hexToHsv, hsvToHex, type PickerColorFormat } from '#lib/color/color';
 import { hexToPickerChannels } from '#lib/color/picker';
 import { createPickerSession, formatPickerSessionColor } from '#lib/color/picker-session';
 
@@ -164,6 +164,58 @@ describe('picker session — achromatic channels and format switches', () => {
 		session = session.transition({ type: 'channel', id: 'v', value: 100 });
 		expect(session.values.channels).toEqual({ h: 120, s: 100, v: 100 });
 		expect(session.hex).toBe('00ff00');
+	});
+
+	it('edits only hue in hex format while preserving saturation and value', () => {
+		let session = createPickerSession('2274a5', 'hex');
+		const hsv = hexToHsv('2274a5');
+		expect(session.values.display).toEqual({ h: 202 });
+		expect(n(session.values.channels.h)).toBeCloseTo(hsv.h, 9);
+		expect(n(session.values.channels.s)).toBeCloseTo(hsv.s, 9);
+		expect(n(session.values.channels.v)).toBeCloseTo(hsv.v, 9);
+		expect(formatPickerSessionColor(session)).toBe('#2274A5');
+
+		session = session.transition({ type: 'channel', id: 'h', value: 120 });
+		expect(session.hex).toBe('22a522');
+		expect(session.values.display).toEqual({ h: 120 });
+		expect(formatPickerSessionColor(session)).toBe('#22A522');
+		expect(session.pendingEmits).toContain('22a522');
+	});
+
+	it('retains hex hue through achromatic pads and restores colour when saturation returns', () => {
+		let session = createPickerSession('2274a5', 'hex');
+		session = session.transition({ type: 'pad', s: 0, v: 50 });
+		expect(session.hex).toBe('808080');
+		expect(session.values.display).toEqual({ h: 202 });
+		expect(n(session.values.channels.s)).toBe(0);
+		expect(n(session.values.channels.v)).toBe(50);
+
+		session = session.transition({ type: 'channel', id: 'h', value: 120 });
+		expect(session.hex).toBe('808080');
+		expect(session.values.display).toEqual({ h: 120 });
+
+		session = session.transition({ type: 'pad', s: 100, v: 100 });
+		expect(session.hex).toBe('00ff00');
+		expect(session.values.display).toEqual({ h: 120 });
+	});
+
+	it('prunes stale hex drafts after other channel edits and switches hue into hex', () => {
+		const hsb = createPickerSession('2274a5', 'hsb');
+		const hueEdited = hsb.transition({ type: 'channel', id: 'h', value: 120 });
+		const hex = hueEdited.transition({ type: 'format', format: 'hex' });
+		expect(hex.hex).toBe(hueEdited.hex);
+		expect(hex.values.display).toEqual({ h: 120 });
+
+		const hexEdited = createPickerSession('2274a5', 'hex').transition({
+			type: 'channel',
+			id: 'h',
+			value: 120
+		});
+		const rgb = hexEdited.transition({ type: 'format', format: 'rgb' });
+		const redChanged = rgb.transition({ type: 'channel', id: 'r', value: 0 });
+		const backToHex = redChanged.transition({ type: 'format', format: 'hex' });
+		expect(backToHex.hex).toBe(redChanged.hex);
+		expect(backToHex.values.channels).toEqual(hexToPickerChannels(redChanged.hex, 'hex'));
 	});
 
 	it('switches formats without emitting and carries retained hue through black/white', () => {

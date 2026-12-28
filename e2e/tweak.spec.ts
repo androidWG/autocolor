@@ -49,7 +49,14 @@ test('Tweak enters with split preview, keeps committed palette separate and rest
 
 	await header.getByRole('button', { name: 'Tweak palette' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'tweak');
-	await expect(page.getByRole('group', { name: 'Palette adjustment' })).toBeVisible();
+	const adjustment = page.getByRole('group', { name: 'Palette adjustment' });
+	await expect(adjustment).toBeVisible();
+	expect((await adjustment.boundingBox())?.height).toBe(46);
+	const adjustmentSliders = adjustment.locator('[data-size="md"]');
+	await expect(adjustmentSliders).toHaveCount(4);
+	for (let index = 0; index < 4; index += 1) {
+		expect((await adjustmentSliders.nth(index).boundingBox())?.height).toBe(31);
+	}
 	await expect(page.getByText('Tweak Palette')).toBeVisible();
 	for (const name of ['Confirm', 'Back', 'Settings']) {
 		await expect(header.getByRole('button', { name })).toBeVisible();

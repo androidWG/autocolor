@@ -61,11 +61,14 @@ describe('ColorPicker sliders and format', () => {
 			onchange
 		});
 		const card = screen.container.querySelector<HTMLElement>('.material-picker-card')!;
-		expect(card.getBoundingClientRect()).toMatchObject({ width: 200, height: 292 });
+		expect(card.getBoundingClientRect()).toMatchObject({ width: 200, height: 283 });
 		const sliderRoots = card.querySelectorAll<HTMLElement>('[data-size="picker"]');
 		expect(sliderRoots).toHaveLength(3);
 		for (const root of sliderRoots) {
-			expect(root.getBoundingClientRect()).toMatchObject({ width: 176, height: 34 });
+			expect(root.getBoundingClientRect()).toMatchObject({ width: 176, height: 31 });
+			expect(root.firstElementChild!.getBoundingClientRect().height).toBe(9);
+			const rail = root.querySelector('.material-slider-track')!.parentElement!;
+			expect(rail.getBoundingClientRect().top - root.getBoundingClientRect().top).toBe(13);
 			const labelStyle = getComputedStyle(root.querySelector('span')!);
 			expect(labelStyle.fontFamily.toLowerCase()).toContain('space grotesk');
 			expect(labelStyle.fontSize).toBe('11px');
@@ -132,6 +135,51 @@ describe('ColorPicker sliders and format', () => {
 		expect(brightnessStops[10]).toBe('#ffffff');
 	});
 
+	it('uses a Hue-only slider for Hex and preserves saturation and brightness when hue changes', async () => {
+		const onchange = vi.fn();
+		const oncopy = vi.fn();
+		const screen = await render(ColorPickerHarness, {
+			value: '2274a5',
+			format: 'hex',
+			onchange,
+			oncopy
+		});
+		const card = screen.container.querySelector<HTMLElement>('.material-picker-card')!;
+		expect(card.getBoundingClientRect()).toMatchObject({ width: 200, height: 213 });
+		const tracks = card.querySelectorAll<HTMLElement>('.material-slider-track');
+		expect(tracks).toHaveLength(1);
+		expect(tracks[0].dataset.variant).toBe('picker');
+		const stops = tracks[0].style
+			.getPropertyValue('--slider-stops')
+			.split(',')
+			.map((stop) => stop.trim());
+		expect(stops).toHaveLength(13);
+		expect(stops[0]).toBe('#ff0000');
+		expect(stops[6]).toBe('#00ffff');
+		expect(stops[12]).toBe('#ff0000');
+		const hueSlider = screen.getByRole('slider', { name: 'Hue' });
+		expect(hueSlider.element().getAttribute('aria-valuemin')).toBe('0');
+		expect(hueSlider.element().getAttribute('aria-valuemax')).toBe('360');
+		expect(hueSlider.element().getAttribute('aria-valuenow')).toBe('202');
+		const dot = card.querySelector<HTMLElement>('[data-size="picker"] span[aria-hidden="true"]')!;
+		expect(getComputedStyle(dot).display).toBe('none');
+		const hueField = screen.getByRole('textbox', { name: 'Edit Hue' });
+		await expect.element(hueField).toHaveValue('202');
+		const hexField = screen.getByLabelText('Hex value');
+		await hueField.click();
+		await userEvent.keyboard('120{Enter}');
+		expect(onchange).toHaveBeenLastCalledWith('22a522');
+		await expect.element(hueField).toHaveValue('120');
+		await expect.element(hexField).toHaveValue('22A522');
+		await screen.getByRole('button', { name: 'Copy Hex' }).click();
+		expect(oncopy).toHaveBeenLastCalledWith('#22A522');
+
+		await hexField.click();
+		await hexField.fill('0000ff');
+		expect(onchange).toHaveBeenLastCalledWith('0000ff');
+		await expect.element(hueField).toHaveValue('240');
+	});
+
 	it('updates the picker copy from displayed working CMYK values', async () => {
 		const oncopy = vi.fn();
 		const screen = await render(ColorPickerHarness, {
@@ -183,9 +231,9 @@ describe('ColorPicker sliders and format', () => {
 				await expect.element(screen.getByRole('textbox', { name })).toBeVisible();
 			}
 			if (format === 'cmyk') {
-				expect(card.getBoundingClientRect().height).toBe(330);
+				expect(card.getBoundingClientRect().height).toBe(318);
 			} else {
-				expect(card.getBoundingClientRect().height).toBe(292);
+				expect(card.getBoundingClientRect().height).toBe(283);
 			}
 			await screen.unmount();
 		}

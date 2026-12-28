@@ -85,3 +85,8 @@ export function formatShadeDelta(deltaL: number): string {
 	if (fixed === '0.000' || fixed === '-0.000') return '0.000';
 	return fixed.startsWith('-') ? fixed : `+${fixed}`;
 }
+
+/** Format the visible Shades delta with its ΔL prefix, e.g. `ΔL +0.060`. */
+export function formatShadeDeltaLabel(deltaL: number): string {
+	return `ΔL ${formatShadeDelta(deltaL)}`;
+}

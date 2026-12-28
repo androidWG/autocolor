@@ -129,13 +129,11 @@
 	data-size={size}
 	data-fluid={fluid}
 	class={cn(
-		'group/slider flex flex-col data-[fluid=false]:w-[130px] data-[fluid=false]:shrink-0 data-[fluid=true]:min-w-0 data-[fluid=true]:flex-1 data-[fluid=true]:basis-0 data-[size=picker]:h-[34px] data-[size=picker]:w-[176px] data-[size=picker]:shrink-0',
+		'group/slider flex h-[31px] flex-col gap-1 data-[fluid=false]:w-[130px] data-[fluid=false]:shrink-0 data-[fluid=true]:min-w-0 data-[fluid=true]:flex-1 data-[fluid=true]:basis-0 data-[size=picker]:w-[176px] data-[size=picker]:shrink-0',
 		className
 	)}
 >
-	<div
-		class="flex h-3 items-center justify-between gap-2 text-scheme-ink group-data-[size=picker]/slider:h-4"
-	>
+	<div class="flex h-[9px] items-center justify-between gap-2 text-scheme-ink">
 		<span
 			class="font-display text-[11px] leading-3 font-normal group-data-[size=picker]/slider:font-display group-data-[size=picker]/slider:text-[11px] group-data-[size=picker]/slider:leading-3"
 		>

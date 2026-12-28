@@ -1,14 +1,33 @@
 import { expect, it } from 'vitest';
+import { hexToHsv } from '#lib/color/color';
 import {
 	channelTrackStops,
 	channelTrackStopsFromChannels,
+	displayPickerChannels,
 	hexToPickerChannels,
 	padHandlePosition,
 	padSvFromKey,
 	padSvFromPoint,
+	pickerChannels,
 	pickerChannelsToHex,
 	pickerHueHex
 } from '#lib/color/picker';
+
+it('gives hex a hue-only visible channel while preserving saturation and value', () => {
+	const channels = pickerChannels('hex');
+	expect(channels).toEqual([
+		{ id: 'h', labelKey: 'slider_hue', min: 0, max: 360, step: 1, signed: false }
+	]);
+	const base = hexToPickerChannels('2274a5', 'hex');
+	const hsv = hexToHsv('2274a5');
+	expect(base.h).toBeCloseTo(hsv.h, 9);
+	expect(base.s).toBeCloseTo(hsv.s, 9);
+	expect(base.v).toBeCloseTo(hsv.v, 9);
+	expect(displayPickerChannels('hex', base)).toEqual({ h: 202 });
+	expect(pickerChannelsToHex('hex', base)).toBe('2274a5');
+	const recoloured = pickerChannelsToHex('hex', { ...base, h: 120 });
+	expect(recoloured).toBe('22a522');
+});
 
 it('maps pointer coordinates to bounded saturation and inverted brightness', () => {
 	const box = { left: 10, top: 20, width: 200, height: 100 };
@@ -67,6 +86,7 @@ it('keeps hue tracks as a fixed 13-stop full-spectrum rainbow independent of cur
 	]);
 	expect(channelTrackStops('000000', 'hsb', 'h')).toEqual(stops);
 	expect(channelTrackStops('808080', 'hsl', 'h')).toEqual(stops);
+	expect(channelTrackStops('2274a5', 'hex', 'h')).toEqual(stops);
 });
 
 it('samples RGB, CMYK and LAB endpoints and midpoints with precision and gamut mapping', () => {
@@ -95,7 +115,7 @@ it('samples RGB, CMYK and LAB endpoints and midpoints with precision and gamut m
 	expect(labA[10]).toBe('#d40093');
 });
 
-it('returns no stops for unknown channels or formats without sliders', () => {
-	expect(channelTrackStops('2274a5', 'hex', 'h')).toEqual([]);
+it('returns no stops for unknown channels or hidden channels', () => {
+	expect(channelTrackStops('2274a5', 'hex', 's')).toEqual([]);
 	expect(channelTrackStops('2274a5', 'rgb', 'h')).toEqual([]);
 });

@@ -17,7 +17,8 @@ test('picker opens, edits hex, copies the selected format and persists format-dr
 	const frame = card.locator('[data-picker-frame]');
 	await expect(frame).toBeVisible();
 	await expect(card.locator('.material-swatch-controls')).toHaveCount(0);
-	await expect(frame.locator('.material-slider-track')).toHaveCount(0);
+	await expect(frame.locator('.material-slider-track')).toHaveCount(1);
+	await expect(frame.locator('.material-slider-track')).toHaveAttribute('data-track', 'hue');
 	await expect(frame.getByRole('button', { name: 'Close colour picker' })).toHaveCSS(
 		'width',
 		'46px'
@@ -30,6 +31,23 @@ test('picker opens, edits hex, copies the selected format and persists format-dr
 	await expect.poll(async () => (await readStored(page)).colours?.[0]).toBe('aabbcc');
 	await hex.fill('a1');
 	await hex.blur();
+	await expect(hex).toHaveValue('AABBCC');
+
+	// The Hex format now includes a Hue slider that preserves saturation and brightness.
+	const hexHue = page.getByRole('textbox', { name: 'Edit Hue' });
+	await hex.fill('2274a5');
+	await page.keyboard.press('Enter');
+	await expect.poll(async () => (await readStored(page)).colours?.[0]).toBe('2274a5');
+	await expect(hexHue).toHaveValue('202');
+	await hexHue.fill('120');
+	await page.keyboard.press('Enter');
+	await expect.poll(async () => (await readStored(page)).colours?.[0]).toBe('22a522');
+	await expect(hexHue).toHaveValue('120');
+	await expect(hex).toHaveValue('22A522');
+	await page.getByRole('button', { name: 'Copy Hex' }).click();
+	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#22A522');
+	await hex.fill('aabbcc');
+	await page.keyboard.press('Enter');
 	await expect(hex).toHaveValue('AABBCC');
 
 	await page.getByRole('button', { name: 'Colour format Hex' }).click();

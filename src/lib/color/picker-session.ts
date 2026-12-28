@@ -76,7 +76,6 @@ function pruneCompatibleDrafts(
 	for (const [key, draft] of Object.entries(drafts)) {
 		if (!draft) continue;
 		const format = key as PickerColorFormat;
-		if (format === 'hex') continue;
 		if (pickerChannelsToHex(format, draft) === hex) compatible[format] = { ...draft };
 	}
 	return compatible;
@@ -84,7 +83,7 @@ function pruneCompatibleDrafts(
 
 function seedDraftForSwitch(format: PickerColorFormat, hex: string, hsv: Hsv): PickerChannelValues {
 	const draft = hexToPickerChannels(hex, format);
-	if (format === 'hsb') {
+	if (format === 'hsb' || format === 'hex') {
 		const s = draft.s ?? 0;
 		const v = draft.v ?? 0;
 		if (s === 0 || v === 0) draft.h = clean(hsv.h);
@@ -159,7 +158,7 @@ function appendPending(session: PickerSession, nextHex: string): readonly string
 
 function deriveHsv(session: PickerSession, nextHex: string, draft: PickerChannelValues): Hsv {
 	const seeded = seedHsv(nextHex);
-	if (session.format === 'hsb') {
+	if (session.format === 'hsb' || session.format === 'hex') {
 		return {
 			h: clean(draft.h ?? seeded.h),
 			s: clean(draft.s ?? seeded.s),
@@ -242,15 +241,13 @@ function transitionPad(session: PickerSession, sRaw: number, vRaw: number): Pick
 	const hsv = { h, s, v };
 	const nextHex = hsvToHex(hsv);
 	const drafts = pruneCompatibleDrafts(session.drafts, nextHex);
-	if (session.format !== 'hex') {
-		if (session.format === 'hsb') {
-			drafts.hsb = { ...(session.drafts.hsb ?? {}), h, s, v };
-		} else {
-			const previous =
-				session.drafts[session.format] ?? hexToPickerChannels(session.hex, session.format);
-			const fresh = hexToPickerChannels(nextHex, session.format);
-			drafts[session.format] = retainPowerlessForPad(session.format, fresh, previous, hsv);
-		}
+	if (session.format === 'hsb' || session.format === 'hex') {
+		drafts[session.format] = { ...(session.drafts[session.format] ?? {}), h, s, v };
+	} else {
+		const previous =
+			session.drafts[session.format] ?? hexToPickerChannels(session.hex, session.format);
+		const fresh = hexToPickerChannels(nextHex, session.format);
+		drafts[session.format] = retainPowerlessForPad(session.format, fresh, previous, hsv);
 	}
 	return buildSession({
 		hex: nextHex,
@@ -279,7 +276,7 @@ function transitionFormat(session: PickerSession, format: PickerColorFormat): Pi
 	if (format === session.format) return session;
 	const drafts = pruneCompatibleDrafts(session.drafts, session.hex);
 	if (!drafts[format]) {
-		drafts[format] = format === 'hex' ? {} : seedDraftForSwitch(format, session.hex, session.hsv);
+		drafts[format] = seedDraftForSwitch(format, session.hex, session.hsv);
 	}
 	const state = stateOf(session);
 	state.format = format;

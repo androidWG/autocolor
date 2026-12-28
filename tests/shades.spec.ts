@@ -4,6 +4,7 @@ import {
 	SHADE_COUNT,
 	SHADE_LIGHTNESS_STEP,
 	formatShadeDelta,
+	formatShadeDeltaLabel,
 	shadeAnchorFor,
 	shadeLadder,
 	shadeRamp
@@ -210,6 +211,23 @@ describe('formatShadeDelta', () => {
 	it('renders rounded zero and non-finite values without a sign', () => {
 		for (const value of [0.0001, -0.0001, Number.NaN, Number.POSITIVE_INFINITY, -Infinity]) {
 			expect(formatShadeDelta(value)).toBe('0.000');
+		}
+	});
+});
+
+describe('formatShadeDeltaLabel', () => {
+	it('prefixes the visible delta with ΔL while keeping the numeric formatting', () => {
+		expect(formatShadeDeltaLabel(0)).toBe('ΔL 0.000');
+		expect(formatShadeDeltaLabel(-0)).toBe('ΔL 0.000');
+		expect(formatShadeDeltaLabel(0.0597789)).toBe('ΔL +0.060');
+		expect(formatShadeDeltaLabel(-0.031878)).toBe('ΔL -0.032');
+		expect(formatShadeDeltaLabel(1.2)).toBe('ΔL +1.200');
+		expect(formatShadeDeltaLabel(-1)).toBe('ΔL -1.000');
+	});
+
+	it('renders rounded zero and non-finite labels without a sign', () => {
+		for (const value of [0.0001, -0.0001, Number.NaN, Number.POSITIVE_INFINITY, -Infinity]) {
+			expect(formatShadeDeltaLabel(value)).toBe('ΔL 0.000');
 		}
 	});
 });

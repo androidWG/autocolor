@@ -200,7 +200,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await row.hover();
 		const rowHex = hexFromRowLabel(await row.getAttribute('aria-label')).toUpperCase();
 		await expect(row.getByText(rowHex, { exact: true })).toBeVisible();
-		await expect(row.getByText(/^[+-]\d+\.\d{3}$/)).toBeVisible();
+		await expect(row.getByText(/^ΔL [+-]\d+\.\d{3}$/)).toBeVisible();
 		await expect(row.locator('[aria-hidden="true"]')).toHaveCSS('visibility', 'hidden');
 		await page.evaluate(() => document.fonts.ready);
 		await settleAnimations(card);

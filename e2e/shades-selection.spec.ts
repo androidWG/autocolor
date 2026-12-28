@@ -51,26 +51,26 @@ test.describe('Shades view', () => {
 		await expect(baseRow).toHaveAttribute('aria-label', 'Close shades — base 2274A5');
 		await expect(baseRow).toHaveAttribute('aria-current', 'true');
 		const baseLabel = baseRow.getByText('2274A5', { exact: true });
-		const baseDelta = baseRow.getByText('0.000', { exact: true });
+		const baseDelta = baseRow.getByText('ΔL 0.000', { exact: true });
 		await expect(baseLabel).toBeVisible();
 		await expect(baseDelta).toBeHidden();
 
 		const nonBase = rows.nth(14);
 		const nonBaseHex = hexFromRowLabel(await nonBase.getAttribute('aria-label')).toUpperCase();
 		const nonBaseLabel = nonBase.getByText(nonBaseHex, { exact: true });
-		const nonBaseDelta = nonBase.getByText(/^[+-]\d+\.\d{3}$/);
+		const nonBaseDelta = nonBase.getByText(/^ΔL [+-]\d+\.\d{3}$/);
 		await expect(nonBaseLabel).toBeHidden();
 		await expect(nonBaseDelta).toBeHidden();
 
 		await nonBase.hover();
 		await expect(nonBaseLabel).toBeVisible();
 		await expect(nonBaseDelta).toBeVisible();
-		await expect(nonBaseDelta).toHaveText(/^[+-]\d+\.\d{3}$/);
+		await expect(nonBaseDelta).toHaveText(/^ΔL [+-]\d+\.\d{3}$/);
 		await expect(baseDelta).toBeHidden();
 
 		await baseRow.hover();
 		await expect(baseDelta).toBeVisible();
-		await expect(baseDelta).toHaveText('0.000');
+		await expect(baseDelta).toHaveText('ΔL 0.000');
 		await expect(baseLabel).toBeVisible();
 		await expect(nonBaseLabel).toBeHidden();
 
@@ -81,7 +81,7 @@ test.describe('Shades view', () => {
 		await expect(nextRow).toBeFocused();
 		const nextHex = hexFromRowLabel(await nextRow.getAttribute('aria-label')).toUpperCase();
 		await expect(nextRow.getByText(nextHex, { exact: true })).toBeVisible();
-		await expect(nextRow.getByText(/^[+-]\d+\.\d{3}$/)).toBeVisible();
+		await expect(nextRow.getByText(/^ΔL [+-]\d+\.\d{3}$/)).toBeVisible();
 
 		// Controls, swatch chrome, split chrome and add bubble are absent in Shades.
 		await expect(card.locator('.material-swatch-controls')).toHaveCount(0);

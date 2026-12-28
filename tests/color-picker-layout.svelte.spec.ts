@@ -9,10 +9,10 @@ import '../src/routes/layout.css';
 const label = { hex: 'Hex', hsb: 'HSB', hsl: 'HSL', rgb: 'RGB', cmyk: 'CMYK', lab: 'LAB' } as const;
 
 describe('ColorPicker layout', () => {
-	it('renders fixed card dimensions, always-dark card ink and the hex layout without sliders', async () => {
+	it('renders fixed card dimensions, always-dark card ink and the hex layout with its Hue slider', async () => {
 		const screen = await render(ColorPickerHarness, { value: '2274a5', format: 'hex' });
 		const card = screen.container.querySelector<HTMLElement>('.material-picker-card')!;
-		expect(card.getBoundingClientRect()).toMatchObject({ width: 200, height: 174 });
+		expect(card.getBoundingClientRect()).toMatchObject({ width: 200, height: 213 });
 		expect(card.dataset.overlayTone).toBe('light');
 		expect(getComputedStyle(card).color).toBe('rgb(245, 245, 245)');
 		expect(getComputedStyle(card).backgroundColor).toBe('rgb(0, 0, 0)');
@@ -25,8 +25,13 @@ describe('ColorPicker layout', () => {
 			width: 200,
 			height: 130
 		});
-		expect(screen.container.querySelectorAll('input[type="text"]')).toHaveLength(1);
-		expect(screen.container.querySelectorAll('[data-track="hue"]')).toHaveLength(0);
+		expect(screen.container.querySelectorAll('input[type="text"]')).toHaveLength(2);
+		expect(card.querySelectorAll('[data-track="hue"]')).toHaveLength(1);
+		const hueSlider = card.querySelector<HTMLElement>('[data-size="picker"]')!;
+		expect(hueSlider.getBoundingClientRect()).toMatchObject({ width: 176, height: 31 });
+		const hueDot = hueSlider.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
+		expect(getComputedStyle(hueDot).display).toBe('none');
+		await expect.element(screen.getByRole('textbox', { name: 'Edit Hue' })).toHaveValue('202');
 		expect(screen.getByLabelText('Hex value')).toHaveValue('2274A5');
 	});
 

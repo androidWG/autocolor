@@ -124,7 +124,10 @@ describe('SwatchCard picker', () => {
 		await userEvent.keyboard('{Escape}');
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 		const picker = card.querySelector<HTMLElement>('.material-picker-card')!;
-		expect(picker.querySelectorAll('.material-slider-track')).toHaveLength(0);
+		const hexTracks = picker.querySelectorAll<HTMLElement>('.material-slider-track');
+		expect(hexTracks).toHaveLength(1);
+		expect(hexTracks[0].dataset.track).toBe('hue');
+		await expect.element(screen.getByRole('textbox', { name: 'Edit Hue' })).toBeVisible();
 		await screen.getByRole('button', { name: 'Colour format Hex' }).click();
 		await page.getByRole('menuitemradio', { name: 'HSB' }).click();
 		expect(onFormatChange).toHaveBeenCalledWith('hsb');

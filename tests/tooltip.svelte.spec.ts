@@ -23,6 +23,26 @@ describe('GlassTooltip via IconButton', () => {
 		expect(button.element().getAttribute('aria-describedby')).toBe(tooltip.element().id);
 	});
 
+	it('renders the 63×23 dark tooltip with 6px/10px padding', async () => {
+		await render(TooltipProvider, { label: 'Tooltip' });
+		await page.getByRole('button', { name: 'Tooltip' }).hover();
+		const tooltip = page.getByRole('tooltip');
+		await expect.element(tooltip).toBeVisible();
+		const box = tooltip.element().getBoundingClientRect();
+		expect(box.width).toBe(63);
+		expect(box.height).toBe(23);
+		const style = getComputedStyle(tooltip.element());
+		expect(style.paddingTop).toBe('6px');
+		expect(style.paddingBottom).toBe('6px');
+		expect(style.paddingLeft).toBe('10px');
+		expect(style.paddingRight).toBe('10px');
+		expect(style.minWidth).toBe('63px');
+		expect(style.borderRadius).toBe('8px');
+		expect(style.backdropFilter).toBe('blur(8px)');
+		expect(style.fontSize).toBe('13px');
+		expect(style.lineHeight).toBe('18px');
+	});
+
 	it('hides the tooltip when the pointer leaves and does not linger over its content', async () => {
 		await render(TooltipProvider, { label: 'Settings' });
 		const button = page.getByRole('button', { name: 'Settings' });

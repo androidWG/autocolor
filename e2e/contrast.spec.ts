@@ -180,6 +180,13 @@ test('pill targets show a copy cursor and pure-colour tooltips without native ti
 	await black.hover();
 	const tooltip = page.getByRole('tooltip');
 	await expect(tooltip).toHaveText('Compare with pure black');
+	expect((await tooltip.boundingBox())?.height).toBe(23);
+	expect(
+		await tooltip.evaluate((element) => {
+			const style = getComputedStyle(element);
+			return [style.paddingTop, style.paddingBottom, style.paddingLeft, style.paddingRight];
+		})
+	).toEqual(['6px', '6px', '10px', '10px']);
 	await white.hover();
 	await expect(tooltip).toHaveText('Compare with pure white');
 	await expect(black).toHaveAttribute('aria-keyshortcuts', 'B');

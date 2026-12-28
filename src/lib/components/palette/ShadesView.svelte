@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatHex } from '#lib/color/color';
-	import { formatShadeDelta, shadeLadder, type ShadeRow } from '#lib/color/shades';
+	import {
+		formatShadeDelta,
+		formatShadeDeltaLabel,
+		shadeLadder,
+		type ShadeRow
+	} from '#lib/color/shades';
 	import { overlayToneFor } from '#lib/state/overlay';
 	import { cn } from '#lib/ui/cn';
 
@@ -44,7 +49,8 @@
 >
 	{#each ladder.rows as row, index (row.hex)}
 		{@const hexLabel = formatHex(row.hex).slice(1).toUpperCase()}
-		{@const deltaLabel = formatShadeDelta(row.deltaL)}
+		{@const deltaValue = formatShadeDelta(row.deltaL)}
+		{@const deltaLabel = formatShadeDeltaLabel(row.deltaL)}
 		<button
 			type="button"
 			data-shade-row
@@ -58,7 +64,7 @@
 			aria-current={row.selected ? 'true' : undefined}
 			aria-label={row.selected
 				? m.shades_base_exit({ hex: hexLabel })
-				: m.shades_row_use({ hex: hexLabel, delta: deltaLabel })}
+				: m.shades_row_use({ hex: hexLabel, delta: deltaValue })}
 			onclick={() => activateRow(row)}
 			onkeydown={(event) => rowKeydown(event, row)}
 		>

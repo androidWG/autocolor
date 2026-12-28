@@ -66,7 +66,7 @@ const LIGHTNESS = channel('l', 'slider_lightness', 0, 100);
 export function pickerChannels(format: PickerColorFormat): PickerChannel[] {
 	switch (format) {
 		case 'hex':
-			return [];
+			return [HUE];
 		case 'hsb':
 			return [HUE, SATURATION, BRIGHTNESS];
 		case 'hsl':
@@ -127,8 +127,12 @@ export function hexToPickerCmyk(hex: string): Cmyk {
 /** Seed picker working channels from an emitted colour without rounding. */
 export function hexToPickerChannels(hex: string, format: PickerColorFormat): PickerChannelValues {
 	switch (format) {
-		case 'hex':
-			return {};
+		case 'hex': {
+			const { h, s, v } = hexToHsv(hex);
+			// Hex exposes only Hue as a visible channel; saturation and brightness
+			// stay as hidden working channels so hue edits preserve the colour.
+			return { h: clean(h), s: clean(s), v: clean(v) };
+		}
 		case 'hsb': {
 			const { h, s, v } = hexToHsv(hex);
 			return { h: clean(h), s: clean(s), v: clean(v) };
@@ -183,8 +187,13 @@ export function pickerChannelsToHex(
 		return channelValue(spec, values);
 	};
 	switch (format) {
-		case 'hex':
-			return '000000';
+		case 'hex': {
+			const numeric = (id: PickerChannelId): number => {
+				const raw = values[id];
+				return typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+			};
+			return hsvToHex({ h: numeric('h'), s: numeric('s'), v: numeric('v') });
+		}
 		case 'hsb':
 			return hsvToHex({ h: read('h'), s: read('s'), v: read('v') });
 		case 'hsl':
@@ -217,7 +226,7 @@ export function channelTrackStopsFromChannels(
 	const base = { ...values };
 	if (spec.id === 'h') {
 		const sample = (h: number): string => {
-			if (format === 'hsb') {
+			if (format === 'hsb' || format === 'hex') {
 				return `#${pickerChannelsToHex(format, { ...base, h, s: 100, v: 100 })}`;
 			}
 			if (format === 'hsl') {

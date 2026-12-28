@@ -44,6 +44,27 @@ describe('PaletteAdjustment', () => {
 		});
 	});
 
+	it('renders a 46px bar with centered 31px Medium sliders and visible midpoint markers', async () => {
+		const screen = await render(PaletteAdjustmentHarness, {});
+		const group = screen.getByRole('group', { name: 'Palette adjustment' }).element();
+		const groupBox = group.getBoundingClientRect();
+		expect(groupBox.height).toBe(46);
+		const sliders = Array.from(group.querySelectorAll<HTMLElement>('[data-size="md"]'));
+		expect(sliders).toHaveLength(4);
+		for (const slider of sliders) {
+			const box = slider.getBoundingClientRect();
+			expect(box.height).toBe(31);
+			expect(box.top - groupBox.top).toBeCloseTo((46 - 31) / 2, 1);
+			expect(slider.firstElementChild!.getBoundingClientRect().height).toBe(9);
+			const rail = slider.querySelector<HTMLElement>('.material-slider-track')!.parentElement!;
+			expect(rail.getBoundingClientRect().top - box.top).toBe(13);
+			expect(rail.getBoundingClientRect().height).toBe(18);
+			const dot = rail.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
+			expect(getComputedStyle(dot).display).not.toBe('none');
+			expect(dot.getBoundingClientRect()).toMatchObject({ width: 3, height: 3 });
+		}
+	});
+
 	it('accepts signed integers, clamps each slider range on commit and reverts invalid drafts on blur', async () => {
 		const onValueChange = vi.fn();
 		await render(PaletteAdjustmentHarness, { onValueChange });
