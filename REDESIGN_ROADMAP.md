@@ -21,7 +21,7 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 ## Current position
 
 - Branch: `redesign`.
-- Completed through Phase 5 Step 5.6. **Next: Step 6.1 Shared motion language (M)**, then **Step 6.2 Animation page choreography parity (L)**.
+- Completed through Phase 5 Step 5.6. **Next: Step 5.7 Interaction bug fixes (M)**, then **Step 6.1 Shared motion language (M)**, then **Step 6.2 Animation page choreography parity (L)**.
 - Step 5.6 completed (2026-12-28): latest-Figma header refresh and visible Undo/Redo; redo stack is memory-only (reload clears redo; persisted undo history unchanged); disabled Undo/Redo use resting fill at 40% opacity with no hover/press feedback; redo uses both `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`; tooltip/accessible copy is “Undo”/“Redo” in en/pt/fr; Cancel copy applies to all modes while Tweak retains Cancel + Confirm.
 - **Step 1.4b Settings dialog is on hold** until the user supplies a rough design guide. Temporary `/kit` and `/notch` routes remain until 8.1.
 - Pending L/XL plans: 6.2, 6.2a, 6.2b. Completed plans remain under `docs/plans/` with `Plan: done`; completed standalone plans are referenced in the archive.
@@ -82,6 +82,17 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
   - **Tests:** component tests for Navigation modes/layout/actions/disabled states; pure history tests for redo/clear/limit; E2E header layouts, Undo/Redo flows across modes/reload/Tweak/locks/drag, keyboard shortcut if adopted, and reduced-motion/accessibility; refreshed header visual snapshots in light/dark and modes.
   - Acceptance: header layout matches latest Figma in all modes; Undo/Redo behave consistently with committed colour history and never mutate locks; mode Cancel/Confirm behavior preserved; no unintended schema change without decision.
 
+- [ ] **5.7 Interaction bug fixes**
+  - **Size: M** — no separate plan; 2–4 inline checkpoints when work starts. Decisions settled 2026-12-28 from the `TODO.md` redesign-fixes review.
+  - Slider fixes (`Slider.svelte`, `ui/slider.ts`): fix pointer-drag centre-snap oscillation (add hysteresis or a raw-pointer drag state; keep BitsUI `Slider.Root`/`Thumb` and shared `snapSliderValue`; do not switch to native `<input type="range">`/`datalist`); show the centre-point marker on all signed sliders including Color Picker LAB `a*`/`b*` (currently hidden for picker size) and ensure centre snapping applies there too; add middle-click reset to `0` for every signed centre-point slider (Tweak Palette and approved picker LAB ranges), preserving keyboard/numeric entry and unsigned sliders.
+  - Contrast selection feedback: pressing `Shift+C` / starting keyboard contrast selection must show visible numbered target hints on swatches for the `1–9`/`0` mapping, plus pointer/cursor feedback over Basic Contrast Pill black/white target circles (the copy cursor rule exists; verify it shows in the selection state). Selection semantics, drag/keyboard behavior, and palette/lock immutability stay unchanged.
+  - Method selection: changing the generation method only updates the active `method`; it must not regenerate colours, record history, or mutate locks/shade anchors. Colours change only on Space/Generate. Existing tests expecting method selection to regenerate/clear anchors must be updated intentionally.
+  - Tooltip min-width: remove `min-w-[63px]` from `GlassTooltipContent.svelte`; keep 23px height, `padding: 6px 10px`, 1px material stroke, 8px radius, 8px blur, DM Sans 13/18, gap 10px and no native `title`. Short labels shrink to content width plus padding; long labels still expand. Supersedes the Step 5.5 `min-w-[63px]` geometry in active behavior/docs/tests; update `docs/reference/behavior.md` and `tests/tooltip.svelte.spec.ts` assertions and refresh affected tooltip visual snapshots.
+  - **Kept as-is (do not change):** split picker-open round facing notch/middle X layout, picker outside/another-swatch dismissal (already works), nested no-blur recipes (already handled in Step 1.5), completed center-snap item.
+  - **Supersedes / delete-after:** replaces the Step 5.5 tooltip minimum width and refines Step 4.2/5.5 signed-slider center snap/marker behavior; no duplicate slider or tooltip implementation, no schema/storage/version/dependency change.
+  - **Tests:** pure slider snap/middle-click helper tests (TDD first); browser specs for `Slider` (oscillation regression, middle-click reset, signed picker center marker), `ColorPicker`, contrast-selection hints/cursor, Navigation/method no-regenerate, and `GlassTooltipContent` width/padding; E2E for method selection, slider drag/middle-click, Shift+C feedback and tooltip width; deterministic snapshot updates for affected picker/tooltip/contrast states separate from behavior.
+  - Acceptance: dragging signed sliders near zero never oscillates; middle click resets signed center-point sliders to zero; LAB `a*`/`b*` show the center marker; Shift+C gives visible numbered hints and pill target cursor feedback; method selection leaves colours/history/anchors untouched; tooltip width fits content with no forced 63px minimum; all focused checks/snapshots pass.
+
 ### Phase 6 — Motion and fluidity pass
 
 - [ ] **6.1 Shared motion language**
@@ -112,9 +123,9 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
   - Acceptance: every applicable view/mode transition is smooth and ≤400ms; non-applicable transitions are not added; reduced motion snaps; no backdrop-blur performance regression; tests/E2E/snapshots pass.
 
 - [ ] **6.3 Reorder, drag, and micro-interaction polish**
-  - Svelte flip/animate reorder and removal; add bubble hover/click response; button/tool hover micro-transitions; glass shadow transitions; prevent animation on reduced motion.
-  - **Tests:** E2E reorder drag + non-drag path; visual snapshots refreshed after motion changes; reduced-motion pass.
-  - Acceptance: reorder with locks works via drag + non-drag; 60fps feel; no clipping of overlays/tooltips.
+  - Svelte flip/animate reorder and removal; add bubble hover/click response; button/tool hover micro-transitions; glass shadow transitions; Default swatch hover-exit Actions move up with the closing notch instead of fading/moving down (reference `~/Téléchargements/notch_close`; reuse 6.1 motion language); prevent animation on reduced motion.
+  - **Tests:** E2E reorder drag + non-drag path; visual snapshots refreshed after motion changes; reduced-motion pass; hover-exit Actions/notch synchronization check.
+  - Acceptance: reorder with locks works via drag + non-drag; 60fps feel; Default hover-exit actions stay synchronized with the closing notch; no clipping of overlays/tooltips.
 
 - [ ] **6.4 Performance audit**
   - Check large palette (16 swatches), glass blur/backdrop cost, SVG path updates; use browser trace/lighthouse if needed; apply CSS containment/optimizations only where measured.
