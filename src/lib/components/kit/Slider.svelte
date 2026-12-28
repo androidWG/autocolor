@@ -134,9 +134,7 @@
 	)}
 >
 	<div class="flex h-[9px] items-center justify-between gap-2 text-scheme-ink">
-		<span
-			class="font-display text-[11px] leading-3 font-normal group-data-[size=picker]/slider:font-display group-data-[size=picker]/slider:text-[11px] group-data-[size=picker]/slider:leading-3"
-		>
+		<span class="font-sans text-[13px] leading-[18px] font-normal">
 			{label}
 		</span>
 		{#if editable && valueLabel === undefined}

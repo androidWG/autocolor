@@ -220,9 +220,9 @@ describe('Slider', () => {
 		expect(labelRow.getBoundingClientRect().height).toBe(9);
 		const label = labelRow.querySelector('span')!;
 		const labelStyle = getComputedStyle(label);
-		expect(labelStyle.fontFamily.toLowerCase()).toContain('space grotesk');
-		expect(labelStyle.fontSize).toBe('11px');
-		expect(labelStyle.lineHeight).toBe('12px');
+		expect(labelStyle.fontFamily.toLowerCase()).toContain('dm sans');
+		expect(labelStyle.fontSize).toBe('13px');
+		expect(labelStyle.lineHeight).toBe('18px');
 		const track = wrapper.querySelector<HTMLElement>('[data-track="brightness"]')!;
 		expect(track.dataset.variant).toBe('picker');
 		expect(track.style.getPropertyValue('--slider-stops')).toBe('#000000, #FF0000');
@@ -264,9 +264,9 @@ describe('Slider', () => {
 		expect(labelRow.getBoundingClientRect().height).toBe(9);
 		const label = labelRow.querySelector('span')!;
 		const labelStyle = getComputedStyle(label);
-		expect(labelStyle.fontFamily.toLowerCase()).toContain('space grotesk');
-		expect(labelStyle.fontSize).toBe('11px');
-		expect(labelStyle.lineHeight).toBe('12px');
+		expect(labelStyle.fontFamily.toLowerCase()).toContain('dm sans');
+		expect(labelStyle.fontSize).toBe('13px');
+		expect(labelStyle.lineHeight).toBe('18px');
 		const track = wrapper.querySelector<HTMLElement>('[data-track="hue"]')!;
 		expect(track.getBoundingClientRect()).toMatchObject({ width: 130, height: 10 });
 		const rail = track.parentElement!;
