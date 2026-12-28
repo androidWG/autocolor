@@ -1,6 +1,6 @@
 import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
-import { cdp } from 'vitest/browser';
+import { cdp, page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import AddColorBubbleHarness from './helpers/AddColorBubbleHarness.svelte';
 import {
@@ -123,6 +123,28 @@ describe('AddColorBubble shape and trigger state', () => {
 		button.focus();
 		await expect.poll(() => root.dataset.addState).toBe('open');
 		button.blur();
+		await expect.poll(() => root.dataset.addState).toBe('closed');
+	});
+
+	it('uses the exact App 96:4275 connector vector paths', async () => {
+		const screen = await render(AddColorBubbleHarness, { revealed: true });
+		const { vectors } = partsOf(screen.container);
+		expect(vectors.map((vector) => vector.querySelector('path')?.getAttribute('d'))).toEqual([
+			'M0 36H55C47.1091 25.5652 47.6308 29.3221 40 22C32.3692 14.6779 32 0 32 0H24C24 0 22.7557 15.0953 15 22C7.24425 28.9047 9.22706 25.2522 0 36Z',
+			'M0 0H55C47.1091 10.4348 47.6308 6.67787 40 14C32.3692 21.3221 32 36 32 36H24C24 36 22.7557 20.9047 15 14C7.24425 7.09531 9.22706 10.7478 0 0Z'
+		]);
+	});
+
+	it('does not keep the bubble revealed after pointer-click focus leaves hover', async () => {
+		const onAdd = vi.fn();
+		const screen = await render(AddColorBubbleHarness, { revealed: true, onAdd });
+		const { root, button } = partsOf(screen.container);
+		await expect.poll(() => root.dataset.addState).toBe('open');
+		await page.elementLocator(button).click();
+		expect(onAdd).toHaveBeenCalledTimes(1);
+		expect(document.activeElement).toBe(button);
+		expect(button.matches(':focus-visible')).toBe(false);
+		await screen.rerender({ revealed: false, onAdd });
 		await expect.poll(() => root.dataset.addState).toBe('closed');
 	});
 

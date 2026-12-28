@@ -14,8 +14,8 @@
 
 	let { revealed, onAdd, class: className = '' }: Props = $props();
 
-	let buttonEl = $state<HTMLButtonElement | null>(null);
 	let focusVisible = $state(false);
+	let pointerFocus = false;
 	let mountedReady = $state(untrack(() => prefersReducedMotion()));
 
 	let active = $derived(mountedReady && (revealed || focusVisible));
@@ -28,11 +28,25 @@
 		return () => cancelAnimationFrame(frame);
 	});
 
+	function handlePointerDown() {
+		pointerFocus = true;
+	}
+
+	function handlePointerEnd() {
+		pointerFocus = false;
+	}
+
 	function handleFocusIn() {
-		focusVisible = true;
+		// Pointer activation sets pointerFocus; keyboard Tab and scripted focus do not.
+		// Chromium resolves :focus-visible asynchronously after scripted focus, so pointer
+		// origin is the reliable signal for keeping pointer-click focus from persisting.
+		const fromPointer = pointerFocus;
+		pointerFocus = false;
+		focusVisible = !fromPointer;
 	}
 
 	function handleFocusOut() {
+		pointerFocus = false;
 		focusVisible = false;
 	}
 </script>
@@ -52,7 +66,9 @@
 		aria-hidden="true"
 		focusable="false"
 	>
-		<path d="M23.5 0C23.5 18 37.5 26 55 36H0C17.5 26 31.5 18 31.5 0Z" />
+		<path
+			d="M0 36H55C47.1091 25.5652 47.6308 29.3221 40 22C32.3692 14.6779 32 0 32 0H24C24 0 22.7557 15.0953 15 22C7.24425 28.9047 9.22706 25.2522 0 36Z"
+		/>
 	</svg>
 	<svg
 		class="material-add-bubble-vector pointer-events-none absolute top-[76.16px] left-[6.5px] h-9 w-[55px]"
@@ -62,7 +78,9 @@
 		aria-hidden="true"
 		focusable="false"
 	>
-		<path d="M23.5 36C23.5 18 37.5 10 55 0H0C17.5 10 31.5 18 31.5 36Z" />
+		<path
+			d="M0 0H55C47.1091 10.4348 47.6308 6.67787 40 14C32.3692 21.3221 32 36 32 36H24C24 36 22.7557 20.9047 15 14C7.24425 7.09531 9.22706 10.7478 0 0Z"
+		/>
 	</svg>
 	<span
 		class="material-add-bubble-disc pointer-events-none absolute top-1/2 left-1/2 size-[68px] -translate-x-1/2 -translate-y-1/2 rounded-full"
@@ -72,11 +90,13 @@
 		{#snippet trigger(props)}
 			<button
 				{...props}
-				bind:this={buttonEl}
 				type="button"
 				class="material-add-bubble-button absolute top-1/2 left-1/2 grid size-[68px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
 				aria-label={m.tool_add()}
 				onclick={onAdd}
+				onpointerdown={handlePointerDown}
+				onpointerup={handlePointerEnd}
+				onpointercancel={handlePointerEnd}
 				onfocusin={handleFocusIn}
 				onfocusout={handleFocusOut}
 			>
