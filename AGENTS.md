@@ -118,7 +118,8 @@ Keep this table current when adding, moving or deleting a module, component, rou
 | `src/lib/state/`                        | Persisted state schema/validation/migration/storage plus theme, overlay, surface context                                                      |
 | `src/lib/ui/cn.ts`                      | `cn()` class joiner and layout-only constants                                                                                                 |
 | `src/lib/ui/notch.ts`                   | Parametric swatch silhouette and split-half geometry                                                                                          |
-| `src/lib/ui/motion.ts`                  | Motion presets, delays, reduced-motion and spring helpers                                                                                     |
+| `src/lib/ui/add-color.ts`               | Parametric morphing Add Color silhouette geometry (disc to 68×112.16 connector path)                                                          |
+| `src/lib/ui/motion.ts`                  | Motion presets, delays, reduced-motion, spring and cubic-bezier easing helpers                                                                |
 | `src/lib/ui/slider.ts`                  | Slider ranges, value formatting and signed centre-snap helpers                                                                                |
 | `src/lib/ui/dropdown.ts`                | Dropdown list/small-list heights, side selection, visible options, overflow fade                                                              |
 | `src/lib/ui/navigation.ts`              | Navigation mode derivation                                                                                                                    |
