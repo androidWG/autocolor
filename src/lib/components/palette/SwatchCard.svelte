@@ -429,6 +429,18 @@
 	onpointerdown={outsidePointerdown}
 />
 
+{#snippet contrastHintBadge()}
+	{#if contrastHintVisible}
+		<span
+			data-contrast-hint
+			class="material-contrast-hint pointer-events-none absolute bottom-[calc(100%_+_12px)] left-1/2 z-40 grid aspect-square w-11 max-w-full -translate-x-1/2 place-items-center rounded-full font-mono text-[18px] leading-6 font-bold tabular-nums"
+			aria-hidden="true"
+		>
+			{contrastHint}
+		</span>
+	{/if}
+{/snippet}
+
 <!-- svelte-ignore a11y_role_supports_aria_props -->
 <div
 	class={cn(
@@ -586,7 +598,10 @@
 						{:else}
 							<span aria-hidden="true"></span>
 						{/if}
-						<div class="pointer-events-none flex shrink-0 flex-col items-center gap-2">
+						<div
+							class="pointer-events-none relative flex w-full shrink-0 flex-col items-center gap-2"
+						>
+							{@render contrastHintBadge()}
 							<ColorCode {hex} />
 							<ColorName name={colourName} />
 						</div>
@@ -673,7 +688,10 @@
 								</div>
 							{/if}
 
-							<div class="pointer-events-none flex shrink-0 flex-col items-center gap-2">
+							<div
+								class="pointer-events-none relative flex w-full shrink-0 flex-col items-center gap-2"
+							>
+								{@render contrastHintBadge()}
 								{#if interactive}
 									<GlassTooltip label={m.tool_copy_hex()}>
 										{#snippet trigger(triggerProps)}
@@ -699,15 +717,6 @@
 					</div>
 				{/if}
 			</SwatchSurface>
-		{/if}
-		{#if contrastHintVisible}
-			<span
-				data-contrast-hint
-				class="material-contrast-hint pointer-events-none absolute bottom-4 left-4 z-40 grid size-8 place-items-center rounded-full font-mono text-[13px] leading-4 font-bold tabular-nums"
-				aria-hidden="true"
-			>
-				{contrastHint}
-			</span>
 		{/if}
 	</SwatchOverlay>
 

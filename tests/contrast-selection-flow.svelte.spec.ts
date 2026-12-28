@@ -305,4 +305,69 @@ describe('contrast selection flow', () => {
 		await page.elementLocator(white).hover();
 		await expect.element(tooltip).toHaveTextContent('Compare with pure white');
 	});
+
+	it('keeps contrast hints inside narrow 16-swatch cards without layout shift', async () => {
+		const { innerWidth, innerHeight } = window;
+		await page.viewport(820, 500);
+		try {
+			const colours = Array.from({ length: 16 }, (_, index) => {
+				const channel = Math.round((index / 15) * 255)
+					.toString(16)
+					.padStart(2, '0');
+				return `${channel}3366`;
+			});
+			const screen = await render(PaletteHarness, {
+				colours,
+				locked: colours.map(() => false)
+			});
+			const all = () => cards(screen.container);
+			const hints = () => all().map((card) => contrastHintOf(card)?.textContent?.trim() ?? null);
+			const rects = () =>
+				all().map((card) => {
+					const rect = card.getBoundingClientRect();
+					return [rect.left, rect.top, rect.width, rect.height];
+				});
+			const beforeRects = rects();
+
+			await userEvent.keyboard('{Shift>}C{/Shift}');
+			await expect
+				.poll(hints)
+				.toEqual([
+					'1',
+					'2',
+					'3',
+					'4',
+					'5',
+					'6',
+					'7',
+					'8',
+					'9',
+					'0',
+					null,
+					null,
+					null,
+					null,
+					null,
+					null
+				]);
+			expect(rects()).toEqual(beforeRects);
+			for (const card of all().slice(0, 10)) {
+				const hint = contrastHintOf(card)!;
+				const cardRect = card.getBoundingClientRect();
+				const hintRect = hint.getBoundingClientRect();
+				const codeRect = card
+					.querySelector<HTMLElement>('.material-color-code')!
+					.getBoundingClientRect();
+				expect(hintRect.width).toBeLessThan(44);
+				expect(hintRect.width).toBeCloseTo(cardRect.width, 0);
+				expect(hintRect.height).toBeCloseTo(hintRect.width, 0);
+				expect(hintRect.left).toBeGreaterThanOrEqual(cardRect.left - 0.5);
+				expect(hintRect.right).toBeLessThanOrEqual(cardRect.right + 0.5);
+				expect(hintRect.top).toBeGreaterThanOrEqual(cardRect.top - 0.5);
+				expect(codeRect.top - hintRect.bottom).toBeCloseTo(12, 0);
+			}
+		} finally {
+			await page.viewport(innerWidth, innerHeight);
+		}
+	});
 });

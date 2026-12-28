@@ -195,9 +195,19 @@ describe('SwatchCard view precedence', () => {
 		const card = cardOf(screen.container);
 		await expect.poll(() => contrastHintOf(card)?.textContent?.trim()).toBe('3');
 		const hint = contrastHintOf(card)!;
-		expect(getComputedStyle(hint).position).toBe('absolute');
-		expect(getComputedStyle(hint).pointerEvents).toBe('none');
-		expect(getComputedStyle(hint).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+		const style = getComputedStyle(hint);
+		const cardRect = card.getBoundingClientRect();
+		const hintRect = hint.getBoundingClientRect();
+		const code = card.querySelector<HTMLElement>('.material-color-code')!;
+		const codeRect = code.getBoundingClientRect();
+		expect(style.position).toBe('absolute');
+		expect(style.pointerEvents).toBe('none');
+		expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+		expect(hint.getAttribute('aria-hidden')).toBe('true');
+		expect(hintRect.width).toBe(44);
+		expect(hintRect.height).toBe(44);
+		expect(hintRect.left + hintRect.width / 2).toBeCloseTo(cardRect.left + cardRect.width / 2, 0);
+		expect(codeRect.top - hintRect.bottom).toBeCloseTo(12, 0);
 
 		await screen.rerender({ hex: '2274a5', contrastHint: '3', disabled: true });
 		await expect.poll(() => card.dataset.view).toBe('disabled');
@@ -233,5 +243,28 @@ describe('SwatchCard view precedence', () => {
 		await screen.rerender({ hex: '2274a5', contrastHint: '3', contrastDrag: 'in' });
 		await expect.poll(() => card.dataset.view).toBe('contrast-drag-in');
 		expect(contrastHintOf(card)?.textContent?.trim()).toBe('3');
+	});
+
+	it('keeps the 44px contrast hint centered above the code without clipping on short cards', async () => {
+		const screen = await render(SwatchCardHarness, {
+			hex: '2274a5',
+			contrastHint: '9',
+			height: '300px'
+		});
+		const card = cardOf(screen.container);
+		await expect.poll(() => contrastHintOf(card)?.textContent?.trim()).toBe('9');
+		const hint = contrastHintOf(card)!;
+		const cardRect = card.getBoundingClientRect();
+		const hintRect = hint.getBoundingClientRect();
+		const codeRect = card
+			.querySelector<HTMLElement>('.material-color-code')!
+			.getBoundingClientRect();
+		expect(hintRect.width).toBe(44);
+		expect(hintRect.height).toBe(44);
+		expect(hintRect.left).toBeGreaterThanOrEqual(cardRect.left);
+		expect(hintRect.right).toBeLessThanOrEqual(cardRect.right);
+		expect(hintRect.top).toBeGreaterThanOrEqual(cardRect.top);
+		expect(hintRect.bottom).toBeLessThanOrEqual(cardRect.bottom);
+		expect(codeRect.top - hintRect.bottom).toBeCloseTo(12, 0);
 	});
 });
