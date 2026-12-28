@@ -21,12 +21,12 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 ## Current position
 
 - Branch: `redesign`.
-- Completed through Phase 6 Step 6.1. **Next: Step 6.2 Animation page choreography parity (L)**.
+- Completed through Phase 6 Step 6.1. **Next: Step 6.2 Animation page choreography parity (L)** — `Plan: written` at `docs/plans/6.2-animation-choreography.md` (approved timings capped at ≤450ms; Add Color 180–250ms).
 - Step 6.1 completed (2026-12-28): shared motion presets/tokens consolidated in `src/lib/ui/motion.ts` and `src/lib/styles/tokens.css` (durations, easings, springs and dropdown stagger aligned; `motion.css`/`materials.css` consume tokens; settled timings preserved after the Animation-page audit); OS plus manual reduced motion centralized with resting content visible and persistent notch spring retarget verified mid-flight; no schema/storage/route/dependency or new choreography change; final gate not run (control owns).
 - Step 5.7 completed (2026-12-28): signed sliders use 2% centre-snap / 3% release hysteresis, show their centre marker (including picker LAB `a*`/`b*`), and reset to `0` on enabled middle-click; contrast keyboard selection shows numbered `1–9`/`0` swatch hints (44px circular keycaps centered 12px above the Color Code, shrinking to fit narrow 16-swatch cards) and live copy-cursor/tooltips on pill targets; changing the generation method only persists `method`; tooltip width fits content with no forced minimum (supersedes Step 5.5 `min-w-[63px]` geometry); Tweak brightness maps HSV value through remaining headroom (`v' = v + (100 - v) * (brightness / 100)` for positive deltas, `v' = v * (1 + brightness / 100)` for negative) instead of additive `v + brightness` clamping, with no white blending (hue/saturation stay additive; temperature follows sequentially). No schema/storage version change.
 - Step 5.6 completed (2026-12-28): latest-Figma header refresh and visible Undo/Redo; redo stack is memory-only (reload clears redo; persisted undo history unchanged); disabled Undo/Redo use resting fill at 40% opacity with no hover/press feedback; redo uses both `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`; tooltip/accessible copy is “Undo”/“Redo” in en/pt/fr; Cancel copy applies to all modes while Tweak retains Cancel + Confirm.
 - **Step 1.4b Settings dialog is on hold** until the user supplies a rough design guide. Temporary `/kit` and `/notch` routes remain until 8.1.
-- Pending L/XL plans: 6.2, 6.2a, 6.2b. Completed plans are archived in Git by `/step-confirm`, with dated `commit:path` pointers in the progress log; the initial cleanup batch is at `466a9c9e600c20ee8f86e05750a00062f8239024`. Only pending/active plan files live under `docs/plans/`.
+- Pending L/XL plans: 6.2a, 6.2b; 6.2 written at `docs/plans/6.2-animation-choreography.md`. Completed plans are archived in Git by `/step-confirm`, with dated `commit:path` pointers in the progress log; the initial cleanup batch is at `466a9c9e600c20ee8f86e05750a00062f8239024`. Only pending/active plan files live under `docs/plans/`.
 - Step 4.3's Ctrl+Z/Cmd+Z desktop manual confirmation remains pending (see Deferred).
 - Existing user-owned changes: `TODO.md` and `.idea/`; `docs/plans/5.3-component-states.md` may have local edits. Never include them in a step commit.
 - Module placement: `src/lib/{color,palette,generate,labels,state,ui,browser,data,styles}` with components under `components/{kit,shell,palette}` (Step 1.6; see archive for module rules).
@@ -109,7 +109,7 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
   - Acceptance: motion tokens used consistently; no one-shot animation snap on rapid input.
 
 - [ ] **6.2 Animation page choreography parity**
-  - **Plan: pending** (L) — `docs/plans/6.2-animation-choreography.md`
+  - **Plan: written** (L) — `docs/plans/6.2-animation-choreography.md`
   - Implement Contrast Check, Add Color, and **Color Picker Open** (`286:9495`) showcase sequences mapped to real user triggers: notch morph, controls/actions stagger, tags pop, add-color bubble/plus rotate, stats focus swipe, picker open/format dropdown motion, and Color Code background fade per comment. Preserve the Step 1.5 locked Controls interaction. Use `App` shapes and the current 24px radius.
   - **Tests:** component tests for interruptible/reversible state transitions; E2E reduced-motion fallback; visual snapshots at settled states.
   - Acceptance: side-by-side against Figma Animation timeline in browser; triggers reversible; no hard-coded demo timing in normal UI.
