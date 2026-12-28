@@ -869,17 +869,18 @@
 		pointer-events: none;
 	}
 
-	.material-add-bubble-vector {
-		fill: var(--app-bg);
+	.material-add-bubble-shape {
 		transform-origin: center;
-		scale: 0;
+		scale: 1.2;
+		opacity: 0;
+		filter: var(--elevation-medium-filter);
+		transition:
+			scale var(--motion-duration-add-bubble) var(--motion-ease-add-bubble-out),
+			opacity var(--motion-duration-fast) var(--motion-ease-out);
 	}
 
-	.material-add-bubble-disc {
-		background-color: var(--app-bg);
-		box-shadow: var(--elevation-medium);
-		opacity: 0;
-		scale: 1.2;
+	.material-add-bubble-path {
+		fill: var(--app-bg);
 	}
 
 	.material-add-bubble-button {
@@ -895,16 +896,6 @@
 		transform-origin: center;
 	}
 
-	.material-add-bubble-vector {
-		transition: scale var(--motion-duration-add-vector) var(--motion-ease-add-vector-out);
-	}
-
-	.material-add-bubble-disc {
-		transition:
-			scale var(--motion-duration-add-bubble) var(--motion-ease-add-bubble-out),
-			opacity var(--motion-duration-fast) var(--motion-ease-out);
-	}
-
 	.material-add-bubble-button {
 		transition: scale var(--motion-duration-add-bubble) var(--motion-ease-add-bubble-out);
 	}
@@ -915,12 +906,7 @@
 			opacity var(--motion-duration-add-fade-out) var(--motion-ease-in);
 	}
 
-	.material-add-bubble[data-add-state='open'] .material-add-bubble-vector {
-		scale: 1;
-		transition: scale var(--motion-duration-add-vector) var(--motion-ease-add-vector-in);
-	}
-
-	.material-add-bubble[data-add-state='open'] .material-add-bubble-disc {
+	.material-add-bubble[data-add-state='open'] .material-add-bubble-shape {
 		opacity: 1;
 		scale: 1;
 		transition:

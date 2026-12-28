@@ -37,6 +37,51 @@ export const MOTION_EASE = {
 	formatMorph: 'cubic-bezier(0.42, 0, 0.58, 1)'
 } as const;
 
+/** Convert a CSS cubic-bezier token into a JS easing function for tweened geometry. */
+export function cubicBezierEasing(definition: string): (t: number) => number {
+	const match =
+		/^cubic-bezier\(\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*\)$/.exec(
+			definition.trim()
+		);
+	if (!match) throw new Error(`Unsupported cubic-bezier definition: ${definition}`);
+	const [x1, y1, x2, y2] = match.slice(1).map(Number);
+	const cx = 3 * x1;
+	const bx = 3 * (x2 - x1) - cx;
+	const ax = 1 - cx - bx;
+	const cy = 3 * y1;
+	const by = 3 * (y2 - y1) - cy;
+	const ay = 1 - cy - by;
+	const sampleX = (t: number) => ((ax * t + bx) * t + cx) * t;
+	const sampleY = (t: number) => ((ay * t + by) * t + cy) * t;
+	const sampleDerivativeX = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
+
+	return (t: number) => {
+		if (t <= 0) return 0;
+		if (t >= 1) return 1;
+		let guess = t;
+		for (let index = 0; index < 8; index++) {
+			const current = sampleX(guess);
+			const error = current - t;
+			if (Math.abs(error) < 1e-6) return sampleY(guess);
+			const derivative = sampleDerivativeX(guess);
+			if (Math.abs(derivative) < 1e-6) break;
+			guess -= error / derivative;
+			if (guess < 0 || guess > 1) break;
+		}
+		let low = 0;
+		let high = 1;
+		guess = t;
+		for (let index = 0; index < 40; index++) {
+			const current = sampleX(guess);
+			if (Math.abs(current - t) < 1e-6) break;
+			if (current < t) low = guess;
+			else high = guess;
+			guess = (low + high) / 2;
+		}
+		return sampleY(guess);
+	};
+}
+
 /** Named durations in milliseconds mirrored by `--motion-duration-*` in tokens.css. */
 export const MOTION_DURATION = {
 	fast: 150,

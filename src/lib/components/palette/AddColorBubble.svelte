@@ -1,9 +1,17 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { Tween, prefersReducedMotion as mediaPrefersReducedMotion } from 'svelte/motion';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/ui/cn';
-	import { prefersReducedMotion } from '#lib/ui/motion';
+	import {
+		cubicBezierEasing,
+		MOTION_DURATION,
+		MOTION_EASE,
+		prefersReducedMotion,
+		reducedMotionActive
+	} from '#lib/ui/motion';
+	import { ADD_COLOR_HEIGHT, ADD_COLOR_WIDTH, addColorPath } from '#lib/ui/add-color';
 	import GlassTooltip from '#lib/components/kit/GlassTooltip.svelte';
 
 	type Props = {
@@ -19,6 +27,27 @@
 	let mountedReady = $state(untrack(() => prefersReducedMotion()));
 
 	let active = $derived(mountedReady && (revealed || focusVisible));
+
+	const morphIn = cubicBezierEasing(MOTION_EASE.addVectorIn);
+	const morphOut = cubicBezierEasing(MOTION_EASE.addVectorOut);
+	const shape = new Tween(untrack(() => (active ? 1 : 0)));
+	let initialised = false;
+
+	$effect(() => {
+		const target = active ? 1 : 0;
+		if (!initialised) {
+			initialised = true;
+			void shape.set(target, { duration: 0 });
+			return;
+		}
+		const instant = reducedMotionActive(mediaPrefersReducedMotion.current);
+		void shape.set(target, {
+			duration: instant ? 0 : MOTION_DURATION.addVector,
+			easing: target === 1 ? morphIn : morphOut
+		});
+	});
+
+	let shapePath = $derived(addColorPath({ progress: shape.current }));
 
 	$effect(() => {
 		if (mountedReady) return;
@@ -59,33 +88,15 @@
 	data-add-state={active ? 'open' : 'closed'}
 >
 	<svg
-		class="material-add-bubble-vector pointer-events-none absolute top-0 left-[6.5px] h-9 w-[55px]"
-		viewBox="0 0 55 36"
-		width="55"
-		height="36"
+		class="material-add-bubble-shape pointer-events-none absolute inset-0 size-full overflow-visible"
+		viewBox="0 0 {ADD_COLOR_WIDTH} {ADD_COLOR_HEIGHT}"
+		width={ADD_COLOR_WIDTH}
+		height={ADD_COLOR_HEIGHT}
 		aria-hidden="true"
 		focusable="false"
 	>
-		<path
-			d="M0 36H55C47.1091 25.5652 47.6308 29.3221 40 22C32.3692 14.6779 32 0 32 0H24C24 0 22.7557 15.0953 15 22C7.24425 28.9047 9.22706 25.2522 0 36Z"
-		/>
+		<path class="material-add-bubble-path" d={shapePath} />
 	</svg>
-	<svg
-		class="material-add-bubble-vector pointer-events-none absolute top-[76.16px] left-[6.5px] h-9 w-[55px]"
-		viewBox="0 0 55 36"
-		width="55"
-		height="36"
-		aria-hidden="true"
-		focusable="false"
-	>
-		<path
-			d="M0 0H55C47.1091 10.4348 47.6308 6.67787 40 14C32.3692 21.3221 32 36 32 36H24C24 36 22.7557 20.9047 15 14C7.24425 7.09531 9.22706 10.7478 0 0Z"
-		/>
-	</svg>
-	<span
-		class="material-add-bubble-disc pointer-events-none absolute top-1/2 left-1/2 size-[68px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-		aria-hidden="true"
-	></span>
 	<GlassTooltip label={m.tool_add()}>
 		{#snippet trigger(props)}
 			<button

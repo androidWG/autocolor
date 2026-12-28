@@ -9,6 +9,7 @@ import {
 	splitComputedList,
 	transitionFor
 } from './helpers/motion';
+import { addColorPath } from '#lib/ui/add-color';
 import {
 	MOTION_DELAY,
 	MOTION_DURATION,
@@ -18,29 +19,36 @@ import {
 } from '#lib/ui/motion';
 import '../src/routes/layout.css';
 
+const collapsedPath = addColorPath({ progress: 0 });
+const expandedPath = addColorPath({ progress: 1 });
+
 function partsOf(container: HTMLElement) {
 	const root = container.querySelector<HTMLElement>('.material-add-bubble')!;
+	const shape = root.querySelector<SVGSVGElement>('.material-add-bubble-shape')!;
 	return {
 		root,
+		shape,
+		path: shape.querySelector<SVGPathElement>('.material-add-bubble-path')!,
 		button: root.querySelector<HTMLButtonElement>('.material-add-bubble-button')!,
-		disc: root.querySelector<HTMLElement>('.material-add-bubble-disc')!,
-		vectors: Array.from(root.querySelectorAll<SVGElement>('.material-add-bubble-vector')),
 		plus: root.querySelector<HTMLElement>('.material-add-bubble-plus')!
 	};
 }
 
 describe('AddColorBubble shape and trigger state', () => {
-	it('renders the 68×112.16 App group centered on the right edge in both themes', async () => {
+	it('renders one 68×112.16 App silhouette SVG with a separate Lucide Plus', async () => {
 		for (const theme of ['light', 'dark'] as const) {
 			const screen = await render(AddColorBubbleHarness, {
 				revealed: true,
 				theme
 			});
 			const host = screen.container.querySelector<HTMLElement>('[data-add-bubble-host]')!;
-			const { root, button, disc, vectors, plus } = partsOf(screen.container);
+			const { root, shape, path, button, plus } = partsOf(screen.container);
 			await expect.poll(() => root.dataset.addState).toBe('open');
-			await expect.poll(() => getComputedStyle(vectors[0]).scale).toBe('1');
+			await expect.poll(() => path.getAttribute('d')).toBe(expandedPath);
+			await expect.poll(() => getComputedStyle(shape).scale).toBe('1');
+			await expect.poll(() => getComputedStyle(shape).opacity).toBe('1');
 			await expect.poll(() => getComputedStyle(plus).rotate).toBe('0deg');
+
 			const hostBox = host.getBoundingClientRect();
 			const rootBox = root.getBoundingClientRect();
 			expect(rootBox.width).toBeCloseTo(68, 2);
@@ -48,26 +56,19 @@ describe('AddColorBubble shape and trigger state', () => {
 			expect(rootBox.left + rootBox.width / 2).toBeCloseTo(hostBox.right, 1);
 			expect(rootBox.top + rootBox.height / 2).toBeCloseTo(hostBox.top + hostBox.height / 2, 1);
 
-			expect(vectors).toHaveLength(2);
-			for (const vector of vectors) {
-				const box = vector.getBoundingClientRect();
-				expect(box.width).toBeCloseTo(55, 2);
-				expect(box.height).toBeCloseTo(36, 2);
-				expect(getComputedStyle(vector).fill).toBe(
-					theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(21, 21, 21)'
-				);
-			}
-			expect(vectors[0].getBoundingClientRect().top).toBeCloseTo(rootBox.top, 1);
-			expect(vectors[1].getBoundingClientRect().bottom).toBeCloseTo(rootBox.bottom, 1);
-
-			const discBox = disc.getBoundingClientRect();
-			expect(discBox.width).toBeCloseTo(68, 2);
-			expect(discBox.height).toBeCloseTo(68, 2);
-			expect(getComputedStyle(disc).backgroundColor).toBe(
+			const shapeBox = shape.getBoundingClientRect();
+			expect(shapeBox.width).toBeCloseTo(68, 2);
+			expect(shapeBox.height).toBeCloseTo(112.16, 2);
+			expect(shape.getAttribute('viewBox')).toBe('0 0 68 112.16');
+			expect(shape.querySelectorAll('path')).toHaveLength(1);
+			expect(root.querySelectorAll('.material-add-bubble-shape')).toHaveLength(1);
+			expect(root.querySelector('.material-add-bubble-disc')).toBeNull();
+			expect(root.querySelectorAll('.material-add-bubble-vector')).toHaveLength(0);
+			expect(getComputedStyle(path).fill).toBe(
 				theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(21, 21, 21)'
 			);
-			expect(getComputedStyle(disc).boxShadow).not.toBe('none');
-			expect(getComputedStyle(vectors[0]).boxShadow).toBe('none');
+			expect(getComputedStyle(shape).filter).not.toBe('none');
+			expect(getComputedStyle(path).boxShadow).toBe('none');
 
 			const buttonBox = button.getBoundingClientRect();
 			expect(buttonBox.width).toBeCloseTo(68, 2);
@@ -91,23 +92,23 @@ describe('AddColorBubble shape and trigger state', () => {
 	it('stays at rest closed, hidden and clickable only when revealed or focus-visible', async () => {
 		const onAdd = vi.fn();
 		const screen = await render(AddColorBubbleHarness, { revealed: false, onAdd });
-		const { root, button, disc, vectors, plus } = partsOf(screen.container);
+		const { root, shape, path, button, plus } = partsOf(screen.container);
 		await nextFrame();
 		expect(root.dataset.addState).toBe('closed');
 		expect(getComputedStyle(root).pointerEvents).toBe('none');
 		expect(getComputedStyle(button).pointerEvents).toBe('none');
-		expect(getComputedStyle(disc).opacity).toBe('0');
-		expect(getComputedStyle(disc).scale).toBe('1.2');
-		expect(getComputedStyle(vectors[0]).scale).toBe('0');
+		expect(getComputedStyle(shape).opacity).toBe('0');
+		expect(getComputedStyle(shape).scale).toBe('1.2');
+		expect(path.getAttribute('d')).toBe(collapsedPath);
 		expect(getComputedStyle(plus).opacity).toBe('0');
 		expect(getComputedStyle(plus).rotate).toBe('180deg');
 
 		await screen.rerender({ revealed: true, onAdd });
 		expect(root.dataset.addState).toBe('open');
 		expect(getComputedStyle(button).pointerEvents).toBe('auto');
-		await expect.poll(() => getComputedStyle(disc).opacity).toBe('1');
-		await expect.poll(() => getComputedStyle(disc).scale).toBe('1');
-		await expect.poll(() => getComputedStyle(vectors[0]).scale).toBe('1');
+		await expect.poll(() => getComputedStyle(shape).opacity).toBe('1');
+		await expect.poll(() => getComputedStyle(shape).scale).toBe('1');
+		await expect.poll(() => path.getAttribute('d')).toBe(expandedPath);
 		await expect.poll(() => getComputedStyle(plus).scale).toBe('1');
 		await expect.poll(() => getComputedStyle(plus).rotate).toBe('0deg');
 		expect(button.tabIndex).toBe(0);
@@ -116,23 +117,14 @@ describe('AddColorBubble shape and trigger state', () => {
 
 		await screen.rerender({ revealed: false, onAdd });
 		expect(root.dataset.addState).toBe('closed');
-		await expect.poll(() => Number(getComputedStyle(disc).opacity)).toBe(0);
+		await expect.poll(() => Number(getComputedStyle(shape).opacity)).toBe(0);
 		await expect.poll(() => Number(getComputedStyle(plus).opacity)).toBe(0);
-		await expect.poll(() => Number(getComputedStyle(vectors[0]).scale)).toBe(0);
+		await expect.poll(() => path.getAttribute('d')).toBe(collapsedPath);
 
 		button.focus();
 		await expect.poll(() => root.dataset.addState).toBe('open');
 		button.blur();
 		await expect.poll(() => root.dataset.addState).toBe('closed');
-	});
-
-	it('uses the exact App 96:4275 connector vector paths', async () => {
-		const screen = await render(AddColorBubbleHarness, { revealed: true });
-		const { vectors } = partsOf(screen.container);
-		expect(vectors.map((vector) => vector.querySelector('path')?.getAttribute('d'))).toEqual([
-			'M0 36H55C47.1091 25.5652 47.6308 29.3221 40 22C32.3692 14.6779 32 0 32 0H24C24 0 22.7557 15.0953 15 22C7.24425 28.9047 9.22706 25.2522 0 36Z',
-			'M0 0H55C47.1091 10.4348 47.6308 6.67787 40 14C32.3692 21.3221 32 36 32 36H24C24 36 22.7557 20.9047 15 14C7.24425 7.09531 9.22706 10.7478 0 0Z'
-		]);
 	});
 
 	it('does not keep the bubble revealed after pointer-click focus leaves hover', async () => {
@@ -150,31 +142,28 @@ describe('AddColorBubble shape and trigger state', () => {
 
 	it('arms one frame before opening when mounted already revealed', async () => {
 		const screen = await render(AddColorBubbleHarness, { revealed: true });
-		const { root } = partsOf(screen.container);
+		const { root, path } = partsOf(screen.container);
 		expect(root.dataset.addState).toBe('closed');
+		expect(path.getAttribute('d')).toBe(collapsedPath);
 		await expect.poll(() => root.dataset.addState).toBe('open');
+		await expect.poll(() => path.getAttribute('d')).toBe(expandedPath);
 	});
 });
 
 describe('AddColorBubble bounded choreography', () => {
 	it('runs enter transitions with the 210ms total span including rotation delay', async () => {
 		const screen = await render(AddColorBubbleHarness, { revealed: false });
-		const { root, button, disc, vectors, plus } = partsOf(screen.container);
+		const { root, shape, path, button, plus } = partsOf(screen.container);
 		await nextFrame();
 		await screen.rerender({ revealed: true });
 		expect(root.dataset.addState).toBe('open');
 
-		const discScale = transitionFor(disc, 'scale')!;
-		const discOpacity = transitionFor(disc, 'opacity')!;
-		expect(discScale.ms).toBeCloseTo(MOTION_DURATION.addBubble, 1);
-		expect(discScale.timing).toBe(MOTION_EASE.addBubbleIn);
-		expect(discOpacity.ms).toBeCloseTo(MOTION_DURATION.fast, 1);
+		const shapeScale = transitionFor(shape, 'scale')!;
+		const shapeOpacity = transitionFor(shape, 'opacity')!;
+		expect(shapeScale.ms).toBeCloseTo(MOTION_DURATION.addBubble, 1);
+		expect(shapeScale.timing).toBe(MOTION_EASE.addBubbleIn);
+		expect(shapeOpacity.ms).toBeCloseTo(MOTION_DURATION.fast, 1);
 		expect(transitionFor(button, 'scale')!.ms).toBeCloseTo(MOTION_DURATION.addBubble, 1);
-		for (const vector of vectors) {
-			const vectorScale = transitionFor(vector, 'scale')!;
-			expect(vectorScale.ms).toBeCloseTo(MOTION_DURATION.addVector, 1);
-			expect(vectorScale.timing).toBe(MOTION_EASE.addVectorIn);
-		}
 		const plusScale = transitionFor(plus, 'scale')!;
 		const plusRotate = transitionFor(plus, 'rotate')!;
 		const plusOpacity = transitionFor(plus, 'opacity')!;
@@ -186,35 +175,33 @@ describe('AddColorBubble bounded choreography', () => {
 		expect(plusOpacity.ms).toBeCloseTo(MOTION_DURATION.fast, 1);
 
 		const enterSpan = sequenceSpanMs([
-			{ duration: discScale.ms },
-			{ duration: discOpacity.ms },
-			{ duration: transitionFor(vectors[0], 'scale')!.ms },
+			{ duration: shapeScale.ms },
+			{ duration: shapeOpacity.ms },
+			{ duration: MOTION_DURATION.addVector },
 			{ duration: plusScale.ms },
 			{ duration: plusRotate.ms, delay: plusRotate.delayMs }
 		]);
 		expect(enterSpan).toBe(210);
 		expect(enterSpan).toBeLessThanOrEqual(250);
 		expect(enterSpan).toBeLessThan(MOTION_SEQUENCE_CAP_MS);
-		for (const element of [button, disc, ...vectors, plus]) {
+		for (const element of [button, shape, plus]) {
 			expect(elementTransitionSpanMs(element)).toBeLessThanOrEqual(250);
 		}
+		await expect.poll(() => path.getAttribute('d')).toBe(expandedPath);
 	});
 
 	it('runs exit transitions within 180ms, without replaying rotation', async () => {
 		const screen = await render(AddColorBubbleHarness, { revealed: true });
-		const { root, button, disc, vectors, plus } = partsOf(screen.container);
+		const { root, shape, path, button, plus } = partsOf(screen.container);
 		await expect.poll(() => root.dataset.addState).toBe('open');
+		await expect.poll(() => path.getAttribute('d')).toBe(expandedPath);
 		await screen.rerender({ revealed: false });
 		expect(root.dataset.addState).toBe('closed');
 
-		expect(transitionFor(disc, 'scale')!.ms).toBeCloseTo(MOTION_DURATION.addBubble, 1);
-		expect(transitionFor(disc, 'scale')!.timing).toBe(MOTION_EASE.addBubbleOut);
-		expect(transitionFor(disc, 'opacity')!.ms).toBeCloseTo(MOTION_DURATION.fast, 1);
+		expect(transitionFor(shape, 'scale')!.ms).toBeCloseTo(MOTION_DURATION.addBubble, 1);
+		expect(transitionFor(shape, 'scale')!.timing).toBe(MOTION_EASE.addBubbleOut);
+		expect(transitionFor(shape, 'opacity')!.ms).toBeCloseTo(MOTION_DURATION.fast, 1);
 		expect(transitionFor(button, 'scale')!.timing).toBe(MOTION_EASE.addBubbleOut);
-		for (const vector of vectors) {
-			expect(transitionFor(vector, 'scale')!.ms).toBeCloseTo(MOTION_DURATION.addVector, 1);
-			expect(transitionFor(vector, 'scale')!.timing).toBe(MOTION_EASE.addVectorOut);
-		}
 		const plusScale = transitionFor(plus, 'scale')!;
 		const plusOpacity = transitionFor(plus, 'opacity')!;
 		expect(plusScale.ms).toBeCloseTo(MOTION_DURATION.addPlus, 1);
@@ -223,35 +210,40 @@ describe('AddColorBubble bounded choreography', () => {
 		expect(plusOpacity.timing).toBe(MOTION_EASE.in);
 		expect(transitionFor(plus, 'rotate')).toBeNull();
 		const exitSpan = Math.max(
-			...[button, disc, ...vectors, plus].map((element) => elementTransitionSpanMs(element))
+			MOTION_DURATION.addVector,
+			...[button, shape, plus].map((element) => elementTransitionSpanMs(element))
 		);
 		expect(exitSpan).toBeCloseTo(180, 1);
 		expect(exitSpan).toBeLessThanOrEqual(250);
+		await expect.poll(() => path.getAttribute('d')).toBe(collapsedPath);
 	});
 
-	it('retargets mid-flight when hover reverses quickly', async () => {
+	it('retargets the persistent silhouette mid-flight when hover reverses quickly', async () => {
 		const screen = await render(AddColorBubbleHarness, { revealed: false });
-		const { root, disc } = partsOf(screen.container);
+		const { root, path } = partsOf(screen.container);
 		await nextFrame();
 		await nextFrame();
 		await screen.rerender({ revealed: true });
 		await expect.poll(() => root.dataset.addState).toBe('open');
-		await expect.poll(() => disc.getAnimations().length).toBeGreaterThan(0);
-		for (const animation of disc.getAnimations()) animation.currentTime = 90;
-		const midScale = Number(getComputedStyle(disc).scale);
-		expect(midScale).toBeGreaterThan(1);
-		expect(midScale).toBeLessThan(1.2);
+		await expect
+			.poll(() => {
+				const current = path.getAttribute('d');
+				return current !== collapsedPath && current !== expandedPath;
+			})
+			.toBe(true);
+		const midPath = path.getAttribute('d')!;
 
 		await screen.rerender({ revealed: false });
 		expect(root.dataset.addState).toBe('closed');
-		await expect.poll(() => disc.getAnimations().length).toBeGreaterThan(0);
-		for (const animation of disc.getAnimations()) animation.currentTime = 45;
+		await nextFrame();
+		const retargeted = path.getAttribute('d')!;
+		expect(retargeted).not.toBe(midPath);
+		expect(retargeted).not.toBe(collapsedPath);
+		expect(retargeted).not.toBe(expandedPath);
 
 		await screen.rerender({ revealed: true });
 		expect(root.dataset.addState).toBe('open');
-		await expect.poll(() => disc.getAnimations().length).toBeGreaterThan(0);
-		await expect.poll(() => getComputedStyle(disc).scale).toBe('1');
-		await expect.poll(() => getComputedStyle(disc).opacity).toBe('1');
+		await expect.poll(() => path.getAttribute('d')).toBe(expandedPath);
 	});
 
 	for (const mechanism of ['os', 'manual'] as const) {
@@ -266,14 +258,14 @@ describe('AddColorBubble bounded choreography', () => {
 			}
 			try {
 				const screen = await render(AddColorBubbleHarness, { revealed: true });
-				const { root, button, disc, vectors, plus } = partsOf(screen.container);
+				const { root, shape, path, button, plus } = partsOf(screen.container);
 				expect(root.dataset.addState).toBe('open');
-				expect(getComputedStyle(disc).opacity).toBe('1');
-				expect(getComputedStyle(disc).scale).toBe('1');
-				expect(getComputedStyle(vectors[0]).scale).toBe('1');
+				expect(getComputedStyle(shape).opacity).toBe('1');
+				expect(getComputedStyle(shape).scale).toBe('1');
+				expect(path.getAttribute('d')).toBe(expandedPath);
 				expect(getComputedStyle(plus).opacity).toBe('1');
 				expect(getComputedStyle(plus).rotate).toBe('0deg');
-				for (const element of [button, disc, ...vectors, plus]) {
+				for (const element of [button, shape, plus]) {
 					expect(
 						splitComputedList(getComputedStyle(element).transitionDuration).every(
 							(part) => Number.parseFloat(part) === 0
@@ -283,20 +275,23 @@ describe('AddColorBubble bounded choreography', () => {
 				}
 
 				await screen.rerender({ revealed: false });
+				await tick();
 				expect(root.dataset.addState).toBe('closed');
-				expect(getComputedStyle(disc).opacity).toBe('0');
-				expect(getComputedStyle(disc).scale).toBe('1.2');
-				expect(getComputedStyle(vectors[0]).scale).toBe('0');
+				expect(getComputedStyle(shape).opacity).toBe('0');
+				expect(getComputedStyle(shape).scale).toBe('1.2');
+				expect(path.getAttribute('d')).toBe(collapsedPath);
 				expect(getComputedStyle(plus).opacity).toBe('0');
 				expect(getComputedStyle(plus).rotate).toBe('180deg');
-				expect(disc.getAnimations()).toHaveLength(0);
+				expect(shape.getAnimations()).toHaveLength(0);
 
 				button.focus();
 				await tick();
 				expect(root.dataset.addState).toBe('open');
+				expect(path.getAttribute('d')).toBe(expandedPath);
 				button.blur();
 				await tick();
 				expect(root.dataset.addState).toBe('closed');
+				expect(path.getAttribute('d')).toBe(collapsedPath);
 				await screen.unmount();
 			} finally {
 				if (session) {

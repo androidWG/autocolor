@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	ADD_COLOR_SEQUENCE_MAX_MS,
 	ADD_COLOR_SEQUENCE_MIN_MS,
+	cubicBezierEasing,
 	DROPDOWN_ROW_DELAYS,
 	dropdownRowCloseDelay,
 	dropdownRowDelay,
@@ -338,8 +339,10 @@ describe('overlay and dropdown motion', () => {
 		expect(compactMaterials).toContain('@starting-style');
 		expect(compactMaterials).toContain('var(--motion-ease-add-bubble-in)');
 		expect(compactMaterials).toContain('var(--motion-ease-add-bubble-out)');
-		expect(compactMaterials).toContain('var(--motion-ease-add-vector-in)');
-		expect(compactMaterials).toContain('var(--motion-ease-add-vector-out)');
+		expect(compactMaterials).toContain('.material-add-bubble-shape');
+		expect(compactMaterials).toContain('.material-add-bubble-path');
+		expect(compactMaterials).not.toContain('.material-add-bubble-vector');
+		expect(compactMaterials).not.toContain('.material-add-bubble-disc');
 		expect(compactMaterials).toContain('var(--motion-ease-picker-control-rise)');
 		expect(compactMaterials).toContain('var(--motion-ease-format-morph)');
 		expect(compactMaterials).toContain('var(--motion-delay-picker-control)');
@@ -418,6 +421,19 @@ describe('shared motion presets, bounds and helpers', () => {
 		]) {
 			expect(sequenceWithinCap(schedule)).toBe(true);
 		}
+	});
+
+	it('turns CSS cubic-bezier tokens into deterministic easing functions', () => {
+		const addBubbleIn = cubicBezierEasing(MOTION_EASE.addBubbleIn);
+		expect(addBubbleIn(0)).toBe(0);
+		expect(addBubbleIn(1)).toBe(1);
+		const midpoint = addBubbleIn(0.5);
+		expect(midpoint).toBeGreaterThan(0.5);
+		expect(midpoint).toBeLessThan(1);
+		const linear = cubicBezierEasing('cubic-bezier(0, 0, 1, 1)');
+		expect(linear(0.25)).toBeCloseTo(0.25, 2);
+		expect(linear(0.75)).toBeCloseTo(0.75, 2);
+		expect(() => cubicBezierEasing('ease')).toThrow();
 	});
 
 	it('keeps Add Color enter and exit inside the 180-250ms target window', () => {
