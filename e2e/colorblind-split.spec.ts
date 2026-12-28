@@ -115,27 +115,70 @@ test('colorblind split view updates with filter and palette, keeps display-only 
 	await selectFilter(page, 'Achromatopsia', 'Protanopia');
 	await expectSplitFaces(cards, COLOURS, EXPECTED.protanopia);
 
-	// Copy both codes; the simulated copy is clipboard-only and never mutates storage.
+	// Copy both codes from the visible split overlays; the simulated copy is clipboard-only and never mutates storage.
 	await moveOutside(page);
 	const beforeCopy = await readStored(page);
 	const topOriginal = cards.nth(0).locator('[data-split-part="original"] button');
+	await cards.nth(0).hover();
+	await expect(cards.nth(0)).toHaveAttribute('data-split-controls-open', 'true');
+	await expect(cards.nth(0).locator('[data-split-part="original"]')).toHaveCSS(
+		'visibility',
+		'visible'
+	);
 	await expect(topOriginal).toBeVisible();
-	await topOriginal.evaluate((element) => (element as HTMLButtonElement).click());
+	await topOriginal.click();
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#2274A5');
 	await cards.nth(0).locator('[data-split-part="simulated"] button').click();
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#5D6FA8');
 	const afterCopy = await readStored(page);
 	expect(afterCopy).toEqual(beforeCopy);
-	await moveOutside(page);
 
-	// Split disables Contrast Check entry by button and keyboard.
+	// Split omits Contrast Check from Actions, keeps the grip, and turns only the hovered code Glass.
 	const cardZero = cards.nth(0);
 	await cardZero.hover();
-	const contrastButton = cardZero.getByRole('button', { name: 'Check contrast' });
-	await expect(contrastButton).toBeDisabled();
-	await expect(contrastButton).toHaveAttribute('aria-disabled', 'true');
-	await expect(contrastButton).not.toHaveAttribute('aria-keyshortcuts', /.*/);
-	await expect(contrastButton).not.toHaveAttribute('draggable', 'true');
+	const actions = cardZero.locator('.material-swatch-actions');
+	await expect(actions).toHaveAttribute('data-actions-state', 'open');
+	const originalPart = cardZero.locator('[data-split-part="original"]');
+	const simulatedPart = cardZero.locator('[data-split-part="simulated"]');
+	await expect(originalPart).toHaveCSS('visibility', 'visible');
+	await expect(simulatedPart).toHaveCSS('visibility', 'visible');
+	await expect(cardZero.getByRole('button', { name: 'Check contrast' })).toHaveCount(0);
+	await expect(actions.locator('.material-swatch-actions-contrast')).toHaveCount(0);
+	await expect(actions.getByRole('button', { name: 'Drag' })).toBeVisible();
+	const cardZeroBox = (await cardZero.boundingBox())!;
+	await expect
+		.poll(async () => Math.round((await actions.boundingBox())!.y - cardZeroBox.y))
+		.toBe(0);
+	const actionsBox = (await actions.boundingBox())!;
+	expect(actionsBox.width).toBeCloseTo(36, 0);
+	expect(actionsBox.height).toBeCloseTo(36, 0);
+	expect(actionsBox.x + actionsBox.width / 2).toBeCloseTo(cardZeroBox.x + cardZeroBox.width / 2, 0);
+	const originalCode = originalPart.locator('.material-color-code');
+	const simulatedCode = simulatedPart.locator('.material-color-code');
+	const restFill = 'rgba(0, 0, 0, 0)';
+	await expect
+		.poll(() => originalCode.evaluate((element) => getComputedStyle(element).backgroundColor))
+		.toBe(restFill);
+	await expect
+		.poll(() => simulatedCode.evaluate((element) => getComputedStyle(element).backgroundColor))
+		.toBe(restFill);
+	await originalPart.locator('button').hover();
+	await expect
+		.poll(() => originalCode.evaluate((element) => getComputedStyle(element).backgroundColor))
+		.not.toBe(restFill);
+	expect(await originalCode.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe(
+		'none'
+	);
+	await expect
+		.poll(() => simulatedCode.evaluate((element) => getComputedStyle(element).backgroundColor))
+		.toBe(restFill);
+	await simulatedPart.locator('button').hover();
+	await expect
+		.poll(() => simulatedCode.evaluate((element) => getComputedStyle(element).backgroundColor))
+		.not.toBe(restFill);
+	await expect
+		.poll(() => originalCode.evaluate((element) => getComputedStyle(element).backgroundColor))
+		.toBe(restFill);
 	await page.locator('h1').click();
 	await page.keyboard.press('Shift+C');
 	await page.keyboard.press('9');
@@ -208,7 +251,7 @@ test('colorblind split view updates with filter and palette, keeps display-only 
 	expect(await splitLabels(cards.nth(2))).toEqual(['00FF00', 'FFC900']);
 });
 
-test('split controls stay in the top half, hide/restore the original label and handle the picker edge', async ({
+test('split controls stay in the top half, keep both codes visible and handle the picker edge', async ({
 	page,
 	context
 }) => {
@@ -254,20 +297,28 @@ test('split controls stay in the top half, hide/restore the original label and h
 	const openBox = (await circle.boundingBox())!;
 	expect(openBox.width).toBeCloseTo(58, 0);
 	expect(openBox.height).toBeCloseTo(212, 0);
-	expect(openBox.y - cardBox.y).toBeCloseTo(0.25 * cardBox.height - 108, 0);
+	expect(openBox.y - cardBox.y).toBeCloseTo(0.25 * cardBox.height - 133, 0);
 	expect(openBox.x + openBox.width / 2).toBeCloseTo(cardBox.x + cardBox.width / 2, 0);
 	expect(openBox.y - cardBox.y).toBeGreaterThan(43);
 	expect(openBox.y + openBox.height).toBeLessThan(cardBox.y + halfHeight);
-	await expect(lockedOriginal).toHaveCSS('visibility', 'hidden');
-	await expect(lockedOriginal).toBeHidden();
+	await expect(lockedOriginal).toHaveCSS('visibility', 'visible');
+	await expect(lockedOriginal).toBeVisible();
 	await expect(lockedSimulated).toBeVisible();
+	await expect
+		.poll(async () => {
+			const controlsBox = (await circle.boundingBox())!;
+			const originalBox = (await lockedOriginal.boundingBox())!;
+			return Math.round(originalBox.y - (controlsBox.y + controlsBox.height));
+		})
+		.toBe(16);
 	const topButton = lockedCard.locator('[data-split-part="original"] button');
 	expect(
 		await topButton.evaluate((element) => {
 			(element as HTMLButtonElement).focus();
 			return document.activeElement === element;
 		})
-	).toBe(false);
+	).toBe(true);
+	await topButton.evaluate((element) => (element as HTMLButtonElement).blur());
 
 	await moveOutside(page);
 	await expect(circle).toHaveAttribute('data-controls-state', 'locked-rest');
@@ -291,15 +342,15 @@ test('split controls stay in the top half, hide/restore the original label and h
 	await unlockedCard.hover();
 	await expect(unlockedControls).toHaveAttribute('data-controls-state', 'open');
 	await expect(unlockedCard).toHaveAttribute('data-split-controls-open', 'true');
-	await expect(unlockedOriginal).toHaveCSS('visibility', 'hidden');
-	await expect(unlockedSimulated).toBeVisible();
+	await expect(unlockedOriginal).toHaveCSS('visibility', 'visible');
+	await expect(unlockedSimulated).toHaveCSS('visibility', 'visible');
 	await moveOutside(page);
 	await expect(unlockedControls).toHaveAttribute('data-controls-state', 'hidden');
 	await expectAttributeAbsent(unlockedCard, 'data-split-controls-open');
 	await expect(unlockedOriginal).toHaveCSS('visibility', 'visible');
 
-	// Picker-open in split: picker stays in the top original half, the round-notch X
-	// closes it, and the bottom simulated label stays visible and copyable.
+	// Picker-open in split: both color codes hide while the picker stays in the top original
+	// half, and the round-notch X closes it.
 	await unlockedCard.hover();
 	await unlockedCard.getByRole('button', { name: 'Edit' }).click();
 	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
@@ -312,7 +363,7 @@ test('split controls stay in the top half, hide/restore the original label and h
 	const originalPart = unlockedCard.locator('[data-split-part="original"]');
 	const simulatedPart = unlockedCard.locator('[data-split-part="simulated"]');
 	await expect(originalPart).toHaveCSS('visibility', 'hidden');
-	await expect(simulatedPart).toBeVisible();
+	await expect(simulatedPart).toHaveCSS('visibility', 'hidden');
 	await expect(
 		unlockedCard.locator('[data-picker-frame] button[aria-label="Close colour picker"]')
 	).toHaveCount(0);
@@ -337,8 +388,12 @@ test('split controls stay in the top half, hide/restore the original label and h
 	await expect(unlockedCard.locator('.motion-swatch-surface path')).toHaveCount(2);
 
 	await expect(simulatedPart.locator('.material-color-code')).toHaveText('333230');
-	await simulatedPart.locator('button').click();
-	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#333230');
+	expect(
+		await simulatedPart.locator('button').evaluate((element) => {
+			(element as HTMLButtonElement).focus();
+			return document.activeElement === element;
+		})
+	).toBe(false);
 	expect(
 		await originalPart.locator('button').evaluate((element) => {
 			(element as HTMLButtonElement).focus();
@@ -357,6 +412,16 @@ test('split controls stay in the top half, hide/restore the original label and h
 		'visibility',
 		'visible'
 	);
+	await expect(unlockedCard.locator('[data-split-part="simulated"]')).toHaveCSS(
+		'visibility',
+		'visible'
+	);
+	await unlockedCard.hover();
+	await expect(unlockedCard).toHaveAttribute('data-split-controls-open', 'true');
+	await unlockedCard.locator('[data-split-part="original"] button').click();
+	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#632B30');
+	await unlockedCard.locator('[data-split-part="simulated"] button').click();
+	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#333230');
 });
 
 test('split controls stay inside the top half at a ~700px desktop viewport', async ({ page }) => {
@@ -384,24 +449,36 @@ test('split controls stay inside the top half at a ~700px desktop viewport', asy
 	await expect(controls).toHaveAttribute('data-controls-state', 'open');
 	await expect.poll(async () => Math.round((await controls.boundingBox())!.height)).toBe(212);
 	const openBox = (await controls.boundingBox())!;
-	expect(openBox.y - cardBox.y).toBeCloseTo(0.25 * cardBox.height - 108, 0);
-	expect(openBox.y - cardBox.y).toBeGreaterThan(43);
+	expect(openBox.y - cardBox.y).toBeCloseTo(Math.max(43, 0.25 * cardBox.height - 133), 0);
+	expect(openBox.y - cardBox.y).toBeGreaterThanOrEqual(42.5);
 	expect(openBox.y + openBox.height).toBeLessThan(cardBox.y + halfHeight);
-	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
-	await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+	const shortOriginal = card.locator('[data-split-part="original"]');
+	const shortSimulated = card.locator('[data-split-part="simulated"]');
+	await expect(shortOriginal).toHaveCSS('visibility', 'visible');
+	await expect(shortSimulated).toHaveCSS('visibility', 'visible');
+	await expect
+		.poll(async () => {
+			const controlsBox = (await controls.boundingBox())!;
+			const originalBox = (await shortOriginal.boundingBox())!;
+			return Math.round(originalBox.y - (controlsBox.y + controlsBox.height));
+		})
+		.toBeGreaterThanOrEqual(0);
+	expect(
+		(await shortOriginal.boundingBox())!.y + (await shortOriginal.boundingBox())!.height
+	).toBeLessThanOrEqual(cardBox.y + halfHeight);
 
 	await moveOutside(page);
 	await expect(controls).toHaveAttribute('data-controls-state', 'locked-rest');
-	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'visible');
-	await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+	await expect(shortOriginal).toHaveCSS('visibility', 'visible');
+	await expect(shortSimulated).toHaveCSS('visibility', 'visible');
 
-	// Picker-open stays inside the top half at the shorter desktop height too.
+	// Picker-open stays inside the top half at the shorter desktop height too and hides both codes.
 	await card.hover();
 	await card.getByRole('button', { name: 'Edit' }).click();
 	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toBeVisible();
 	await expect(card).toHaveAttribute('data-picker-open', 'true');
-	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
-	await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+	await expect(shortOriginal).toHaveCSS('visibility', 'hidden');
+	await expect(shortSimulated).toHaveCSS('visibility', 'hidden');
 	const pickerBox = (await card.locator('.material-picker-card').boundingBox())!;
 	const shortCardBox = (await card.boundingBox())!;
 	expect(pickerBox.x + pickerBox.width / 2).toBeCloseTo(shortCardBox.x + shortCardBox.width / 2, 0);
@@ -425,6 +502,6 @@ test('split controls stay inside the top half at a ~700px desktop viewport', asy
 	await expect.poll(() => card.locator('[data-picker-frame]').count()).toBe(0);
 	await expectAttributeAbsent(card, 'data-picker-open');
 	await moveOutside(page);
-	await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'visible');
-	await expect(card.locator('[data-split-part="simulated"]')).toBeVisible();
+	await expect(shortOriginal).toHaveCSS('visibility', 'visible');
+	await expect(shortSimulated).toHaveCSS('visibility', 'visible');
 });

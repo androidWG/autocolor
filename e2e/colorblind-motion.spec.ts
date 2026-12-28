@@ -15,7 +15,7 @@ const BASE_LOCKS = [true, false, false];
 
 async function splitAnimationCount(page: Page): Promise<number> {
 	return countAnimations(
-		page.locator('.motion-split-fill, .motion-split-label, [data-split-part="original"]')
+		page.locator('.motion-split-fill, .motion-split-label, [data-split-part]')
 	);
 }
 
@@ -174,7 +174,7 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 	expect(stored.locked).toEqual(BASE_LOCKS);
 });
 
-test('split hover controls animate reversibly while the original label hides immediately and fades back in', async ({
+test('split hover controls animate reversibly while both codes stay visible and the top code restacks', async ({
 	page
 }) => {
 	await seedSplit(page);
@@ -182,6 +182,7 @@ test('split hover controls animate reversibly while the original label hides imm
 	const lockedCard = cards.nth(0);
 	const lockedControls = lockedCard.locator('.material-swatch-controls');
 	const lockedOriginal = lockedCard.locator('[data-split-part="original"]');
+	const lockedSimulated = lockedCard.locator('[data-split-part="simulated"]');
 
 	await expect(lockedOriginal).toHaveCSS(
 		'transition-property',
@@ -212,7 +213,8 @@ test('split hover controls animate reversibly while the original label hides imm
 			transitionProperty: style.transitionProperty,
 			transitionDuration: style.transitionDuration,
 			originalVisibility: getComputedStyle(original).visibility,
-			originalOpacity: getComputedStyle(original).opacity
+			originalOpacity: getComputedStyle(original).opacity,
+			originalPosition: getComputedStyle(original).position
 		};
 	});
 	expect(opening.width).toBeGreaterThan(restBox.width);
@@ -226,8 +228,9 @@ test('split hover controls animate reversibly while the original label hides imm
 			.map((part) => Number.parseFloat(part))
 			.every((value) => value <= 0.4)
 	).toBe(true);
-	expect(opening.originalVisibility).toBe('hidden');
-	expect(opening.originalOpacity).toBe('0');
+	expect(opening.originalVisibility).toBe('visible');
+	expect(opening.originalOpacity).toBe('1');
+	expect(opening.originalPosition).toBe('relative');
 	expect((await animatedProperties(page)).some((name) => /backdrop/i.test(name))).toBe(false);
 	await resumeAnimations(lockedCard);
 	await settleAnimations(lockedCard);
@@ -236,7 +239,16 @@ test('split hover controls animate reversibly while the original label hides imm
 	expect(opening.width).toBeLessThan(openBox.width);
 	expect(opening.height).toBeLessThan(openBox.height);
 	expect(opening.top).toBeGreaterThan(openTop);
-	await expect(lockedOriginal).toHaveCSS('visibility', 'hidden');
+	await expect(lockedOriginal).toHaveCSS('visibility', 'visible');
+	await expect(lockedOriginal).toHaveCSS('position', 'relative');
+	await expect(lockedSimulated).toHaveCSS('visibility', 'visible');
+	await expect
+		.poll(async () => {
+			const controlsBox = (await lockedControls.boundingBox())!;
+			const originalBox = (await lockedOriginal.boundingBox())!;
+			return Math.round(originalBox.y - (controlsBox.y + controlsBox.height));
+		})
+		.toBe(16);
 
 	await page.mouse.move(5, 5);
 	await expect(lockedControls).toHaveAttribute('data-controls-state', 'locked-rest');
@@ -258,22 +270,23 @@ test('split hover controls animate reversibly while the original label hides imm
 	expect(closing.height).toBeGreaterThan(restBox.height);
 	expect(closing.height).toBeLessThan(openBox.height);
 	expect(closing.originalVisibility).toBe('visible');
-	expect(closing.originalOpacity).toBeGreaterThan(0);
-	expect(closing.originalOpacity).toBeLessThan(1);
+	expect(closing.originalOpacity).toBe(1);
 	await resumeAnimations(lockedCard);
 	await settleAnimations(lockedCard);
 	const closedBox = (await lockedControls.boundingBox())!;
 	expect(closedBox.height).toBeCloseTo(restBox.height, 0);
 	expect(closedBox.width).toBeCloseTo(restBox.width, 0);
+	await expect(lockedOriginal).toHaveCSS('position', 'static');
 	await expect
 		.poll(() => lockedOriginal.evaluate((element) => getComputedStyle(element).opacity))
 		.toBe('1');
 	await expect.poll(() => splitAnimationCount(page)).toBe(0);
 
-	// Unlocked card: hidden Controls fade in and out; the label reveal interrupts cleanly.
+	// Unlocked card: hidden Controls fade in and out while both split codes remain visible.
 	const unlockedCard = cards.nth(1);
 	const unlockedControls = unlockedCard.locator('.material-swatch-controls');
 	const unlockedOriginal = unlockedCard.locator('[data-split-part="original"]');
+	const unlockedSimulated = unlockedCard.locator('[data-split-part="simulated"]');
 	await expect(unlockedControls).toHaveAttribute('data-controls-state', 'hidden');
 	await unlockedCard.hover();
 	await expect(unlockedControls).toHaveAttribute('data-controls-state', 'open');
@@ -286,7 +299,10 @@ test('split hover controls animate reversibly while the original label hides imm
 	expect(fadingIn.opacity).toBeGreaterThan(0);
 	expect(fadingIn.opacity).toBeLessThan(1);
 	expect(fadingIn.backdrop).toContain('blur(16px)');
-	await expect(unlockedOriginal).toHaveCSS('visibility', 'hidden');
+	await expect(unlockedOriginal).toHaveCSS('visibility', 'visible');
+	await expect(unlockedOriginal).toHaveCSS('position', 'relative');
+	await expect(unlockedSimulated).toHaveCSS('visibility', 'visible');
+	expect(await unlockedOriginal.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
 	await resumeAnimations(unlockedCard);
 	await expect
 		.poll(() => unlockedControls.evaluate((element) => getComputedStyle(element).opacity))
@@ -308,8 +324,7 @@ test('split hover controls animate reversibly while the original label hides imm
 	expect(fadingOut.controlsOpacity).toBeGreaterThan(0);
 	expect(fadingOut.controlsOpacity).toBeLessThan(1);
 	expect(fadingOut.originalVisibility).toBe('visible');
-	expect(fadingOut.originalOpacity).toBeGreaterThan(0);
-	expect(fadingOut.originalOpacity).toBeLessThan(1);
+	expect(fadingOut.originalOpacity).toBe(1);
 	await resumeAnimations(unlockedCard);
 	await expect
 		.poll(() => unlockedControls.evaluate((element) => getComputedStyle(element).opacity))
@@ -317,6 +332,52 @@ test('split hover controls animate reversibly while the original label hides imm
 	await expect
 		.poll(() => unlockedOriginal.evaluate((element) => getComputedStyle(element).opacity))
 		.toBe('1');
+	await expect(unlockedOriginal).toHaveCSS('position', 'static');
+	await expect(unlockedOriginal).toHaveCSS('visibility', 'visible');
+	await expect.poll(() => splitAnimationCount(page)).toBe(0);
+});
+
+test('split picker hides both color codes immediately and reveals them together on close', async ({
+	page
+}) => {
+	await seedSplit(page);
+	const card = page.locator('#palette [role="listitem"]').first();
+	await card.hover({ position: { x: 20, y: 220 } });
+	await card.getByRole('button', { name: 'Edit' }).click();
+	await expect(card).toHaveAttribute('data-picker-open', 'true');
+	const original = card.locator('[data-split-part="original"]');
+	const simulated = card.locator('[data-split-part="simulated"]');
+	for (const part of [original, simulated]) {
+		await expect(part).toHaveCSS('visibility', 'hidden');
+		await expect(part).toHaveCSS('opacity', '0');
+		await expect(part).toHaveCSS('transition-duration', '0s');
+	}
+	const middleClose = card.getByRole('button', { name: 'Close colour picker' });
+	await middleClose.click();
+	await expect(card).not.toHaveAttribute('data-picker-open', /.*/);
+	await nextFrame(page);
+	await pauseAnimationsAt(card, 150);
+	const midReveal = await card.evaluate((element) => {
+		const [top, bottom] = Array.from(element.querySelectorAll<HTMLElement>('[data-split-part]'));
+		return {
+			topVisibility: getComputedStyle(top).visibility,
+			bottomVisibility: getComputedStyle(bottom).visibility,
+			topOpacity: Number(getComputedStyle(top).opacity),
+			bottomOpacity: Number(getComputedStyle(bottom).opacity)
+		};
+	});
+	expect(midReveal.topVisibility).toBe('visible');
+	expect(midReveal.bottomVisibility).toBe('visible');
+	expect(midReveal.topOpacity).toBeGreaterThan(0);
+	expect(midReveal.topOpacity).toBeLessThan(1);
+	expect(midReveal.bottomOpacity).toBeGreaterThan(0);
+	expect(midReveal.bottomOpacity).toBeLessThan(1);
+	await resumeAnimations(card);
+	await settleAnimations(card);
+	for (const part of [original, simulated]) {
+		await expect(part).toHaveCSS('visibility', 'visible');
+		await expect(part).toHaveCSS('opacity', '1');
+	}
 	await expect.poll(() => splitAnimationCount(page)).toBe(0);
 });
 
@@ -358,8 +419,9 @@ test('reduced motion snaps split fills, labels and hover controls without animat
 
 	await card.hover();
 	await expect(controls).toHaveAttribute('data-controls-state', 'open');
-	await expect(original).toHaveCSS('visibility', 'hidden');
-	expect(await original.evaluate((element) => getComputedStyle(element).opacity)).toBe('0');
+	await expect(original).toHaveCSS('visibility', 'visible');
+	await expect(original).toHaveCSS('position', 'relative');
+	expect(await original.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
 	expect(
 		await controls.evaluate((element) =>
 			getComputedStyle(element)
@@ -371,6 +433,7 @@ test('reduced motion snaps split fills, labels and hover controls without animat
 	await page.mouse.move(5, 5);
 	await expect(controls).toHaveAttribute('data-controls-state', 'locked-rest');
 	await expect(original).toHaveCSS('visibility', 'visible');
+	await expect(original).toHaveCSS('position', 'static');
 	expect(await original.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
 	expect((await controls.boundingBox())!.height).toBeCloseTo(restBox.height, 0);
 	await expect.poll(() => splitAnimationCount(page)).toBe(0);
@@ -408,10 +471,12 @@ test('manual reduce-motion attribute snaps split fills, labels and hover control
 
 	await card.hover();
 	await expect(controls).toHaveAttribute('data-controls-state', 'open');
-	await expect(original).toHaveCSS('visibility', 'hidden');
+	await expect(original).toHaveCSS('visibility', 'visible');
+	expect(await original.evaluate((element) => getComputedStyle(element).position)).toBe('relative');
 	await page.mouse.move(5, 5);
 	await expect(controls).toHaveAttribute('data-controls-state', 'locked-rest');
 	await expect(original).toHaveCSS('visibility', 'visible');
+	await expect(original).toHaveCSS('position', 'static');
 	expect(await original.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
 	expect(await original.evaluate((element) => element.getAnimations().length)).toBe(0);
 	await expect.poll(() => splitAnimationCount(page)).toBe(0);

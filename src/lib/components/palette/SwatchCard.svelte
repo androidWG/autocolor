@@ -353,7 +353,6 @@
 	}
 
 	function startContrastDrag(event: DragEvent) {
-		if (isSplit) return;
 		event.dataTransfer?.setData('text/plain', String(index));
 		event.dataTransfer?.setData(CONTRAST_DRAG_MIME, String(index));
 		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
@@ -367,7 +366,6 @@
 	}
 
 	function contrastButtonKeydown(event: KeyboardEvent) {
-		if (isSplit) return;
 		if (event.key !== 'Enter' && event.key !== ' ') return;
 		event.preventDefault();
 		event.stopPropagation();
@@ -750,7 +748,7 @@
 
 	{#if interactive || isContrastDragOut}
 		<div
-			class="material-swatch-actions absolute top-0 left-1/2 z-20 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink"
+			class="material-swatch-actions absolute top-0 left-1/2 z-20 flex h-9 w-[87px] -translate-x-1/2 items-center gap-0 pl-2 text-scheme-ink group-data-[view=split]/swatch:w-9 group-data-[view=split]/swatch:pl-0"
 			data-actions-state={isContrastDragOut ? 'out' : notchActive ? 'open' : 'closed'}
 			inert={shadesOpen || isContrastDragOut}
 			aria-hidden={isContrastDragOut ? 'true' : undefined}
@@ -774,39 +772,29 @@
 					</div>
 				{/snippet}
 			</GlassTooltip>
-			<GlassTooltip label={m.tool_contrast()} tether={actionsTether} disabled={isSplit}>
-				{#snippet trigger(triggerProps)}
-					<button
-						{...triggerProps}
-						type="button"
-						class={cn(actionButtonClass, 'material-swatch-actions-contrast')}
-						data-size="sm"
-						aria-label={m.tool_contrast()}
-						aria-keyshortcuts={isSplit ? undefined : 'Shift+C'}
-						aria-disabled={isSplit ? 'true' : undefined}
-						disabled={isSplit}
-						draggable={isSplit ? 'false' : 'true'}
-						onclick={(event) => {
-							if (isSplit) return;
-							if (event.detail === 0) onContrastSelect?.();
-						}}
-						onkeydown={(event) => {
-							if (isSplit) return;
-							contrastButtonKeydown(event);
-						}}
-						ondragstart={(event) => {
-							if (isSplit) return;
-							startContrastDrag(event);
-						}}
-						ondragend={() => {
-							if (isSplit) return;
-							endContrastDrag();
-						}}
-					>
-						<ContrastIcon size={18} strokeWidth={2} aria-hidden="true" />
-					</button>
-				{/snippet}
-			</GlassTooltip>
+			{#if !isSplit}
+				<GlassTooltip label={m.tool_contrast()} tether={actionsTether}>
+					{#snippet trigger(triggerProps)}
+						<button
+							{...triggerProps}
+							type="button"
+							class={cn(actionButtonClass, 'material-swatch-actions-contrast')}
+							data-size="sm"
+							aria-label={m.tool_contrast()}
+							aria-keyshortcuts="Shift+C"
+							draggable="true"
+							onclick={(event) => {
+								if (event.detail === 0) onContrastSelect?.();
+							}}
+							onkeydown={contrastButtonKeydown}
+							ondragstart={startContrastDrag}
+							ondragend={endContrastDrag}
+						>
+							<ContrastIcon size={18} strokeWidth={2} aria-hidden="true" />
+						</button>
+					{/snippet}
+				</GlassTooltip>
+			{/if}
 		</div>
 
 		<GlassTooltipGroup tether={controlsTether} />

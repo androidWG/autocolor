@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ColorCodeHarness from './helpers/ColorCodeHarness.svelte';
 import '../src/routes/layout.css';
@@ -57,6 +58,26 @@ describe('ColorCode', () => {
 				}
 				await screen.unmount();
 			}
+		}
+	});
+
+	it('keeps the transparent variant transparent on hover outside split chrome', async () => {
+		document.documentElement.dataset.reduceMotion = 'true';
+		try {
+			const screen = await render(ColorCodeHarness, {
+				hex: '2274a5',
+				variant: 'transparent',
+				theme: 'light',
+				overlayTone: 'light'
+			});
+			const chip = screen.container.querySelector<HTMLElement>('.material-color-code')!;
+			await page.elementLocator(chip).hover();
+			const style = getComputedStyle(chip);
+			expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+			expect(style.boxShadow).toBe('none');
+			expect(getComputedStyle(chip, '::after').backgroundImage).toBe('none');
+		} finally {
+			delete document.documentElement.dataset.reduceMotion;
 		}
 	});
 });

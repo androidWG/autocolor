@@ -13,7 +13,7 @@ import {
 import '../src/routes/layout.css';
 
 describe('SwatchCard Tweak split picker', () => {
-	it('updates the committed colour and live preview from picker hex edits while open', async () => {
+	it('updates the committed colour and live preview while both codes stay hidden, then restores copy on close', async () => {
 		const onCopyHex = vi.fn();
 		const onHexChange = vi.fn();
 		const screen = await render(TweakHarness, {
@@ -29,10 +29,13 @@ describe('SwatchCard Tweak split picker', () => {
 		const original = partOf(card, 'original');
 		const preview = partOf(card, 'preview');
 		expect(getComputedStyle(original).visibility).toBe('hidden');
-		expect(getComputedStyle(preview).visibility).toBe('visible');
-		const initialPreviewHex = tweakSplitPreviewHex('2274a5');
-		copyButtonOf(preview).click();
-		expect(onCopyHex).toHaveBeenLastCalledWith(`#${initialPreviewHex}`);
+		expect(getComputedStyle(preview).visibility).toBe('hidden');
+		const originalButton = copyButtonOf(original);
+		const previewButton = copyButtonOf(preview);
+		originalButton.focus();
+		expect(document.activeElement).not.toBe(originalButton);
+		previewButton.focus();
+		expect(document.activeElement).not.toBe(previewButton);
 
 		const hexInput = screen.getByLabelText('Hex value');
 		await hexInput.click();
@@ -44,13 +47,24 @@ describe('SwatchCard Tweak split picker', () => {
 		await expect
 			.poll(() => preview.querySelector('.material-color-code')?.textContent?.trim())
 			.toBe(editedPreview.toUpperCase());
-		const previewButton = copyButtonOf(preview);
 		expect(previewButton.getAttribute('aria-label')).toBe(`Copy #${editedPreview}`);
 		expect(previewButton.getAttribute('aria-describedby')).toBe(
 			preview.querySelector('.sr-only')!.id
 		);
 		expect(getComputedStyle(original).visibility).toBe('hidden');
+		expect(getComputedStyle(preview).visibility).toBe('hidden');
 		expect(card.querySelectorAll('[title]')).toHaveLength(0);
+
+		await screen.getByRole('button', { name: 'Close colour picker' }).click();
+		await expect.poll(() => card.dataset.pickerOpen).toBeUndefined();
+		await expect.poll(() => getComputedStyle(original).visibility).toBe('visible');
+		await expect.poll(() => getComputedStyle(preview).visibility).toBe('visible');
+		await expect.poll(() => getComputedStyle(original).opacity).toBe('1');
+		await expect.poll(() => getComputedStyle(preview).opacity).toBe('1');
+		previewButton.click();
+		expect(onCopyHex).toHaveBeenLastCalledWith(`#${editedPreview}`);
+		originalButton.click();
+		expect(onCopyHex).toHaveBeenLastCalledWith('#123456');
 	});
 
 	it('keeps field Escape inside the Tweak picker, cancelling the draft without closing or leaking', async () => {
