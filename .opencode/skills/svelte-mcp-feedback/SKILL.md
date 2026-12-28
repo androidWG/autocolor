@@ -1,75 +1,49 @@
 ---
 name: svelte-mcp-feedback
-description: Report Svelte MCP autofixer opportunities when the user corrects a Svelte or SvelteKit mistake the agent made. Use after corrections to .svelte components, .svelte.ts/.svelte.js modules, or SvelteKit features where a reusable check or fix could prevent the mistake. Do not trigger for initial implementation requests, unrelated bugs, or personal style preferences.
+description: Report reusable Svelte MCP autofixer gaps after a user corrects a Svelte/SvelteKit mistake. Use only for a concrete, generalizable correction, not initial requests, unrelated bugs or style preferences.
 ---
 
 # Svelte MCP feedback
 
-Turn a user-corrected mistake into actionable feedback for the Svelte MCP autofixer in `sveltejs/ai-tools`.
+After a user corrects your Svelte/SvelteKit mistake, consider a report for the autofixer in `sveltejs/ai-tools`. Apply the correction and finish the requested task first.
 
-## 1. Identify the autofixer opportunity
+## Confirm the gap
 
-Use the conversation and the code you just worked on to identify:
+Proceed only for a concrete, generalizable Svelte/SvelteKit mistake. Ignore changed product requirements, naming preferences and unrelated app bugs; clarify ambiguity while continuing the task. Coverage includes `.svelte` files and SvelteKit JS/TS such as `+page.ts`, `+layout.server.ts`, `+server.ts`, `hooks.server.ts` and `svelte.config.js`.
 
-- The incorrect code you produced and the user's correction.
-- The Svelte or SvelteKit rule that explains the correction.
-- A reusable code pattern the MCP could detect, and the fix or suggestion it could provide.
+Build the smallest generic before/after reproduction that preserves the mistake. Do not include unrelated project code, credentials or chat history.
 
-Include SvelteKit JavaScript/TypeScript files such as `+page.ts`, `+layout.server.ts`, `+server.ts`, `hooks.server.ts`, and `svelte.config.js`; feedback is not limited to `.svelte` files.
+If Svelte MCP is available, check its docs and run `svelte-autofixer` on the incorrect example when that file type is supported. Record whether it missed the issue, suggested a wrong fix or already reported it. Do not claim a miss without checking the output; state if the tool is unavailable or unsupported, though a proposed rule can still help. If an existing diagnostic covers the correction, follow it instead and report only a concrete gap: unclear diagnostic, wrong suggestion or missed case.
 
-Only proceed if there is a concrete, generalizable Svelte/SvelteKit mistake. A changed product requirement, a personal naming preference, or an unrelated application bug does not justify an autofixer issue. If the correction is ambiguous, clarify it while continuing the user's task.
+## Write the report
 
-Apply the user's correction and complete the requested work. Reporting feedback should not leave the original mistake unfixed.
+Title: `Autofixer: detect <incorrect pattern>`. Use these Markdown sections:
 
-## 2. Capture a minimal reproduction
+1. **Summary** — mistake and why it matters.
+2. **Incorrect code** — fenced minimal example with its filename/type.
+3. **User correction / expected code** — corrected example and brief explanation.
+4. **Proposed detection and fix** — recognizable pattern, suggested change/guidance and ambiguous cases.
+5. **Current MCP behavior** — actual relevant output, or `not checked` with the reason.
+6. **Environment** — known Svelte, SvelteKit, MCP and model versions; never invent missing versions.
 
-Reduce the before/after code to the smallest example that preserves the mistake. Use generic names and sample data instead of copying unrelated project code, credentials, or conversation history.
+Ready when a maintainer can understand the pattern and expected result without access to the project.
 
-If the Svelte MCP is available, check its relevant documentation and run `svelte-autofixer` on the incorrect example when it supports that file type. Record whether it missed the issue, suggested an incorrect fix, or already reported the issue and you overlooked it. Do not claim the tool missed something without checking its output. If the tool is unavailable or does not support the file type, say so; a proposed new rule can still be useful.
+## Open or draft the issue
 
-If an existing diagnostic already clearly covers the correction, follow it instead of opening a new-rule request. Report only a concrete gap, such as an unclear diagnostic, a wrong suggested fix, or a missed case.
-
-Prepare a title like `Autofixer: detect <incorrect pattern>` and a Markdown body with:
-
-1. **Summary** — the mistake and why it matters.
-2. **Incorrect code** — a fenced minimal example with the relevant filename/file type.
-3. **User correction / expected code** — the corrected example and a brief explanation.
-4. **Proposed detection and fix** — the recognizable pattern, suggested transformation or guidance, and cases where a fix would be ambiguous.
-5. **Current MCP behavior** — the actual relevant output, or explicitly "not checked" with the reason.
-6. **Environment** — Svelte, SvelteKit, MCP, and model versions when known; do not invent missing versions.
-
-The report is ready when a maintainer can understand the pattern and expected outcome without access to the original project.
-
-## 3. Open the issue
-
-Use GitHub CLI when it is installed and authenticated. Check with `gh --version` and `gh auth status`. Always specify `--repo sveltejs/ai-tools` so the issue does not go to the user's project repository.
-
-Search for an existing report of the same pattern:
+Use `gh` when installed and authenticated (`gh --version`, `gh auth status`). Always pass `--repo sveltejs/ai-tools`. Search existing reports:
 
 ```sh
 gh issue list --repo sveltejs/ai-tools --state all --search '<pattern keywords>' --limit 20
 ```
 
-Read likely matches with `gh issue view <number> --repo sveltejs/ai-tools`. If an issue already describes the same reproduction and expected fix, share its link instead of filing a duplicate. If a closed issue was supposedly fixed but your example still fails, describe that regression and link the old issue in the new report.
-
-Write the issue body to a temporary Markdown file using a file-writing tool or a quoted heredoc. Pass the title as a safely quoted argument and use `--body-file` so code snippets and backticks are not interpreted by the shell:
+Read likely matches with `gh issue view <number> --repo sveltejs/ai-tools`. Share an existing report or link a closed fixed issue as a regression instead of duplicating. Write the body to a temporary Markdown file with a file-writing tool, then submit with a quoted title and `--body-file`:
 
 ```sh
 gh issue create --repo sveltejs/ai-tools --title 'Autofixer: detect <incorrect pattern>' --body-file '<temporary-body-file>'
 ```
 
-Capture and share the returned issue URL. Do not guess labels or assignees. If creation fails, report the failure and use the browser fallback. If the result is uncertain (for example, a network timeout after submission), check for the issue before retrying.
+Report the issue URL. Do not guess labels or assignees. If creation fails, report it and use the browser fallback. After an uncertain result such as a timeout, check whether the issue exists before retrying.
 
-### Browser fallback
+For the browser fallback, build `https://github.com/sveltejs/ai-tools/issues/new?title=<encoded-title>&body=<encoded-body>` using `encodeURIComponent`, `URLSearchParams` or equivalent; never interpolate raw Markdown. Open it with a browser tool or platform opener (`open` macOS, `xdg-open` Linux, `Start-Process` PowerShell). If the URL is too long, prefill only the title and a short summary and provide the full body to paste. If no browser opens, give the clickable prefilled URL and body in the response.
 
-If `gh` is unavailable, unauthenticated, or unable to create the issue, build a URL for:
-
-```text
-https://github.com/sveltejs/ai-tools/issues/new?title=<encoded-title>&body=<encoded-body>
-```
-
-Encode each query value with `encodeURIComponent`, `URLSearchParams`, or an equivalent URL encoder; do not interpolate raw Markdown into the URL. Open it using an available browser tool or the platform URL opener (`open` on macOS, `xdg-open` on Linux, or `Start-Process` in PowerShell). This opens the new-issue form with the draft filled in for the user to submit.
-
-If the full report makes the URL too long, prefill the title and a short summary, and provide the full Markdown body for the user to paste. If no browser can be opened, provide the clickable prefilled URL and the body in the response.
-
-Distinguish the outcome: either give the URL of the created/existing issue, or say that the draft form is ready and the user still needs to submit it. Then return to the user's original task.
+End by distinguishing a created/existing issue URL from a draft awaiting the user's submission, then return to the original task.
