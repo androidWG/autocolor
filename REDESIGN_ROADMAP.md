@@ -97,8 +97,13 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 ### Phase 6 — Motion and fluidity pass
 
 - [ ] **6.1 Shared motion language**
-  - **Size: M** — no separate plan; 2–4 inline checkpoints will be added when work starts.
+  - **Size: M** — no separate plan; inline checkpoints added 2026-12-28 when work starts.
   - Encode Figma easing/duration/spring presets from `Animation` page and prototype; keep motion interruptible via persistent springs/tweens; centralize reduced-motion behavior.
+  - **Checkpoints:**
+    1. Canonical motion presets and tokens: audit `Animation` timings (`App` for geometry only) and existing `src/lib/ui/motion.ts`/`src/lib/styles/{tokens,motion,materials}.css`; put easing/duration/spring/stagger presets in one shared source with CSS tokens aligned (no conflicting duplicate duration sets), replace scattering raw easing/duration literals where the shared tokens apply, and preserve settled timings/appearance unless the audit finds material drift; unit specs for preset, delay, effective-duration and reduced-motion helpers.
+    2. Interruptible motion and centralized reduced motion: keep motion retargetable via persistent springs/transitions (no one-shot animation snap on rapid input), centralize OS `prefers-reduced-motion` plus manual `data-reduce-motion` handling, and keep functional state/content visible when motion is disabled; browser/component checks plus an E2E `emulateMedia({ reducedMotion: 'reduce' })` check asserting transitions/animations are disabled and content still appears.
+    3. Integration and closeout: preserve existing views/components, update `docs/reference/behavior.md`, roadmap current position and one dated progress-log entry with focused checks; no new cross-view/animation-page choreography (6.2/6.2b own that).
+  - **Supersedes / delete-after:** replaces duplicated motion constants/raw presets and scattered reduced-motion guards with shared motion helpers/tokens; no UI/components removed, no dual motion path, no schema/storage/route/dependency change, no new choreography.
   - **Tests:** unit specs for motion preset/delay helpers; E2E reduced-motion check (`emulateMedia({ reducedMotion: 'reduce' })`) asserting transitions are disabled and content still appears.
   - Acceptance: motion tokens used consistently; no one-shot animation snap on rapid input.
 
