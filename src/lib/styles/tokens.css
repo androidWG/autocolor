@@ -287,6 +287,10 @@
 	--scheme-code-stroke-base: #ffffff33;
 	--scheme-code-dark-stroke-base: #00000033;
 	--scrollbar-thumb: #00000059;
+	--button-clear-danger-ink: var(--glass-danger);
+	--button-clear-danger-fill-hover: var(--scheme-fill);
+	--button-clear-danger-shine-hover: var(--scheme-shine);
+	--button-clear-danger-stroke-base-hover: var(--scheme-shine-base);
 }
 
 [data-theme='dark'],
@@ -314,6 +318,10 @@
 	--scheme-code-stroke-base: #00000033;
 	--scheme-code-dark-stroke-base: #00000033;
 	--scrollbar-thumb: #ffffff59;
+	--button-clear-danger-ink: var(--ink-light);
+	--button-clear-danger-fill-hover: var(--glass-danger-light);
+	--button-clear-danger-shine-hover: var(--shine-light);
+	--button-clear-danger-stroke-base-hover: var(--glass-stroke-subtle);
 }
 
 @theme inline {

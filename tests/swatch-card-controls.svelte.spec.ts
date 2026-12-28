@@ -41,7 +41,7 @@ describe('SwatchCard controls', () => {
 		await page.elementLocator(chip).hover();
 		const tooltip = page.getByRole('tooltip');
 		await expect.element(tooltip).toBeVisible();
-		await expect.element(tooltip).toHaveTextContent('Copy color Hex Code');
+		await expect.element(tooltip).toHaveTextContent('Copy color HEX code');
 		await page.elementLocator(chip).click();
 		expect(onCopyHex).toHaveBeenCalledWith('#2274a5');
 	});
@@ -326,6 +326,40 @@ describe('SwatchCard controls', () => {
 			)
 			.click();
 		await expect.poll(() => cards(screen.container).length).toBe(2);
+	});
+
+	it('shows the add-bubble tooltip on hover and focus without a native title and preserves add actions', async () => {
+		const onAdd = vi.fn();
+		const screen = await render(SwatchCardHarness, { hex: '2274a5', onAdd });
+		const card = cardOf(screen.container);
+		const addButton = () =>
+			screen.container.querySelector<HTMLButtonElement>(
+				'button[aria-label="Add colour between these two colours"]'
+			)!;
+		await page.elementLocator(card).hover();
+		const button = addButton();
+		await expect.poll(() => getComputedStyle(button).opacity).toBe('1');
+		expect(button.getAttribute('title')).toBeNull();
+		expect(document.querySelector('[title]')).toBeNull();
+
+		await page.elementLocator(button).hover();
+		const tooltip = page.getByRole('tooltip');
+		await expect.element(tooltip).toBeVisible();
+		await expect.element(tooltip).toHaveTextContent('Add colour between these two colours');
+		expect(button.getAttribute('aria-describedby')).toBe(tooltip.element().id);
+
+		await page.elementLocator(document.body).hover({ position: { x: 1, y: 1 } });
+		await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+		addButton().focus();
+		await expect.poll(() => getComputedStyle(addButton()).opacity).toBe('1');
+		await expect.element(page.getByRole('tooltip')).toBeVisible();
+		await expect
+			.element(page.getByRole('tooltip'))
+			.toHaveTextContent('Add colour between these two colours');
+		addButton().click();
+		expect(onAdd).toHaveBeenCalledTimes(1);
+		await userEvent.keyboard('{Enter}');
+		expect(onAdd).toHaveBeenCalledTimes(2);
 	});
 
 	it('caps adding at sixteen colours', async () => {

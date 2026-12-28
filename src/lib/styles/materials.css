@@ -231,10 +231,10 @@
 	}
 
 	.material-button[data-variant='clear'][data-tone='danger'] {
-		--material-ink: var(--ink-light);
-		--material-fill-hover: var(--glass-danger-light);
-		--material-shine-hover: var(--shine-light);
-		--material-stroke-base-hover: #ffffff1a;
+		--material-ink: var(--button-clear-danger-ink);
+		--material-fill-hover: var(--button-clear-danger-fill-hover);
+		--material-shine-hover: var(--button-clear-danger-shine-hover);
+		--material-stroke-base-hover: var(--button-clear-danger-stroke-base-hover);
 		--material-shadow-hover: var(--elevation-medium);
 	}
 

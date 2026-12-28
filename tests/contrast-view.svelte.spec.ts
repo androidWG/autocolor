@@ -278,7 +278,7 @@ describe('ContrastView', () => {
 		await page.elementLocator(copyButton.element()).hover();
 		const tooltip = page.getByRole('tooltip');
 		await expect.element(tooltip).toBeVisible();
-		await expect.element(tooltip).toHaveTextContent('Copy color Hex Code');
+		await expect.element(tooltip).toHaveTextContent('Copy color HEX code');
 		await copyButton.click();
 		expect(onCopyHex).toHaveBeenCalledWith('#e7eb90');
 		const name = screen.getByText('Sassy Lime').element();

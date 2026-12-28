@@ -50,7 +50,7 @@
 			bind:this={buttonRef}
 			type="button"
 			class={cn(
-				'material-icon-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+				'material-icon-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent focus-visible:outline-solid',
 				className
 			)}
 			data-variant={variant}

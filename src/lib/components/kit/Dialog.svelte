@@ -12,6 +12,8 @@
 		cancelLabel: string;
 		confirmLabel?: string;
 		confirmTone?: 'neutral' | 'danger';
+		cancelDisabled?: boolean;
+		confirmDisabled?: boolean;
 		onCancel?: () => void;
 		onConfirm?: () => void;
 		class?: string;
@@ -25,6 +27,8 @@
 		cancelLabel,
 		confirmLabel,
 		confirmTone = 'neutral',
+		cancelDisabled = false,
+		confirmDisabled = false,
 		onCancel,
 		onConfirm,
 		class: className = '',
@@ -35,11 +39,13 @@
 	let state: 'open' | 'closed' = $derived(open ? 'open' : 'closed');
 
 	function cancel(): void {
+		if (cancelDisabled) return;
 		open = false;
 		onCancel?.();
 	}
 
 	function confirm(): void {
+		if (confirmDisabled) return;
 		open = false;
 		onConfirm?.();
 	}
@@ -81,6 +87,7 @@
 					variant="filled"
 					{state}
 					action="cancel"
+					disabled={cancelDisabled}
 					class="h-8 flex-1 motion-dialog-action"
 					onclick={cancel}
 				>
@@ -92,6 +99,7 @@
 						tone={confirmTone}
 						{state}
 						action="confirm"
+						disabled={confirmDisabled}
 						class="h-8 flex-1 motion-dialog-action"
 						onclick={confirm}
 					>

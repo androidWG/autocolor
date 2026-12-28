@@ -252,7 +252,7 @@ describe('shared split chrome', () => {
 				expect(onCopyHex).toHaveBeenLastCalledWith('#2274a5');
 				await page.elementLocator(copyButtonOf(bottom)).hover();
 				await expect.element(page.getByRole('tooltip')).toBeVisible();
-				await expect.element(page.getByRole('tooltip')).toHaveTextContent('Copy color Hex Code');
+				await expect.element(page.getByRole('tooltip')).toHaveTextContent('Copy color HEX code');
 
 				await screen.getByRole('button', { name: 'Shades' }).click();
 				await expect.poll(() => card.dataset.shadesOpen).toBe('true');

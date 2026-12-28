@@ -146,9 +146,7 @@
 			<Button>{m.kit_button_filled()}</Button>
 			<Button variant="clear">{m.kit_button_clear()}</Button>
 			<Button tone="danger">{m.kit_button_danger()}</Button>
-			{#if theme === 'dark'}
-				<Button variant="clear" tone="danger">{m.kit_button_danger_clear()}</Button>
-			{/if}
+			<Button variant="clear" tone="danger">{m.kit_button_danger_clear()}</Button>
 			<Button disabled>{m.kit_button_disabled()}</Button>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">

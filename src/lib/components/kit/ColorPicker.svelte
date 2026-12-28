@@ -223,7 +223,7 @@
 	<div class="flex w-full shrink-0 flex-col gap-2">
 		<div class="relative h-32.5 w-full shrink-0">
 			<div
-				class="material-picker-pad absolute inset-0 cursor-crosshair touch-none"
+				class="material-picker-pad absolute inset-0 cursor-crosshair touch-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent focus-visible:outline-solid"
 				style="background-color: {hueHex}"
 				role="slider"
 				tabindex="0"
