@@ -137,6 +137,10 @@ for (const theme of ['light', 'dark'] as const) {
 			await card.hover({ position: { x: 20, y: 220 } });
 			await card.locator('button[aria-label="Edit"]').click();
 			await expect(card.locator('[data-picker-frame]')).toBeVisible();
+			await expect(card.locator('[data-picker-frame]')).toHaveAttribute(
+				'data-picker-state',
+				'open'
+			);
 			await expect(card.locator('.material-swatch-controls')).toHaveCount(0);
 			await settleAnimations(card);
 			await expect(page).toHaveScreenshot(`swatch-picker-open-${tone}-${theme}.png`, {
@@ -178,6 +182,10 @@ for (const theme of ['light', 'dark'] as const) {
 			await card.hover({ position: { x: 20, y: 220 } });
 			await card.getByRole('button', { name: 'Edit' }).click();
 			await expect(card.locator('[data-picker-frame]')).toBeVisible();
+			await expect(card.locator('[data-picker-frame]')).toHaveAttribute(
+				'data-picker-state',
+				'open'
+			);
 			await expect(card).toHaveAttribute('data-picker-open', 'true');
 			await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
 			await expect(card.locator('[data-split-part="simulated"]')).toHaveCSS(
@@ -626,6 +634,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await card.hover({ position: { x: 20, y: 220 } });
 		await card.getByRole('button', { name: 'Edit' }).click();
 		await expect(card.locator('[data-picker-frame]')).toBeVisible();
+		await expect(card.locator('[data-picker-frame]')).toHaveAttribute('data-picker-state', 'open');
 		await expect(card).toHaveAttribute('data-picker-open', 'true');
 		await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
 		await expect(card.locator('[data-split-part="preview"]')).toHaveCSS('visibility', 'visible');
@@ -935,6 +944,23 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(card).toHaveScreenshot(`swatch-remove-hover-${theme}.png`);
 	});
 
+	test(`swatch add hover (${theme})`, async ({ page }) => {
+		await seedVisual(page, theme);
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await expect(card).toBeVisible();
+		await page.evaluate(() => document.fonts.ready);
+		await card.hover({ position: { x: 20, y: 220 } });
+		const bubble = card.locator('.material-add-bubble');
+		await expect(bubble).toHaveAttribute('data-add-state', 'open');
+		await expect(
+			bubble.getByRole('button', { name: 'Add colour between these two colours' })
+		).toBeVisible();
+		await settleAnimations(card);
+		const clip = await viewportClip(page, [bubble], 12);
+		await expect(page).toHaveScreenshot(`swatch-add-hover-${theme}.png`, { clip });
+	});
+
 	test(`swatch add tooltip (${theme})`, async ({ page }) => {
 		await seedVisual(page, theme);
 		await page.goto('/');
@@ -942,8 +968,11 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(card).toBeVisible();
 		await page.evaluate(() => document.fonts.ready);
 		await card.hover({ position: { x: 20, y: 220 } });
+		const bubble = card.locator('.material-add-bubble');
 		const add = card.getByRole('button', { name: 'Add colour between these two colours' });
 		await expect(add).toBeVisible();
+		await expect(bubble).toHaveAttribute('data-add-state', 'open');
+		await settleAnimations(card);
 		await add.hover();
 		const tooltip = page.getByRole('tooltip');
 		await expect(tooltip).toBeVisible();
@@ -951,7 +980,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(add).toHaveAttribute('aria-describedby', /./);
 		await expect(page.locator('[title]')).toHaveCount(0);
 		await settleAnimations(tooltip);
-		const clip = await viewportClip(page, [add, tooltip], 12);
+		const clip = await viewportClip(page, [bubble, tooltip], 12);
 		await expect(page).toHaveScreenshot(`swatch-add-tooltip-${theme}.png`, { clip });
 	});
 
@@ -961,6 +990,8 @@ for (const theme of ['light', 'dark'] as const) {
 		const card = page.locator('#palette [role="listitem"]').first();
 		await card.hover();
 		await card.getByRole('button', { name: 'Edit' }).click();
+		await expect(card.locator('[data-picker-frame]')).toHaveAttribute('data-picker-state', 'open');
+		await settleAnimations(card);
 		await card.getByRole('button', { name: 'Colour format Hex' }).click();
 		const menu = page.getByRole('menu');
 		await expect(menu.getByRole('menuitemradio')).toHaveCount(5);

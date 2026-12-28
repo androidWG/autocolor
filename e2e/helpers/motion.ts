@@ -5,37 +5,37 @@ export const MOTION_TIMINGS = {
 	splitLabel: { animationName: 'motion-fade-in', duration: '0.15s' },
 	originalOpacity: { property: 'opacity', duration: '0.3s' },
 	tweakPreview: { animationName: 'motion-tweak-preview-in', duration: '0.3s' },
-	contrastArrow: { animationName: 'motion-rise-in', duration: '0.4s' },
-	contrastMidTime: 210,
+	contrastArrow: { animationName: 'motion-rise-in', duration: '0.3s' },
+	contrastMidTime: 140,
 	contrastEnter: {
 		viewName: 'motion-fade-in',
-		viewDuration: '0.4s',
+		viewDuration: '0.3s',
 		previews: [
 			{
 				preview: 'title',
 				name: 'motion-slide-in-top, motion-fade-in',
-				duration: '0.48s, 0.32s',
+				duration: '0.36s, 0.24s',
 				delay: '0s, 0s'
 			},
 			{
 				preview: 'body',
 				name: 'motion-slide-in-top, motion-fade-in',
-				duration: '0.48s, 0.32s',
-				delay: '0.06s, 0.06s'
+				duration: '0.36s, 0.24s',
+				delay: '0.04s, 0.04s'
 			},
 			{
 				preview: 'ui',
 				name: 'motion-slide-in-top, motion-fade-in',
-				duration: '0.48s, 0.32s',
-				delay: '0.1s, 0.1s'
+				duration: '0.36s, 0.24s',
+				delay: '0.07s, 0.07s'
 			}
 		],
 		tagCount: 10,
 		tagNames: ['motion-fade-in, motion-tag-rise, motion-tag-scale, motion-tag-rotate'],
-		tagDuration: '0.32s, 0.8s, 0.64s, 0.72s',
+		tagDuration: '0.14s, 0.3s, 0.26s, 0.3s',
 		statCount: 8,
 		statName: 'motion-focus-swipe',
-		statDelay: '0.05s',
+		statDelay: '0.03s',
 		codeCount: 2,
 		codeName: 'motion-contrast-code-fade'
 	}
@@ -82,4 +82,58 @@ export async function settleAnimations(scope: Locator): Promise<void> {
 		}
 		await Promise.all(Array.from(seen).map((animation) => animation.finished.catch(() => {})));
 	});
+}
+
+export interface E2ETransition {
+	property: string;
+	durationMs: number;
+	delayMs: number;
+	timing: string;
+}
+
+export async function transitionsOf(locator: Locator): Promise<E2ETransition[]> {
+	return locator.evaluate((element) => {
+		const split = (value: string): string[] => {
+			const parts: string[] = [];
+			let depth = 0;
+			let current = '';
+			for (const char of value) {
+				if (char === '(') depth += 1;
+				if (char === ')') depth -= 1;
+				if (char === ',' && depth === 0) {
+					parts.push(current.trim());
+					current = '';
+				} else {
+					current += char;
+				}
+			}
+			parts.push(current.trim());
+			return parts;
+		};
+		const style = getComputedStyle(element);
+		const properties = split(style.transitionProperty);
+		const durations = split(style.transitionDuration);
+		const delays = split(style.transitionDelay);
+		const timings = split(style.transitionTimingFunction);
+		return properties.map((property, index) => ({
+			property,
+			durationMs: Number.parseFloat(durations[index] ?? '0s') * 1000,
+			delayMs: Number.parseFloat(delays[index] ?? '0s') * 1000,
+			timing: timings[index] ?? ''
+		}));
+	});
+}
+
+export function transitionFor(transitions: E2ETransition[], property: string): E2ETransition {
+	const transition = transitions.find((entry) => entry.property === property);
+	if (!transition) throw new Error(`Missing transition for ${property}`);
+	return transition;
+}
+
+export function transitionEndMs(transitions: E2ETransition[]): number {
+	return Math.max(0, ...transitions.map((entry) => entry.durationMs + entry.delayMs));
+}
+
+export function zeroTransitionDurations(transitions: E2ETransition[]): boolean {
+	return transitions.every((entry) => entry.durationMs === 0);
 }

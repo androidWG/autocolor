@@ -163,10 +163,20 @@ export async function hoverOutside(card: HTMLElement): Promise<void> {
 	await page.elementLocator(outside).hover({ position: { x: 2, y: 2 } });
 }
 
+function pickerFrameSettled(card: HTMLElement): boolean {
+	const frame = card.querySelector<HTMLElement>('[data-picker-frame]');
+	if (!frame || frame.dataset.pickerState !== 'open' || frame.inert) return false;
+	return frame
+		.getAnimations({ subtree: true })
+		.every((animation) => animation.playState === 'finished' || animation.playState === 'idle');
+}
+
 export async function openSplitPicker(card: HTMLElement): Promise<HTMLElement> {
 	await hoverCard(card);
-	card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!.click();
+	const edit = card.querySelector<HTMLButtonElement>('button[aria-label="Edit"]')!;
+	await page.elementLocator(edit).click();
 	await expect.poll(() => card.querySelector('[data-picker-frame]') !== null).toBe(true);
+	await expect.poll(() => pickerFrameSettled(card)).toBe(true);
 	return pickerFrameOf(card);
 }
 

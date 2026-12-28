@@ -24,6 +24,7 @@
 		type PickerSession
 	} from '#lib/color/picker-session';
 	import { cn } from '#lib/ui/cn';
+	import { prefersReducedMotion } from '#lib/ui/motion';
 	import DropdownSmall from './DropdownSmall.svelte';
 	import IconButton from './IconButton.svelte';
 	import Slider from './Slider.svelte';
@@ -88,9 +89,17 @@
 	let effectiveTone = $derived(tone ?? overlayToneFor(current));
 	let hexDraft = $state<string | null>(null);
 	let svActive = $state(false);
+	let formatRevision = $state(0);
+	let formatMotion = $state(false);
 	const hintId = $props.id();
 	let parsedDraft = $derived(hexDraft === null ? null : normaliseHexInput(hexDraft));
 	let displayHex = $derived(hexDraft ?? current.toUpperCase());
+
+	function noteFormatChange(previousFormat: PickerColorFormat, nextFormat: PickerColorFormat) {
+		if (nextFormat === previousFormat) return;
+		formatRevision += 1;
+		formatMotion = !prefersReducedMotion();
+	}
 
 	$effect(() => {
 		const incomingHex = formatHex(value).slice(1);
@@ -102,14 +111,19 @@
 			}
 			next = next.sync(incomingHex);
 			if (next.externalRevision !== session.externalRevision) hexDraft = null;
-			if (next !== session) session = next;
+			if (next !== session) {
+				noteFormatChange(session.format, next.format);
+				session = next;
+			}
 		});
 	});
 
 	function applySession(next: PickerSession) {
 		if (next === session) return;
+		const previousFormat = session.format;
 		const previousHex = session.hex;
 		session = next;
+		noteFormatChange(previousFormat, next.format);
 		if (next.hex !== previousHex) {
 			const parentHex = formatHex(value).slice(1);
 			if (next.hex !== parentHex) onchange?.(next.hex);
@@ -217,6 +231,8 @@
 		className
 	)}
 	data-overlay-tone="light"
+	data-format={session.format}
+	data-format-motion={formatMotion ? 'true' : undefined}
 	role="group"
 	aria-label={m.picker_title()}
 >
@@ -242,7 +258,7 @@
 				onpointercancel={() => (svActive = false)}
 			></div>
 			<span
-				class="material-picker-handle pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full"
+				class="material-picker-handle pointer-events-none absolute size-4 rounded-full"
 				style="left: {padHandlePosition(hsv).left}; top: {padHandlePosition(hsv)
 					.top}; background-color: #{current}"
 				aria-hidden="true"
@@ -274,40 +290,46 @@
 			</div>
 			<span class="sr-only" id={hintId}>{m.picker_hex_invalid()}</span>
 			<div class="flex shrink-0 items-center gap-0.5">
-				<IconButton
-					icon={CopyIcon}
-					size="xs"
-					label={m.picker_copy_format({ format: selectedFormatLabel })}
-					onclick={() => oncopy?.(formatPickerSessionColor(session))}
-				/>
-				<DropdownSmall
-					value={session.format}
-					options={formatOptions}
-					tone={effectiveTone}
-					triggerLabel={m.picker_format_label()}
-					showSelected={false}
-					onValueChange={(next: string) => changeFormat(next as PickerColorFormat)}
-				/>
+				<div class="material-picker-enter flex" data-picker-enter="copy">
+					<IconButton
+						icon={CopyIcon}
+						size="xs"
+						label={m.picker_copy_format({ format: selectedFormatLabel })}
+						onclick={() => oncopy?.(formatPickerSessionColor(session))}
+					/>
+				</div>
+				<div class="material-picker-enter flex" data-picker-enter="format">
+					<DropdownSmall
+						value={session.format}
+						options={formatOptions}
+						tone={effectiveTone}
+						triggerLabel={m.picker_format_label()}
+						showSelected={false}
+						onValueChange={(next: string) => changeFormat(next as PickerColorFormat)}
+					/>
+				</div>
 			</div>
 		</div>
 	</div>
-	{#if channels.length > 0}
-		<div class="material-picker-sliders flex min-h-0 w-full flex-col gap-1 overflow-y-auto px-3">
-			{#each channels as channel (channel.id)}
-				<Slider
-					size="picker"
-					label={labelFor[channel.labelKey]()}
-					value={channelValues[channel.id] ?? channel.min}
-					min={channel.min}
-					max={channel.max}
-					step={channel.step}
-					track="hue"
-					stops={channelTrackStopsFromChannels(session.format, channelValues, channel.id)}
-					inputPolicy="live"
-					draftResetKey={session.externalRevision}
-					onValueChange={(next: number) => setChannel(channel.id, next)}
-				/>
+	<div class="material-picker-sliders flex min-h-0 w-full flex-col gap-1 overflow-y-auto px-3">
+		{#key formatRevision}
+			{#each channels as channel, index (channel.id)}
+				<div class="material-picker-slider shrink-0" data-picker-slider-index={index + 1}>
+					<Slider
+						size="picker"
+						label={labelFor[channel.labelKey]()}
+						value={channelValues[channel.id] ?? channel.min}
+						min={channel.min}
+						max={channel.max}
+						step={channel.step}
+						track="hue"
+						stops={channelTrackStopsFromChannels(session.format, channelValues, channel.id)}
+						inputPolicy="live"
+						draftResetKey={session.externalRevision}
+						onValueChange={(next: number) => setChannel(channel.id, next)}
+					/>
+				</div>
 			{/each}
-		</div>
-	{/if}
+		{/key}
+	</div>
 </div>

@@ -204,9 +204,43 @@
 	/* Motion tokens; canonical presets live in src/lib/ui/motion.ts. */
 	--motion-duration-fast: 150ms;
 	--motion-duration-controls: 300ms;
-	--motion-duration-contrast: 400ms;
-	--motion-duration-contrast-group: 480ms;
-	--motion-duration-contrast-tag: 720ms;
+	--motion-duration-contrast: 300ms;
+	--motion-duration-contrast-group: 360ms;
+	--motion-duration-contrast-preview-fade: 240ms;
+	--motion-duration-contrast-tag: 300ms;
+	--motion-duration-contrast-tag-rise: 300ms;
+	--motion-duration-contrast-tag-scale: 260ms;
+	--motion-duration-contrast-tag-fade: 140ms;
+	--motion-duration-add-bubble: 180ms;
+	--motion-duration-add-vector: 140ms;
+	--motion-duration-add-plus: 180ms;
+	--motion-duration-add-rotate: 180ms;
+	--motion-duration-add-fade-out: 150ms;
+	--motion-duration-picker-frame: 450ms;
+	--motion-duration-picker-frame-fade: 300ms;
+	--motion-duration-picker-handle-slide: 450ms;
+	--motion-duration-picker-handle-scale: 350ms;
+	--motion-duration-picker-handle-fade: 180ms;
+	--motion-duration-picker-control-slide: 420ms;
+	--motion-duration-picker-control-scale: 330ms;
+	--motion-duration-picker-control-fade: 165ms;
+	--motion-duration-picker-format: 220ms;
+	--motion-duration-picker-slider-slide: 260ms;
+	--motion-duration-picker-slider-scale: 200ms;
+	--motion-duration-picker-slider-fade: 110ms;
+	--motion-delay-contrast-preview-body: 40ms;
+	--motion-delay-contrast-preview-ui: 70ms;
+	--motion-delay-contrast-tag: 70ms;
+	--motion-delay-contrast-stats: 20ms;
+	--motion-delay-contrast-stat1: 30ms;
+	--motion-delay-contrast-stat2: 40ms;
+	--motion-delay-contrast-stat3: 60ms;
+	--motion-delay-contrast-stat4: 80ms;
+	--motion-delay-add-rotate: 30ms;
+	--motion-delay-picker-control: 30ms;
+	--motion-delay-picker-slider2: 15ms;
+	--motion-delay-picker-slider3: 35ms;
+	--motion-delay-picker-slider4: 50ms;
 	--motion-ease-out: cubic-bezier(0, 0, 0.58, 1);
 	--motion-ease-swift: cubic-bezier(0.514, -0.002, 0.251, 1);
 	--motion-ease-settle: cubic-bezier(0, 0, 0.58, 1);
@@ -229,6 +263,12 @@
 	--motion-ease-row-out: cubic-bezier(0.55, 0, 0.7, 2.2);
 	--motion-ease-row-out-scale: cubic-bezier(0.5, 0, 0.85, 0.48);
 	--motion-ease-row-out-fade: cubic-bezier(0.5, 0, 0.91, 0.45);
+	--motion-ease-add-bubble-in: cubic-bezier(0, 0, 0.206, 0.995);
+	--motion-ease-add-vector-in: cubic-bezier(0, 0, 0.189, 0.991);
+	--motion-ease-add-bubble-out: cubic-bezier(0, 0, 0.409, 0.994);
+	--motion-ease-add-vector-out: cubic-bezier(0.002, 0, 0, 1.005);
+	--motion-ease-picker-control-rise: cubic-bezier(0.3, -1.2, 0.16, 1.01);
+	--motion-ease-format-morph: cubic-bezier(0.42, 0, 0.58, 1);
 }
 
 /* ---------------- Light app theme ---------------- */

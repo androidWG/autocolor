@@ -358,43 +358,50 @@
 @utility motion-contrast-preview {
 	animation:
 		motion-slide-in-top var(--motion-duration-contrast-group) var(--motion-ease-content) backwards,
-		motion-fade-in 320ms var(--motion-ease-fade) backwards;
+		motion-fade-in var(--motion-duration-contrast-preview-fade) var(--motion-ease-fade) backwards;
 
 	&[data-preview='body'] {
-		animation-delay: 60ms, 60ms;
+		animation-delay:
+			var(--motion-delay-contrast-preview-body), var(--motion-delay-contrast-preview-body);
 	}
 
 	&[data-preview='ui'] {
-		animation-delay: 100ms, 100ms;
+		animation-delay:
+			var(--motion-delay-contrast-preview-ui), var(--motion-delay-contrast-preview-ui);
 	}
 }
 
 @utility motion-contrast-tag {
 	animation:
-		motion-fade-in 320ms var(--motion-ease-fade) 100ms backwards,
-		motion-tag-rise 800ms var(--motion-ease-content) 100ms backwards,
-		motion-tag-scale 640ms var(--motion-ease-content) 100ms backwards,
-		motion-tag-rotate var(--motion-duration-contrast-tag) var(--motion-ease-content) 100ms backwards;
+		motion-fade-in var(--motion-duration-contrast-tag-fade) var(--motion-ease-fade)
+			var(--motion-delay-contrast-tag) backwards,
+		motion-tag-rise var(--motion-duration-contrast-tag-rise) var(--motion-ease-content)
+			var(--motion-delay-contrast-tag) backwards,
+		motion-tag-scale var(--motion-duration-contrast-tag-scale) var(--motion-ease-content)
+			var(--motion-delay-contrast-tag) backwards,
+		motion-tag-rotate var(--motion-duration-contrast-tag) var(--motion-ease-content)
+			var(--motion-delay-contrast-tag) backwards;
 }
 
 @utility motion-contrast-stats {
-	animation: motion-fade-in var(--motion-duration-contrast) var(--motion-ease-out) 30ms backwards;
+	animation: motion-fade-in var(--motion-duration-contrast) var(--motion-ease-out)
+		var(--motion-delay-contrast-stats) backwards;
 }
 
 @utility motion-contrast-stat {
-	animation: motion-focus-swipe var(--motion-duration-contrast) var(--motion-ease-out) 50ms
-		backwards;
+	animation: motion-focus-swipe var(--motion-duration-contrast) var(--motion-ease-out)
+		var(--motion-delay-contrast-stat1) backwards;
 
 	&:nth-child(2) {
-		animation-delay: 60ms;
+		animation-delay: var(--motion-delay-contrast-stat2);
 	}
 
 	&:nth-child(3) {
-		animation-delay: 80ms;
+		animation-delay: var(--motion-delay-contrast-stat3);
 	}
 
 	&:nth-child(4) {
-		animation-delay: 100ms;
+		animation-delay: var(--motion-delay-contrast-stat4);
 	}
 }
 

@@ -115,6 +115,7 @@ test('keyboard picker flow suppresses shortcuts and keeps the picker open on fie
 	await page.getByRole('button', { name: 'Close colour picker' }).click();
 	await expect(dialog).toHaveCount(0);
 	await expect(card.locator('button[aria-label="Edit"]')).toBeFocused();
+	await expect(card.locator('[data-picker-frame]')).toHaveCount(0);
 });
 
 test('kit gallery keeps corner handles and their shadows clear of neighboring cards', async ({

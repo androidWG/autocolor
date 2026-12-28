@@ -77,6 +77,7 @@ test('full mouse flow for lock, shades, picker, remove, add, reorder and copy', 
 	).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog', { name: 'Colour picker' })).toHaveCount(0);
+	await expect(first.locator('[data-picker-frame]')).toHaveCount(0);
 	await first.hover();
 	await expect(first.locator('button[aria-label="Edit"]')).toHaveAttribute(
 		'aria-expanded',
@@ -195,6 +196,7 @@ test('keyboard-only flow reaches controls and actions, activates them and restor
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveCount(0);
 	await expect(edit).toBeFocused();
+	await expect(firstCard.locator('[data-picker-frame]')).toHaveCount(0);
 
 	// Tab reaches the Actions contrast button as well.
 	const contrastAction = firstCard.getByRole('button', { name: 'Check contrast' });

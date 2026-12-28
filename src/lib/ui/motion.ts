@@ -28,17 +28,69 @@ export const MOTION_EASE = {
 	in: 'cubic-bezier(0.42, 0, 1, 1)',
 	rowOut: 'cubic-bezier(0.55, 0, 0.7, 2.2)',
 	rowOutScale: 'cubic-bezier(0.5, 0, 0.85, 0.48)',
-	rowOutFade: 'cubic-bezier(0.5, 0, 0.91, 0.45)'
+	rowOutFade: 'cubic-bezier(0.5, 0, 0.91, 0.45)',
+	addBubbleIn: 'cubic-bezier(0, 0, 0.206, 0.995)',
+	addVectorIn: 'cubic-bezier(0, 0, 0.189, 0.991)',
+	addBubbleOut: 'cubic-bezier(0, 0, 0.409, 0.994)',
+	addVectorOut: 'cubic-bezier(0.002, 0, 0, 1.005)',
+	pickerControlRise: 'cubic-bezier(0.3, -1.2, 0.16, 1.01)',
+	formatMorph: 'cubic-bezier(0.42, 0, 0.58, 1)'
 } as const;
 
 /** Named durations in milliseconds mirrored by `--motion-duration-*` in tokens.css. */
 export const MOTION_DURATION = {
 	fast: 150,
 	controls: 300,
-	contrast: 400,
-	contrastGroup: 480,
-	contrastTag: 720
+	contrast: 300,
+	contrastGroup: 360,
+	contrastPreviewFade: 240,
+	contrastTag: 300,
+	contrastTagRise: 300,
+	contrastTagScale: 260,
+	contrastTagFade: 140,
+	addBubble: 180,
+	addVector: 140,
+	addPlus: 180,
+	addRotate: 180,
+	addFadeOut: 150,
+	pickerFrame: 450,
+	pickerFrameFade: 300,
+	pickerHandleSlide: 450,
+	pickerHandleScale: 350,
+	pickerHandleFade: 180,
+	pickerControlSlide: 420,
+	pickerControlScale: 330,
+	pickerControlFade: 165,
+	pickerFormat: 220,
+	pickerSliderSlide: 260,
+	pickerSliderScale: 200,
+	pickerSliderFade: 110
 } as const;
+
+/** Named delays in milliseconds mirrored by `--motion-delay-*` in tokens.css. */
+export const MOTION_DELAY = {
+	contrastPreviewBody: 40,
+	contrastPreviewUi: 70,
+	contrastTag: 70,
+	contrastStats: 20,
+	contrastStat1: 30,
+	contrastStat2: 40,
+	contrastStat3: 60,
+	contrastStat4: 80,
+	addRotate: 30,
+	pickerControl: 30,
+	pickerSlider2: 15,
+	pickerSlider3: 35,
+	pickerSlider4: 50
+} as const;
+
+/** Format-change slider stagger delays (ms), indexed by slider slot (1-based in CSS). */
+export const PICKER_SLIDER_DELAYS = [
+	0,
+	MOTION_DELAY.pickerSlider2,
+	MOTION_DELAY.pickerSlider3,
+	MOTION_DELAY.pickerSlider4
+] as const;
 
 /** Persistent Svelte spring presets from the redesign prototype. */
 export const SPRING_PRESETS = {
@@ -105,6 +157,42 @@ export function effectiveDuration(durationMs: number, reducedMotion: boolean): n
 /** Reduced motion collapses stagger/delay schedules to instant. */
 export function effectiveDelay(delayMs: number, reducedMotion: boolean): number {
 	return reducedMotion ? 0 : delayMs;
+}
+
+/** Hard bound for every motion sequence from trigger to settled state. */
+export const MOTION_SEQUENCE_CAP_MS = 450;
+
+/** Add Color is smaller interaction choreography inside this target window. */
+export const ADD_COLOR_SEQUENCE_MIN_MS = 180;
+export const ADD_COLOR_SEQUENCE_MAX_MS = 250;
+
+export interface MotionSequencePart {
+	duration: number;
+	delay?: number;
+}
+
+/** Longest trigger-relative end time among a sequence's parts (delays counted). */
+export function sequenceSpanMs(parts: readonly MotionSequencePart[]): number {
+	return parts.reduce((span, part) => Math.max(span, (part.delay ?? 0) + part.duration), 0);
+}
+
+/** Whether a sequence settles within `cap` milliseconds (delays and staggers counted). */
+export function sequenceWithinCap(
+	parts: readonly MotionSequencePart[],
+	cap: number = MOTION_SEQUENCE_CAP_MS
+): boolean {
+	return sequenceSpanMs(parts) <= cap;
+}
+
+/** Picker frame close visual duration; the frame unmounts after this. */
+export const PICKER_FRAME_EXIT_MS = Math.max(
+	MOTION_DURATION.pickerFrame,
+	MOTION_DURATION.pickerFrameFade
+);
+
+/** Reduced motion unmounts the leaving picker frame immediately. */
+export function pickerFrameExitMs(reducedMotion: boolean): number {
+	return effectiveDuration(PICKER_FRAME_EXIT_MS, reducedMotion);
 }
 
 /** Dropdown row stagger delays (ms) from the Figma Animation page. */

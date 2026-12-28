@@ -7,7 +7,6 @@
 	import GripIcon from '@lucide/svelte/icons/grip';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import LockOpenIcon from '@lucide/svelte/icons/lock-open';
-	import PlusIcon from '@lucide/svelte/icons/plus';
 	import Rows3Icon from '@lucide/svelte/icons/rows-3';
 	import SquarePenIcon from '@lucide/svelte/icons/square-pen';
 	import XIcon from '@lucide/svelte/icons/x';
@@ -16,8 +15,10 @@
 	import { nearestColorName } from '#lib/color/color-names';
 	import { overlayToneFor } from '#lib/state/overlay';
 	import { cn } from '#lib/ui/cn';
+	import { pickerFrameExitMs, prefersReducedMotion } from '#lib/ui/motion';
 	import { SPLIT_OUTER_NOTCH_DEPTH, SPLIT_OUTER_NOTCH_WIDTH } from '#lib/ui/notch';
 	import { controlsState, dropTarget, moveTarget } from '#lib/ui/swatch-controls';
+	import AddColorBubble from '#lib/components/palette/AddColorBubble.svelte';
 	import SwatchSurface from '#lib/components/palette/SwatchSurface.svelte';
 	import BasicContrastPill from '#lib/components/palette/BasicContrastPill.svelte';
 	import ContrastView from '#lib/components/palette/ContrastView.svelte';
@@ -106,7 +107,12 @@
 		onShadeSelect
 	}: Props = $props();
 
+	type PickerPhase = 'closed' | 'entering' | 'open' | 'leaving';
+
 	let pickerOpen = $state(false);
+	let pickerPhase = $state<PickerPhase>('closed');
+	let pickerExitTimer: ReturnType<typeof setTimeout> | null = null;
+	let pickerEnterFrame: number | null = null;
 	let rootEl = $state<HTMLDivElement | null>(null);
 	let editButton = $state<HTMLButtonElement | null>(null);
 	let shadesButton = $state<HTMLButtonElement | null>(null);
@@ -170,6 +176,9 @@
 	let controlsCollapsed = $derived(controls === 'locked-rest');
 	let splitControlsOpen = $derived(isSplit && !pickerOpen && controls === 'open');
 	let overlayTone = $derived(overlayToneFor(hex));
+	let pickerFrameState = $derived(
+		pickerPhase === 'entering' ? 'entering' : pickerPhase === 'leaving' ? 'leaving' : 'open'
+	);
 
 	const controlsTether = Tooltip.createTether<GlassTooltipPayload>();
 	const actionsTether = Tooltip.createTether<GlassTooltipPayload>();
@@ -180,12 +189,12 @@
 		'material-swatch-button relative grid shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent';
 
 	$effect(() => {
-		if (isDragging && interactive) pickerOpen = false;
+		if (isDragging && interactive) resetPickerImmediately();
 	});
 
 	$effect(() => {
 		if (!interactive) {
-			pickerOpen = false;
+			resetPickerImmediately();
 			shadesOpen = false;
 			isDragging = false;
 			dropSide = null;
@@ -199,13 +208,31 @@
 		wasSplit = splitNow;
 	});
 
+	let previousView: string | undefined = undefined;
+	$effect(() => {
+		const current = view;
+		if (previousView !== undefined && previousView !== current) {
+			resetPickerImmediately();
+		}
+		previousView = current;
+	});
+
 	$effect(() => {
 		if (pickerOpen && !pickerWasOpen) {
 			pickerWasOpen = true;
-			void tick().then(() => pickerFrame?.focus());
+			void tick().then(() => {
+				if (pickerOpen) pickerFrame?.focus();
+			});
 		} else if (!pickerOpen) {
 			pickerWasOpen = false;
 		}
+	});
+
+	$effect(() => {
+		return () => {
+			clearPickerEnterFrame();
+			clearPickerExitTimer();
+		};
 	});
 
 	$effect(() => {
@@ -223,13 +250,75 @@
 		};
 	});
 
-	function closePicker(refocus = false) {
+	function clearPickerEnterFrame() {
+		if (pickerEnterFrame !== null) {
+			cancelAnimationFrame(pickerEnterFrame);
+			pickerEnterFrame = null;
+		}
+	}
+
+	function clearPickerExitTimer() {
+		if (pickerExitTimer !== null) {
+			clearTimeout(pickerExitTimer);
+			pickerExitTimer = null;
+		}
+	}
+
+	function resetPickerImmediately() {
+		clearPickerEnterFrame();
+		clearPickerExitTimer();
 		pickerOpen = false;
+		pickerPhase = 'closed';
+	}
+
+	function schedulePickerExit() {
+		clearPickerExitTimer();
+		pickerExitTimer = setTimeout(() => {
+			pickerExitTimer = null;
+			if (pickerPhase === 'leaving' && !pickerOpen) pickerPhase = 'closed';
+		}, pickerFrameExitMs(false));
+	}
+
+	function openPicker() {
+		if (pickerOpen) {
+			shadesOpen = false;
+			return;
+		}
+		clearPickerEnterFrame();
+		clearPickerExitTimer();
+		shadesOpen = false;
+		pickerOpen = true;
+		if (prefersReducedMotion() || pickerPhase === 'leaving') {
+			pickerPhase = 'open';
+			return;
+		}
+		pickerPhase = 'entering';
+		void tick().then(() => {
+			if (pickerPhase !== 'entering' || !pickerOpen) return;
+			pickerEnterFrame = requestAnimationFrame(() => {
+				pickerEnterFrame = null;
+				if (pickerPhase === 'entering' && pickerOpen) pickerPhase = 'open';
+			});
+		});
+	}
+
+	function closePicker(refocus = false) {
+		clearPickerEnterFrame();
+		pickerOpen = false;
+		if (pickerPhase === 'closed') {
+			// Already settled; focus restoration still applies when requested.
+		} else if (prefersReducedMotion()) {
+			clearPickerExitTimer();
+			pickerPhase = 'closed';
+		} else if (pickerPhase === 'entering' || pickerPhase === 'open') {
+			pickerPhase = 'leaving';
+			schedulePickerExit();
+		}
 		if (refocus) void tick().then(() => editButton?.focus());
 	}
 
 	function openShades() {
-		pickerOpen = false;
+		resetPickerImmediately();
 		shadesOpen = true;
 		void tick().then(() => {
 			if (!shadesOpen) return;
@@ -252,8 +341,8 @@
 	}
 
 	function togglePicker() {
-		pickerOpen = !pickerOpen;
-		if (pickerOpen) shadesOpen = false;
+		if (pickerOpen) closePicker();
+		else openPicker();
 	}
 
 	const ESCAPE_OWNERS = 'input, textarea, select, [contenteditable="true"], [role="menu"]';
@@ -321,7 +410,7 @@
 		event.dataTransfer?.setData('text/plain', String(index));
 		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
 		isDragging = true;
-		pickerOpen = false;
+		resetPickerImmediately();
 	}
 
 	function endDrag() {
@@ -368,7 +457,7 @@
 		event.dataTransfer?.setData('text/plain', String(index));
 		event.dataTransfer?.setData(CONTRAST_DRAG_MIME, String(index));
 		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
-		pickerOpen = false;
+		resetPickerImmediately();
 		hovered = false;
 		onContrastDragStart?.();
 	}
@@ -456,6 +545,7 @@
 	data-locked={locked ? 'true' : 'false'}
 	data-shades-open={interactive && shadesOpen ? 'true' : undefined}
 	data-picker-open={interactive && pickerOpen ? 'true' : undefined}
+	data-picker-closing={interactive && pickerPhase === 'leaving' ? 'true' : undefined}
 	aria-disabled={disabled ? 'true' : undefined}
 	bind:this={rootEl}
 	onfocusin={(event) => {
@@ -622,15 +712,18 @@
 						{:else if isTweakSplit && tweak}
 							<SplitView kind="tweak" model={tweak} {onCopyHex} />
 						{/if}
-						{#if interactive && pickerOpen}
+						{#if interactive && pickerPhase !== 'closed'}
 							<div
 								bind:this={pickerFrame}
 								id={pickerContentId}
-								class="pointer-events-auto flex max-h-full min-h-0 w-full shrink flex-col items-center justify-center gap-2.5 px-6 outline-none"
+								class="material-picker-frame flex max-h-full min-h-0 w-full shrink flex-col items-center justify-center gap-2.5 px-6 outline-none"
 								role="dialog"
 								aria-label={m.picker_title()}
 								tabindex="-1"
 								data-picker-frame
+								data-picker-state={pickerFrameState}
+								inert={pickerPhase === 'leaving'}
+								aria-hidden={pickerPhase === 'leaving' ? 'true' : undefined}
 							>
 								<ColorPicker
 									value={hex}
@@ -658,15 +751,18 @@
 						<div
 							class="pointer-events-none flex size-full min-h-0 flex-col items-center justify-end gap-16 py-[76px]"
 						>
-							{#if interactive && pickerOpen}
+							{#if interactive && pickerPhase !== 'closed'}
 								<div
 									bind:this={pickerFrame}
 									id={pickerContentId}
-									class="pointer-events-auto flex max-h-full min-h-0 w-full shrink flex-col items-center justify-center gap-2.5 px-6 outline-none"
+									class="material-picker-frame flex max-h-full min-h-0 w-full shrink flex-col items-center justify-center gap-2.5 px-6 outline-none"
 									role="dialog"
 									aria-label={m.picker_title()}
 									tabindex="-1"
 									data-picker-frame
+									data-picker-state={pickerFrameState}
+									inert={pickerPhase === 'leaving'}
+									aria-hidden={pickerPhase === 'leaving' ? 'true' : undefined}
 								>
 									<ColorPicker
 										value={hex}
@@ -831,24 +927,7 @@
 		<GlassTooltipGroup tether={actionsTether} />
 	{/if}
 
-	{#if interactive && !pickerOpen && !isShades && index < total - 1}
-		<GlassTooltip label={m.tool_add()}>
-			{#snippet trigger(props)}
-				<button
-					{...props}
-					type="button"
-					class={cn(
-						'absolute top-1/2 right-0 z-30 grid size-[68px] translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-app-bg text-app-ink shadow-[var(--elevation-medium)] transition-[opacity,scale] duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
-						hovered
-							? 'scale-100 opacity-100'
-							: 'scale-90 opacity-0 focus-visible:scale-100 focus-visible:opacity-100'
-					)}
-					aria-label={m.tool_add()}
-					onclick={onAdd}
-				>
-					<PlusIcon size={32} strokeWidth={2} aria-hidden="true" />
-				</button>
-			{/snippet}
-		</GlassTooltip>
+	{#if interactive && !pickerOpen && pickerPhase === 'closed' && !isShades && index < total - 1}
+		<AddColorBubble revealed={hovered} {onAdd} />
 	{/if}
 </div>

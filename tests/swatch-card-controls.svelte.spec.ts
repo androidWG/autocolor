@@ -336,9 +336,13 @@ describe('SwatchCard controls', () => {
 			screen.container.querySelector<HTMLButtonElement>(
 				'button[aria-label="Add colour between these two colours"]'
 			)!;
+		const addBubble = () => addButton().closest<HTMLElement>('.material-add-bubble')!;
+		const addPlus = () => addBubble().querySelector<HTMLElement>('.material-add-bubble-plus')!;
+		expect(addBubble().dataset.addState).toBe('closed');
 		await page.elementLocator(card).hover();
 		const button = addButton();
-		await expect.poll(() => getComputedStyle(button).opacity).toBe('1');
+		await expect.poll(() => addBubble().dataset.addState).toBe('open');
+		await expect.poll(() => getComputedStyle(addPlus()).opacity).toBe('1');
 		expect(button.getAttribute('title')).toBeNull();
 		expect(document.querySelector('[title]')).toBeNull();
 
@@ -350,8 +354,10 @@ describe('SwatchCard controls', () => {
 
 		await page.elementLocator(document.body).hover({ position: { x: 1, y: 1 } });
 		await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+		await expect.poll(() => addBubble().dataset.addState).toBe('closed');
 		addButton().focus();
-		await expect.poll(() => getComputedStyle(addButton()).opacity).toBe('1');
+		await expect.poll(() => addBubble().dataset.addState).toBe('open');
+		await expect.poll(() => getComputedStyle(addPlus()).opacity).toBe('1');
 		await expect.element(page.getByRole('tooltip')).toBeVisible();
 		await expect
 			.element(page.getByRole('tooltip'))
