@@ -4,12 +4,12 @@
 	"agents": {
 		"designer": {
 			"permissions": [
-				{ "action": "shell", "resource": "*pnpm test*", "effect": "ask" },
-				{ "action": "shell", "resource": "*pnpm run test*", "effect": "ask" },
-				{ "action": "shell", "resource": "*vitest *", "effect": "ask" },
-				{ "action": "shell", "resource": "*playwright test *", "effect": "ask" },
-				{ "action": "shell", "resource": "*pnpm *verify*", "effect": "ask" },
-				{ "action": "shell", "resource": "*scripts/verify.ts*", "effect": "ask" },
+				{ "action": "shell", "resource": "*pnpm test*", "effect": "deny" },
+				{ "action": "shell", "resource": "*pnpm run test*", "effect": "deny" },
+				{ "action": "shell", "resource": "*vitest *", "effect": "deny" },
+				{ "action": "shell", "resource": "*playwright test *", "effect": "deny" },
+				{ "action": "shell", "resource": "*pnpm *verify*", "effect": "deny" },
+				{ "action": "shell", "resource": "*scripts/verify.ts*", "effect": "deny" },
 				{
 					"action": "shell",
 					"resource": "pnpm exec vitest --run tests/*.spec.ts",
@@ -24,12 +24,12 @@
 		},
 		"fixer": {
 			"permissions": [
-				{ "action": "shell", "resource": "*pnpm test*", "effect": "ask" },
-				{ "action": "shell", "resource": "*pnpm run test*", "effect": "ask" },
-				{ "action": "shell", "resource": "*vitest *", "effect": "ask" },
-				{ "action": "shell", "resource": "*playwright test *", "effect": "ask" },
-				{ "action": "shell", "resource": "*pnpm *verify*", "effect": "ask" },
-				{ "action": "shell", "resource": "*scripts/verify.ts*", "effect": "ask" },
+				{ "action": "shell", "resource": "*pnpm test*", "effect": "deny" },
+				{ "action": "shell", "resource": "*pnpm run test*", "effect": "deny" },
+				{ "action": "shell", "resource": "*vitest *", "effect": "deny" },
+				{ "action": "shell", "resource": "*playwright test *", "effect": "deny" },
+				{ "action": "shell", "resource": "*pnpm *verify*", "effect": "deny" },
+				{ "action": "shell", "resource": "*scripts/verify.ts*", "effect": "deny" },
 				{
 					"action": "shell",
 					"resource": "pnpm exec vitest --run tests/*.spec.ts",
