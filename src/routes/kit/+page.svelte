@@ -87,6 +87,8 @@
 	}
 	let dialogLightOpen = $state(false);
 	let dialogDarkOpen = $state(false);
+	let dialogLightMode = $state<'danger' | 'neutral' | 'disabled'>('danger');
+	let dialogDarkMode = $state<'danger' | 'neutral' | 'disabled'>('danger');
 	let notchOpen = $state(false);
 	let sliderValues = $state<TweakDraft>({
 		hue: 0,
@@ -127,9 +129,14 @@
 		updatePersistedTheme(preference);
 	}
 
-	function openDialog(theme: AppTheme) {
-		if (theme === 'light') dialogLightOpen = true;
-		else dialogDarkOpen = true;
+	function openDialog(theme: AppTheme, mode: 'danger' | 'neutral' | 'disabled') {
+		if (theme === 'light') {
+			dialogLightMode = mode;
+			dialogLightOpen = true;
+		} else {
+			dialogDarkMode = mode;
+			dialogDarkOpen = true;
+		}
 	}
 </script>
 
@@ -138,7 +145,7 @@
 </svelte:head>
 
 {#snippet primitiveShowcase(theme: AppTheme)}
-	<section class="flex flex-col gap-4">
+	<section class="flex flex-col gap-4" data-kit-panel={theme} data-kit-section="controls">
 		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
 			{m.kit_section_controls()}
 		</h3>
@@ -148,6 +155,8 @@
 			<Button tone="danger">{m.kit_button_danger()}</Button>
 			<Button variant="clear" tone="danger">{m.kit_button_danger_clear()}</Button>
 			<Button disabled>{m.kit_button_disabled()}</Button>
+			<Button tone="danger" disabled>{m.kit_button_disabled()}</Button>
+			<Button variant="clear" tone="danger" disabled>{m.kit_button_disabled()}</Button>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
 			<IconButton icon={CopyIcon} label={m.kit_icon_copy()} />
@@ -156,6 +165,12 @@
 			<IconButton icon={GlassesIcon} label={m.kit_icon_colorblind()} size="sm" />
 			<IconButton icon={CopyIcon} label={m.kit_icon_copy()} variant="glass" size="sm" />
 			<IconButton icon={SettingsIcon} label={m.kit_icon_settings()} disabled />
+		</div>
+		<div class="flex flex-wrap items-center gap-2" data-kit-tooltip-sides>
+			<IconButton icon={CopyIcon} label={m.kit_icon_copy()} tooltipSide="top" />
+			<IconButton icon={ContrastIcon} label={m.kit_icon_contrast()} tooltipSide="right" />
+			<IconButton icon={GlassesIcon} label={m.kit_icon_colorblind()} tooltipSide="bottom" />
+			<IconButton icon={SettingsIcon} label={m.kit_icon_settings()} tooltipSide="left" />
 		</div>
 		<div class="flex flex-wrap items-start gap-6">
 			<Slider
@@ -212,7 +227,7 @@
 		</div>
 	</section>
 
-	<section class="flex flex-col gap-4">
+	<section class="flex flex-col gap-4" data-kit-panel={theme} data-kit-section="overlay">
 		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
 			{m.kit_section_overlay()}
 		</h3>
@@ -220,59 +235,61 @@
 		<div class="grid gap-4 lg:grid-cols-2">
 			{#each swatches as swatch (swatch.hex)}
 				{@const tone = overlayToneFor(swatch.hex)}
-				<SwatchSurface
-					hex={swatch.hex}
-					{notchOpen}
-					notchWidth={SWATCH_NOTCH_WIDTH.medium}
-					class="h-56 w-full"
-				>
-					<SwatchOverlay hex={swatch.hex} class="flex h-full flex-col justify-between p-4">
-						<div class="flex items-center gap-2">
-							<IconButton
-								icon={CopyIcon}
-								label={m.kit_icon_copy()}
-								variant="glass"
-								size="sm"
-								tooltipSide="bottom"
-							/>
-							<IconButton
-								icon={ContrastIcon}
-								label={m.kit_icon_contrast()}
-								size="sm"
-								tooltipSide="bottom"
-							/>
-						</div>
-						<div class="flex items-center gap-2">
-							<DropdownSmall
-								{tone}
-								value={format}
-								options={formatOptions}
-								triggerLabel={m.picker_format_label()}
-								onValueChange={(next: string) => {
-									format = next;
-								}}
-							/>
-							<DropdownSmall
-								{tone}
-								value={format}
-								options={formatOptions}
-								triggerLabel={m.picker_format_label()}
-								onValueChange={() => {}}
-								disabled
-							/>
-						</div>
-						<div class="flex flex-wrap items-center gap-2">
-							<ColorCode hex={swatch.hex} />
-							<ColorCode hex={swatch.hex} variant="transparent" />
-							<ColorName name={swatch.name} />
-						</div>
-					</SwatchOverlay>
-				</SwatchSurface>
+				<div class="contents" data-kit-overlay={tone}>
+					<SwatchSurface
+						hex={swatch.hex}
+						{notchOpen}
+						notchWidth={SWATCH_NOTCH_WIDTH.medium}
+						class="h-56 w-full"
+					>
+						<SwatchOverlay hex={swatch.hex} class="flex h-full flex-col justify-between p-4">
+							<div class="flex items-center gap-2">
+								<IconButton
+									icon={CopyIcon}
+									label={m.kit_icon_copy()}
+									variant="glass"
+									size="sm"
+									tooltipSide="bottom"
+								/>
+								<IconButton
+									icon={ContrastIcon}
+									label={m.kit_icon_contrast()}
+									size="sm"
+									tooltipSide="bottom"
+								/>
+							</div>
+							<div class="flex items-center gap-2">
+								<DropdownSmall
+									{tone}
+									value={format}
+									options={formatOptions}
+									triggerLabel={m.picker_format_label()}
+									onValueChange={(next: string) => {
+										format = next;
+									}}
+								/>
+								<DropdownSmall
+									{tone}
+									value={format}
+									options={formatOptions}
+									triggerLabel={m.picker_format_label()}
+									onValueChange={() => {}}
+									disabled
+								/>
+							</div>
+							<div class="flex flex-wrap items-center gap-2">
+								<ColorCode hex={swatch.hex} />
+								<ColorCode hex={swatch.hex} variant="transparent" />
+								<ColorName name={swatch.name} />
+							</div>
+						</SwatchOverlay>
+					</SwatchSurface>
+				</div>
 			{/each}
 		</div>
 	</section>
 
-	<section class="flex flex-col gap-4">
+	<section class="flex flex-col gap-4" data-kit-panel={theme} data-kit-section="picker">
 		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
 			{m.kit_section_picker()}
 		</h3>
@@ -310,7 +327,7 @@
 		</div>
 	</section>
 
-	<section class="flex flex-col gap-4">
+	<section class="flex flex-col gap-4" data-kit-panel={theme} data-kit-section="menu">
 		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
 			{m.kit_section_menu()}
 		</h3>
@@ -334,6 +351,14 @@
 			/>
 			<SelectMenu
 				value={methodGlass}
+				options={methodOptions}
+				onValueChange={() => {}}
+				triggerLabel={m.kit_menu_trigger()}
+				disabled
+			/>
+			<SelectMenu
+				variant="transparent"
+				value={methodTransparent}
 				options={methodOptions}
 				onValueChange={() => {}}
 				triggerLabel={m.kit_menu_trigger()}
@@ -371,7 +396,7 @@
 		</div>
 	</section>
 
-	<section class="flex flex-col gap-4">
+	<section class="flex flex-col gap-4" data-kit-panel={theme} data-kit-section="feedback">
 		<h3 class="font-display text-sm font-bold tracking-[0.02em] text-app-ink uppercase">
 			{m.kit_section_feedback()}
 		</h3>
@@ -390,7 +415,11 @@
 			<ColorCode hex="2274a5" variant="transparent" />
 		</GlassPanel>
 		<div class="flex flex-wrap items-center gap-2">
-			<Button onclick={() => openDialog(theme)}>{m.kit_dialog_open()}</Button>
+			<Button onclick={() => openDialog(theme, 'neutral')}>{m.kit_dialog_open_neutral()}</Button>
+			<Button onclick={() => openDialog(theme, 'disabled')}>
+				{m.kit_dialog_open_disabled()}
+			</Button>
+			<Button onclick={() => openDialog(theme, 'danger')}>{m.kit_dialog_open()}</Button>
 		</div>
 	</section>
 {/snippet}
@@ -494,8 +523,10 @@
 		title={m.kit_dialog_title()}
 		description={m.kit_dialog_description()}
 		cancelLabel={m.kit_dialog_close()}
-		confirmLabel={m.kit_dialog_confirm()}
-		confirmTone="danger"
+		confirmLabel={dialogLightMode === 'danger' ? m.kit_dialog_confirm() : m.nav_confirm()}
+		confirmTone={dialogLightMode === 'danger' ? 'danger' : 'neutral'}
+		cancelDisabled={dialogLightMode === 'disabled'}
+		confirmDisabled={dialogLightMode === 'disabled'}
 	/>
 </SurfaceProvider>
 
@@ -505,7 +536,9 @@
 		title={m.kit_dialog_title()}
 		description={m.kit_dialog_description()}
 		cancelLabel={m.kit_dialog_close()}
-		confirmLabel={m.kit_dialog_confirm()}
-		confirmTone="danger"
+		confirmLabel={dialogDarkMode === 'danger' ? m.kit_dialog_confirm() : m.nav_confirm()}
+		confirmTone={dialogDarkMode === 'danger' ? 'danger' : 'neutral'}
+		cancelDisabled={dialogDarkMode === 'disabled'}
+		confirmDisabled={dialogDarkMode === 'disabled'}
 	/>
 </SurfaceProvider>

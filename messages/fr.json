@@ -60,6 +60,8 @@
 	"kit_dialog_description": "Voulez-vous vraiment abandonner toutes les modifications de la palette ?",
 	"kit_dialog_body": "Voulez-vous vraiment abandonner toutes les modifications de la palette ?",
 	"kit_dialog_open": "Ouvrir la boîte de dialogue",
+	"kit_dialog_open_neutral": "Ouvrir la boîte de dialogue neutre",
+	"kit_dialog_open_disabled": "Ouvrir la boîte de dialogue avec actions désactivées",
 	"kit_dialog_confirm": "Abandonner",
 	"kit_dialog_close": "Annuler",
 	"notch_demo_title": "Prototype d’encoche",
