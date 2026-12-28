@@ -73,6 +73,73 @@ describe('GlassTooltip via IconButton', () => {
 		button.element().blur();
 		await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
 	});
+
+	it('places the tooltip on each requested side', async () => {
+		const sides = ['top', 'right', 'bottom', 'left'] as const;
+		for (const side of sides) {
+			const screen = await render(TooltipProvider, { label: `Tooltip ${side}`, side });
+			const button = page.getByRole('button', { name: `Tooltip ${side}` });
+			await button.hover();
+			const tooltip = page.getByRole('tooltip');
+			await expect.element(tooltip).toBeVisible();
+			await expect.element(tooltip).toHaveTextContent(`Tooltip ${side}`);
+			expect(tooltip.element().dataset.side).toBe(side);
+			await screen.unmount();
+			await page.elementLocator(document.body).hover({ position: { x: 1, y: 1 } });
+		}
+	});
+
+	it('keeps one dark tooltip material across app themes and overlay tones', async () => {
+		const contexts = [
+			{ theme: 'light', tone: 'dark' },
+			{ theme: 'light', tone: 'light' },
+			{ theme: 'dark', tone: 'dark' },
+			{ theme: 'dark', tone: 'light' }
+		] as const;
+		const root = document.documentElement;
+		let baseline: Record<string, string> | null = null;
+		try {
+			for (const { theme, tone } of contexts) {
+				root.dataset.theme = theme;
+				const screen = await render(TooltipProvider, {
+					label: 'Style probe',
+					theme,
+					tone
+				});
+				const button = page.getByRole('button', { name: 'Style probe' });
+				await button.hover();
+				const tooltip = page.getByRole('tooltip');
+				await expect.element(tooltip).toBeVisible();
+				const style = getComputedStyle(tooltip.element());
+				const snapshot = {
+					backgroundColor: style.backgroundColor,
+					color: style.color,
+					backdropFilter: style.backdropFilter,
+					borderRadius: style.borderRadius,
+					boxShadow: style.boxShadow,
+					fontFamily: style.fontFamily,
+					fontSize: style.fontSize,
+					lineHeight: style.lineHeight,
+					pointerEvents: style.pointerEvents
+				};
+				expect(snapshot.pointerEvents).toBe('none');
+				expect(snapshot.backgroundColor).toBe('rgba(0, 0, 0, 0.65)');
+				expect(snapshot.color).toBe('rgb(245, 245, 245)');
+				expect(snapshot.backdropFilter).toBe('blur(8px)');
+				expect(snapshot.borderRadius).toBe('8px');
+				expect(snapshot.fontSize).toBe('13px');
+				expect(snapshot.lineHeight).toBe('18px');
+				expect(snapshot.fontFamily.toLowerCase()).toContain('dm sans');
+				expect(snapshot.boxShadow).not.toBe('none');
+				if (!baseline) baseline = snapshot;
+				else expect(snapshot, `${theme}/${tone}`).toEqual(baseline);
+				await screen.unmount();
+				await page.elementLocator(document.body).hover({ position: { x: 1, y: 1 } });
+			}
+		} finally {
+			delete root.dataset.theme;
+		}
+	});
 });
 
 describe('singleton tooltip groups', () => {

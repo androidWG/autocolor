@@ -60,6 +60,8 @@
 	"kit_dialog_description": "Tem a certeza de que pretende descartar todas as alterações à paleta?",
 	"kit_dialog_body": "Tem a certeza de que pretende descartar todas as alterações à paleta?",
 	"kit_dialog_open": "Abrir diálogo",
+	"kit_dialog_open_neutral": "Abrir diálogo neutro",
+	"kit_dialog_open_disabled": "Abrir diálogo com ações desativadas",
 	"kit_dialog_confirm": "Descartar",
 	"kit_dialog_close": "Cancelar",
 	"notch_demo_title": "Protótipo de entalhe",

@@ -125,6 +125,21 @@ describe('ColorPicker layout', () => {
 		expect(handle.style.top).toBe('11%');
 	});
 
+	it('shows an app-accent focus-visible ring on the pad without changing its geometry', async () => {
+		const screen = await render(ColorPickerHarness, { value: '2274a5', theme: 'light' });
+		const pad = screen.getByRole('slider', { name: 'Saturation and brightness' }).element();
+		expect(getComputedStyle(pad).outlineStyle).toBe('none');
+		expect(pad.getBoundingClientRect()).toMatchObject({ width: 200, height: 130 });
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).toBe(pad);
+		const style = getComputedStyle(pad);
+		expect(style.outlineStyle).toBe('solid');
+		expect(style.outlineWidth).toBe('2px');
+		expect(style.outlineOffset).toBe('2px');
+		expect(style.outlineColor).toBe('rgb(75, 83, 243)');
+		expect(pad.getBoundingClientRect()).toMatchObject({ width: 200, height: 130 });
+	});
+
 	it('keeps the dropdown trigger light-ink while the list follows the supplied overlay tone', async () => {
 		const screen = await render(ColorPickerHarness, { theme: 'dark', tone: 'light' });
 		const trigger = screen.container.querySelector<HTMLElement>(

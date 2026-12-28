@@ -133,7 +133,7 @@
 			<div
 				{@attach observeOverflow}
 				data-overflowing={overflowing ? 'true' : 'false'}
-				class="material-option-list-scroller min-h-0 [scrollbar-width:none] overscroll-contain"
+				class="material-option-list-scroller min-h-0 overscroll-contain"
 			>
 				<div class="w-max min-w-full">{@render children()}</div>
 			</div>

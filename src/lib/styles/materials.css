@@ -180,7 +180,7 @@
 		--material-stroke-base: var(--glass-stroke-subtle);
 		--material-blur: 0px;
 		--material-backdrop: none;
-		--material-fill-hover: var(--glass-bg-dark);
+		--material-fill-hover: var(--glass-dark-bg);
 		--material-stroke-base-hover: var(--glass-stroke-light);
 		--material-disabled-opacity: 0.4;
 	}
@@ -231,10 +231,10 @@
 	}
 
 	.material-button[data-variant='clear'][data-tone='danger'] {
-		--material-ink: var(--ink-light);
-		--material-fill-hover: var(--glass-danger-light);
-		--material-shine-hover: var(--shine-light);
-		--material-stroke-base-hover: #ffffff1a;
+		--material-ink: var(--button-clear-danger-ink);
+		--material-fill-hover: var(--button-clear-danger-fill-hover);
+		--material-shine-hover: var(--button-clear-danger-shine-hover);
+		--material-stroke-base-hover: var(--button-clear-danger-stroke-base-hover);
 		--material-shadow-hover: var(--elevation-medium);
 	}
 
@@ -325,10 +325,12 @@
 
 	.material-option-list[data-variant='glass'] {
 		--material-fill: var(--scheme-menu-fill);
+		--option-list-fade-fill: var(--scheme-menu-fill);
 	}
 
 	.material-option-list[data-variant='transparent'] {
 		--material-fill: var(--scheme-menu-transparent-fill);
+		--option-list-fade-fill: var(--scheme-menu-transparent-fill);
 	}
 
 	.material-option-list[data-size='sm'] {
@@ -352,11 +354,19 @@
 	}
 
 	.material-option-list-fade[data-fade='top'] {
-		background-image: linear-gradient(to bottom, var(--scheme-menu-fill) 0%, transparent 15%);
+		background-image: linear-gradient(
+			to bottom,
+			var(--option-list-fade-fill, var(--scheme-menu-fill)) 0%,
+			transparent 15%
+		);
 	}
 
 	.material-option-list-fade[data-fade='bottom'] {
-		background-image: linear-gradient(to top, var(--scheme-menu-fill) 0%, transparent 15%);
+		background-image: linear-gradient(
+			to top,
+			var(--option-list-fade-fill, var(--scheme-menu-fill)) 0%,
+			transparent 15%
+		);
 	}
 
 	.material-option-list[data-fade-top='true'] .material-option-list-fade[data-fade='top'],
@@ -366,13 +376,24 @@
 
 	.material-option-row {
 		@apply material;
+		cursor: default;
 		--material-blur: 0px;
 		--material-backdrop: none;
 		--material-ink: var(--scheme-ink);
+		--material-ink-disabled: var(--scheme-ink-disabled);
+		--material-fill-disabled: transparent;
 		--material-fill-hover: var(--scheme-transparent-hover-fill);
 		--material-shine-hover: var(--scheme-shine);
 		--material-stroke-base-hover: var(--scheme-shine-base);
 		--material-shadow-hover: var(--elevation-light);
+	}
+
+	.material-option-row[data-disabled] {
+		cursor: not-allowed;
+	}
+
+	.material-option-row[data-disabled] > :is(span, svg) {
+		opacity: 0.4;
 	}
 
 	.material-slider-thumb {
@@ -840,22 +861,26 @@
 		mix-blend-mode: overlay;
 	}
 
-	.material-picker-sliders {
+	.material-picker-sliders,
+	.material-option-list-scroller {
 		scrollbar-width: thin;
-		scrollbar-color: var(--picker-scrollbar-thumb) transparent;
+		scrollbar-color: var(--scrollbar-thumb) transparent;
 	}
 
-	.material-picker-sliders::-webkit-scrollbar {
+	.material-picker-sliders::-webkit-scrollbar,
+	.material-option-list-scroller::-webkit-scrollbar {
 		width: 4px;
 	}
 
-	.material-picker-sliders::-webkit-scrollbar-track {
+	.material-picker-sliders::-webkit-scrollbar-track,
+	.material-option-list-scroller::-webkit-scrollbar-track {
 		background: transparent;
 	}
 
-	.material-picker-sliders::-webkit-scrollbar-thumb {
+	.material-picker-sliders::-webkit-scrollbar-thumb,
+	.material-option-list-scroller::-webkit-scrollbar-thumb {
 		border-radius: 9999px;
-		background-color: var(--picker-scrollbar-thumb);
+		background-color: var(--scrollbar-thumb);
 	}
 
 	.material-picker-pad {

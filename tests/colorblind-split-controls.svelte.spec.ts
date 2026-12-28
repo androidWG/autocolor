@@ -34,7 +34,7 @@ describe('SwatchCard colorblind split controls', () => {
 		await page.elementLocator(simulatedButton).hover();
 		const tooltip = page.getByRole('tooltip');
 		await expect.element(tooltip).toBeVisible();
-		await expect.element(tooltip).toHaveTextContent('Copy color Hex Code');
+		await expect.element(tooltip).toHaveTextContent('Copy color HEX code');
 		expect(card.querySelectorAll('[title]')).toHaveLength(0);
 	});
 });

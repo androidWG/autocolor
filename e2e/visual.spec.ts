@@ -1,11 +1,60 @@
 import { expect, test } from './helpers/fixtures';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { seed } from './helpers/state';
 import { hexFromRowLabel } from './helpers/shades';
 import { MOTION_TIMINGS, nextFrame, pauseAnimationsAt, settleAnimations } from './helpers/motion';
 
-async function seedVisual(page: Page, theme: 'light' | 'dark', overrides = {}) {
+type Theme = 'light' | 'dark';
+type Tone = 'light' | 'dark';
+
+async function seedVisual(page: Page, theme: Theme, overrides = {}) {
 	await seed(page, { theme, ...overrides });
+}
+
+async function openKit(page: Page, theme: Theme) {
+	await seedVisual(page, theme);
+	await page.goto(`${process.env.BASE_PATH ?? ''}/kit`);
+	await expect(page.getByRole('heading', { name: /Component kit preview/ })).toBeVisible();
+	await page.evaluate(() => document.fonts.ready);
+}
+
+function kitSection(page: Page, theme: Theme, section: string): Locator {
+	return page.locator(`[data-kit-panel="${theme}"][data-kit-section="${section}"]`);
+}
+
+function kitOverlay(page: Page, theme: Theme, tone: Tone): Locator {
+	return kitSection(page, theme, 'overlay').locator(`[data-kit-overlay="${tone}"]`);
+}
+
+async function center(page: Page, locator: Locator): Promise<void> {
+	await locator.evaluate((element) =>
+		element.scrollIntoView({ block: 'center', inline: 'center' })
+	);
+	await nextFrame(page);
+}
+
+async function viewportClip(page: Page, locators: Locator[], padding = 12) {
+	const boxes = await Promise.all(
+		locators.map((locator) =>
+			locator.evaluate((element) => {
+				const rect = element.getBoundingClientRect();
+				return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+			})
+		)
+	);
+	const viewport = await page.evaluate(() => ({
+		width: window.innerWidth,
+		height: window.innerHeight
+	}));
+	const left = Math.min(...boxes.map((box) => box.x));
+	const top = Math.min(...boxes.map((box) => box.y));
+	const right = Math.max(...boxes.map((box) => box.x + box.width));
+	const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+	const x = Math.max(0, Math.floor(left - padding));
+	const y = Math.max(0, Math.floor(top - padding));
+	const width = Math.min(viewport.width, Math.ceil(right + padding)) - x;
+	const height = Math.min(viewport.height, Math.ceil(bottom + padding)) - y;
+	return { x, y, width, height };
 }
 
 for (const theme of ['light', 'dark'] as const) {
@@ -304,6 +353,19 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(card).toHaveScreenshot(`swatch-disabled-${theme}.png`);
 	});
 
+	test(`disabled dark swatch (${theme})`, async ({ page }) => {
+		await seedVisual(page, theme, {
+			colours: ['e7eb90', '632b30', '1d2b2a', 'c16a48', 'ceb700'],
+			activeView: 'contrast',
+			contrastPair: [0, 1]
+		});
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').nth(2);
+		await expect(card).toHaveAttribute('data-view', 'disabled');
+		await page.evaluate(() => document.fonts.ready);
+		await expect(card).toHaveScreenshot(`swatch-disabled-dark-${theme}.png`);
+	});
+
 	for (const filter of ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const) {
 		test(`colorblind split ${filter} (${theme})`, async ({ page }) => {
 			await seedVisual(page, theme, {
@@ -438,6 +500,265 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 	});
 
+	for (const tone of ['dark', 'light'] as const) {
+		test(`kit dropdown small hover over ${tone} tone (${theme})`, async ({ page }) => {
+			await openKit(page, theme);
+			const trigger = kitOverlay(page, theme, tone).locator(
+				'button.material-dropdown-small-trigger:not([disabled])'
+			);
+			await expect(trigger).toBeEnabled();
+			await center(page, trigger);
+			await trigger.hover();
+			await expect(trigger).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.25)');
+			await expect(trigger).toHaveCSS('color', 'rgb(245, 245, 245)');
+			const clip = await viewportClip(page, [trigger], 24);
+			await expect(page).toHaveScreenshot(`kit-dropdown-small-hover-${tone}-${theme}.png`, {
+				clip
+			});
+		});
+
+		test(`kit dropdown small open over ${tone} tone (${theme})`, async ({ page }) => {
+			await openKit(page, theme);
+			const trigger = kitOverlay(page, theme, tone).locator(
+				'button.material-dropdown-small-trigger:not([disabled])'
+			);
+			await expect(trigger).toBeEnabled();
+			await center(page, trigger);
+			await trigger.click();
+			const menu = page.getByRole('menu');
+			await expect(menu).toBeVisible();
+			await expect(menu).toHaveAttribute('data-overlay-tone', tone);
+			await expect(menu).toHaveAttribute('data-fade-bottom', 'true');
+			await expect(menu).toHaveAttribute('data-settled', 'true');
+			await page.mouse.move(4, 4);
+			await expect(trigger).toHaveAttribute('data-state', 'open');
+			await expect(trigger).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.25)');
+			await expect(trigger).toHaveCSS('color', 'rgb(245, 245, 245)');
+			await expect(menu.getByRole('menuitemradio', { name: 'HEX' })).toHaveAttribute(
+				'aria-checked',
+				'true'
+			);
+			await settleAnimations(menu);
+			const clip = await viewportClip(page, [trigger, menu], 16);
+			await expect(page).toHaveScreenshot(`kit-dropdown-small-open-${tone}-${theme}.png`, {
+				clip
+			});
+		});
+
+		test(`kit tooltip over ${tone} tone (${theme})`, async ({ page }) => {
+			await openKit(page, theme);
+			const trigger = kitOverlay(page, theme, tone).getByRole('button', {
+				name: 'Copy color HEX code'
+			});
+			await center(page, trigger);
+			await trigger.hover();
+			const tooltip = page.getByRole('tooltip');
+			await expect(tooltip).toBeVisible();
+			await expect(tooltip).toHaveText('Copy color HEX code');
+			await expect(trigger).not.toHaveAttribute('data-state', 'closed');
+			await settleAnimations(tooltip);
+			const triggerBox = await trigger.boundingBox();
+			const tooltipBox = await tooltip.boundingBox();
+			if (!triggerBox || !tooltipBox) throw new Error('missing tooltip boxes');
+			expect(tooltipBox.y).toBeGreaterThanOrEqual(triggerBox.y + triggerBox.height);
+			const clip = await viewportClip(page, [trigger, tooltip], 12);
+			await expect(page).toHaveScreenshot(`kit-tooltip-${tone}-${theme}.png`, { clip });
+		});
+	}
+
+	for (const variant of ['glass', 'transparent'] as const) {
+		test(`kit select ${variant} closed hover (${theme})`, async ({ page }) => {
+			await openKit(page, theme);
+			const trigger = kitSection(page, theme, 'menu').locator(
+				`button.material-trigger[data-variant="${variant}"][aria-label^="Choose generate method"]:not([disabled])`
+			);
+			await expect(trigger).toBeEnabled();
+			await center(page, trigger);
+			await trigger.hover();
+			const hoverFill =
+				variant === 'transparent'
+					? 'rgba(0, 0, 0, 0.25)'
+					: theme === 'light'
+						? 'rgba(255, 255, 255, 0.6)'
+						: 'rgba(0, 0, 0, 0.4)';
+			await expect(trigger).toHaveCSS('background-color', hoverFill);
+			await expect(trigger).toHaveAttribute('data-state', 'closed');
+			const clip = await viewportClip(page, [trigger], 24);
+			await expect(page).toHaveScreenshot(`kit-select-${variant}-hover-${theme}.png`, { clip });
+		});
+
+		test(`kit select ${variant} open (${theme})`, async ({ page }) => {
+			await openKit(page, theme);
+			const trigger = kitSection(page, theme, 'menu').locator(
+				`button.material-trigger[data-variant="${variant}"][aria-label^="Choose generate method"]:not([disabled])`
+			);
+			await expect(trigger).toBeEnabled();
+			await center(page, trigger);
+			await trigger.click();
+			const menu = page.getByRole('menu');
+			await expect(menu).toBeVisible();
+			await expect(menu).toHaveAttribute('data-variant', variant);
+			await expect(menu).toHaveAttribute('data-settled', 'true');
+			await expect(trigger).toHaveAttribute('data-state', 'open');
+			const hoverFill =
+				variant === 'transparent'
+					? 'rgba(0, 0, 0, 0.25)'
+					: theme === 'light'
+						? 'rgba(255, 255, 255, 0.6)'
+						: 'rgba(0, 0, 0, 0.4)';
+			await expect(trigger).toHaveCSS('background-color', hoverFill);
+			await expect(menu.getByRole('menuitemradio', { name: 'Automatic' })).toHaveAttribute(
+				'aria-checked',
+				'true'
+			);
+			const hoveredRow = menu.getByRole('menuitemradio', { name: 'Monochromatic' });
+			await hoveredRow.hover();
+			await expect.poll(() => hoveredRow.getAttribute('data-highlighted')).not.toBeNull();
+			await settleAnimations(menu);
+			const clip = await viewportClip(page, [trigger, menu], 16);
+			await expect(page).toHaveScreenshot(`kit-select-${variant}-open-${theme}.png`, { clip });
+		});
+	}
+
+	test(`kit option list overflow (${theme})`, async ({ page }) => {
+		await openKit(page, theme);
+		const trigger = kitSection(page, theme, 'menu').getByRole('button', {
+			name: 'Scrollable menu'
+		});
+		await center(page, trigger);
+		await trigger.click();
+		const menu = page.getByRole('menu');
+		await expect(menu).toBeVisible();
+		await expect(menu).toHaveAttribute('data-overflow', 'true');
+		const scroller = menu.locator('.material-option-list-scroller');
+		await expect(scroller).toHaveAttribute('data-overflowing', 'true');
+		await expect(menu).toHaveAttribute('data-fade-top', 'false');
+		await expect(menu).toHaveAttribute('data-fade-bottom', 'true');
+		await expect(menu).toHaveAttribute('data-settled', 'true');
+		await expect(trigger).toHaveAttribute('data-state', 'open');
+		await page.mouse.move(4, 4);
+		await settleAnimations(menu);
+		const clip = await viewportClip(page, [trigger, menu], 16);
+		await expect(page).toHaveScreenshot(`kit-option-list-overflow-${theme}.png`, { clip });
+	});
+
+	test(`kit option list overflow scrolled (${theme})`, async ({ page }) => {
+		await openKit(page, theme);
+		const trigger = kitSection(page, theme, 'menu').getByRole('button', {
+			name: 'Scrollable menu'
+		});
+		await center(page, trigger);
+		await trigger.click();
+		const menu = page.getByRole('menu');
+		await expect(menu).toBeVisible();
+		await expect(menu).toHaveAttribute('data-settled', 'true');
+		const scroller = menu.locator('.material-option-list-scroller');
+		await expect(scroller).toHaveAttribute('data-overflowing', 'true');
+		await scroller.evaluate((element) => {
+			element.scrollTop = element.scrollHeight;
+		});
+		await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+		await expect(menu).toHaveAttribute('data-fade-top', 'true');
+		await expect(menu).toHaveAttribute('data-fade-bottom', 'false');
+		const disabledRow = menu.getByRole('menuitemradio', { name: 'Disabled' });
+		await expect(disabledRow).toBeVisible();
+		await expect(disabledRow).toHaveAttribute('aria-disabled', 'true');
+		await page.mouse.move(4, 4);
+		await settleAnimations(menu);
+		const clip = await viewportClip(page, [trigger, menu], 16);
+		await expect(page).toHaveScreenshot(`kit-option-list-overflow-scrolled-${theme}.png`, { clip });
+	});
+
+	test(`kit picker pad focus (${theme})`, async ({ page }) => {
+		await openKit(page, theme);
+		const picker = kitSection(page, theme, 'picker').locator(
+			'[data-kit-picker][data-kit-tone="dark"][data-kit-format="hex"]'
+		);
+		await center(page, picker);
+		const input = picker.getByRole('textbox', { name: 'Hex value' });
+		await input.click();
+		await expect(input).toBeFocused();
+		await page.keyboard.press('Shift+Tab');
+		const pad = picker.getByRole('slider', { name: 'Saturation and brightness' });
+		await expect(pad).toBeFocused();
+		expect(await pad.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+		const outlineColor = theme === 'light' ? 'rgb(75, 83, 243)' : 'rgb(123, 130, 255)';
+		await expect(pad).toHaveCSS('outline-style', 'solid');
+		await expect(pad).toHaveCSS('outline-width', '2px');
+		await expect(pad).toHaveCSS('outline-offset', '2px');
+		await expect(pad).toHaveCSS('outline-color', outlineColor);
+		const clip = await viewportClip(page, [picker], 12);
+		await expect(page).toHaveScreenshot(`kit-picker-pad-focus-${theme}.png`, { clip });
+	});
+
+	test(`kit dialog neutral (${theme})`, async ({ page }) => {
+		await openKit(page, theme);
+		await kitSection(page, theme, 'feedback')
+			.getByRole('button', { name: 'Open neutral dialog' })
+			.click();
+		const dialog = page.getByRole('dialog', { name: 'Confirm' });
+		await expect(dialog).toBeVisible();
+		await expect(dialog).toHaveAttribute('data-theme', theme);
+		const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+		const confirm = dialog.getByRole('button', { name: 'Confirm', exact: true });
+		await expect(cancel).toBeEnabled();
+		await expect(confirm).toBeEnabled();
+		await expect(confirm).toHaveAttribute('data-tone', 'neutral');
+		await settleAnimations(dialog);
+		const clip = await viewportClip(page, [dialog], 24);
+		await expect(page).toHaveScreenshot(`kit-dialog-neutral-${theme}.png`, { clip });
+	});
+
+	test(`kit dialog disabled (${theme})`, async ({ page }) => {
+		await openKit(page, theme);
+		await kitSection(page, theme, 'feedback')
+			.getByRole('button', { name: 'Open dialog with disabled actions' })
+			.click();
+		const dialog = page.getByRole('dialog', { name: 'Confirm' });
+		await expect(dialog).toBeVisible();
+		await expect(dialog).toHaveAttribute('data-theme', theme);
+		const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+		const confirm = dialog.getByRole('button', { name: 'Confirm', exact: true });
+		await expect(cancel).toBeDisabled();
+		await expect(confirm).toBeDisabled();
+		await expect(cancel).toHaveCSS('opacity', '0.4');
+		await expect(confirm).toHaveCSS('opacity', '0.4');
+		await settleAnimations(dialog);
+		const clip = await viewportClip(page, [dialog], 24);
+		await expect(page).toHaveScreenshot(`kit-dialog-disabled-${theme}.png`, { clip });
+	});
+
+	test(`kit button danger hover (${theme})`, async ({ page }) => {
+		await openKit(page, theme);
+		const button = kitSection(page, theme, 'controls').locator(
+			'button.material-button[data-variant="filled"][data-tone="danger"]:not([disabled])'
+		);
+		await expect(button).toBeEnabled();
+		await center(page, button);
+		await button.hover();
+		await expect(button).toHaveCSS('background-color', 'rgb(198, 54, 47)');
+		await expect(button).toHaveCSS('box-shadow', /rgb/);
+		const clip = await viewportClip(page, [button], 24);
+		await expect(page).toHaveScreenshot(`kit-button-danger-hover-${theme}.png`, { clip });
+	});
+
+	test(`kit button clear danger hover (${theme})`, async ({ page }) => {
+		await openKit(page, theme);
+		const button = kitSection(page, theme, 'controls').locator(
+			'button.material-button[data-variant="clear"][data-tone="danger"]:not([disabled])'
+		);
+		await expect(button).toBeEnabled();
+		await center(page, button);
+		await button.hover();
+		const hoverFill = theme === 'light' ? 'rgba(255, 255, 255, 0.35)' : 'rgba(198, 54, 47, 0.75)';
+		const ink = theme === 'light' ? 'rgb(198, 54, 47)' : 'rgb(245, 245, 245)';
+		await expect(button).toHaveCSS('background-color', hoverFill);
+		await expect(button).toHaveCSS('color', ink);
+		await expect(button).toHaveCSS('box-shadow', /rgb/);
+		const clip = await viewportClip(page, [button], 24);
+		await expect(page).toHaveScreenshot(`kit-button-danger-clear-hover-${theme}.png`, { clip });
+	});
+
 	test(`hovered swatch control shadow (${theme})`, async ({ page }) => {
 		await seedVisual(page, theme);
 		await page.goto('/');
@@ -448,6 +769,26 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(remove).not.toHaveCSS('box-shadow', 'none');
 		await expect(page.getByRole('tooltip')).toHaveText('Remove');
 		await expect(card).toHaveScreenshot(`swatch-remove-hover-${theme}.png`);
+	});
+
+	test(`swatch add tooltip (${theme})`, async ({ page }) => {
+		await seedVisual(page, theme);
+		await page.goto('/');
+		const card = page.locator('#palette [role="listitem"]').first();
+		await expect(card).toBeVisible();
+		await page.evaluate(() => document.fonts.ready);
+		await card.hover({ position: { x: 20, y: 220 } });
+		const add = card.getByRole('button', { name: 'Add colour between these two colours' });
+		await expect(add).toBeVisible();
+		await add.hover();
+		const tooltip = page.getByRole('tooltip');
+		await expect(tooltip).toBeVisible();
+		await expect(tooltip).toHaveText('Add colour between these two colours');
+		await expect(add).toHaveAttribute('aria-describedby', /./);
+		await expect(page.locator('[title]')).toHaveCount(0);
+		await settleAnimations(tooltip);
+		const clip = await viewportClip(page, [add, tooltip], 12);
+		await expect(page).toHaveScreenshot(`swatch-add-tooltip-${theme}.png`, { clip });
 	});
 
 	test(`picker format menu (${theme})`, async ({ page }) => {

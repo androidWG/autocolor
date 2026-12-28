@@ -814,18 +814,23 @@
 	{/if}
 
 	{#if interactive && !pickerOpen && !isShades && index < total - 1}
-		<button
-			type="button"
-			class={cn(
-				'absolute top-1/2 right-0 z-30 grid size-[68px] translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-app-bg text-app-ink shadow-[var(--elevation-medium)] transition-[opacity,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
-				hovered
-					? 'scale-100 opacity-100'
-					: 'scale-90 opacity-0 focus-visible:scale-100 focus-visible:opacity-100'
-			)}
-			aria-label={m.tool_add()}
-			onclick={onAdd}
-		>
-			<PlusIcon size={32} strokeWidth={2} aria-hidden="true" />
-		</button>
+		<GlassTooltip label={m.tool_add()}>
+			{#snippet trigger(props)}
+				<button
+					{...props}
+					type="button"
+					class={cn(
+						'absolute top-1/2 right-0 z-30 grid size-[68px] translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-app-bg text-app-ink shadow-[var(--elevation-medium)] transition-[opacity,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent',
+						hovered
+							? 'scale-100 opacity-100'
+							: 'scale-90 opacity-0 focus-visible:scale-100 focus-visible:opacity-100'
+					)}
+					aria-label={m.tool_add()}
+					onclick={onAdd}
+				>
+					<PlusIcon size={32} strokeWidth={2} aria-hidden="true" />
+				</button>
+			{/snippet}
+		</GlassTooltip>
 	{/if}
 </div>
