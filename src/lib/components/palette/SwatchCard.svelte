@@ -128,10 +128,13 @@
 	let controlsTransition = $state<'idle' | 'out' | 'in-arming' | 'in'>('idle');
 	let xMorphActive = $state(false);
 	let closeMorphPhase = $state<'idle' | 'measuring' | 'placed' | 'opening' | 'closing'>('idle');
-	let closeOffset = $state({ x: 0, y: 0 });
+	let closeOffset = $state({ x: 0, y: 0, scale: 1 });
 	let controlsExitTimer: ReturnType<typeof setTimeout> | null = null;
 	let controlsEnterFrame: number | null = null;
-	let pendingSourceCenter: { x: number; y: number } | null = null;
+	let pendingSourceCenter: { x: number; y: number; width: number } | null = null;
+	let controlsTooltipSuppressed = $state(false);
+	let pointerSuppressOrigin = { x: 0, y: 0 };
+	let keyboardCloseRefocus = false;
 	let shadesOpen = $state(false);
 	let isDragging = $state(false);
 	let dropSide = $state<'before' | 'after' | null>(null);
@@ -193,6 +196,7 @@
 	let pickerFrameState = $derived(
 		pickerPhase === 'entering' ? 'entering' : pickerPhase === 'leaving' ? 'leaving' : 'open'
 	);
+	let controlsTooltipBlocked = $derived(controlsTooltipSuppressed || pickerPhase === 'leaving');
 
 	const controlsTether = Tooltip.createTether<GlassTooltipPayload>();
 	const actionsTether = Tooltip.createTether<GlassTooltipPayload>();
@@ -265,6 +269,18 @@
 		};
 	});
 
+	$effect(() => {
+		if (!controlsTooltipSuppressed) return;
+		const origin = pointerSuppressOrigin;
+		const clearOnPointerMove = (event: PointerEvent) => {
+			if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 6) {
+				controlsTooltipSuppressed = false;
+			}
+		};
+		window.addEventListener('pointermove', clearOnPointerMove);
+		return () => window.removeEventListener('pointermove', clearOnPointerMove);
+	});
+
 	function clearPickerEnterFrame() {
 		if (pickerEnterFrame !== null) {
 			cancelAnimationFrame(pickerEnterFrame);
@@ -308,7 +324,7 @@
 		};
 	}
 
-	function closingCloseOffset(sourceCenter: { x: number; y: number }, wrap: HTMLElement) {
+	function closingCloseOffset(source: { x: number; y: number; width: number }, wrap: HTMLElement) {
 		const rect = wrap.getBoundingClientRect();
 		const own = translateOf(wrap);
 		const baseCenterX = rect.left + rect.width / 2 - own.x;
@@ -317,9 +333,19 @@
 		const parentCurrentY = frame ? translateOf(frame).y : 0;
 		const parentFinalY = frame ? -PICKER_FRAME_OFFSET_PX : 0;
 		return {
-			x: sourceCenter.x - baseCenterX,
-			y: sourceCenter.y - baseCenterY + parentCurrentY - parentFinalY
+			x: source.x - baseCenterX,
+			y: source.y - baseCenterY + parentCurrentY - parentFinalY,
+			scale: source.width / wrap.offsetWidth
 		};
+	}
+
+	function restoreKeyboardTooltip() {
+		void tick().then(() => {
+			if (pickerOpen || controlsTooltipSuppressed || pickerPhase !== 'closed') return;
+			if (!editButton || document.activeElement !== editButton) return;
+			if (!editButton.matches(':focus-visible') || !editButton.id) return;
+			controlsTether.open(editButton.id);
+		});
 	}
 
 	function resetPickerMotionState() {
@@ -327,7 +353,7 @@
 		controlsTransition = 'idle';
 		xMorphActive = false;
 		closeMorphPhase = 'idle';
-		closeOffset = { x: 0, y: 0 };
+		closeOffset = { x: 0, y: 0, scale: 1 };
 		pendingSourceCenter = null;
 	}
 
@@ -337,6 +363,8 @@
 		clearControlsTimers();
 		pickerOpen = false;
 		pickerPhase = 'closed';
+		controlsTooltipSuppressed = false;
+		keyboardCloseRefocus = false;
 		resetPickerMotionState();
 	}
 
@@ -347,6 +375,9 @@
 			if (pickerPhase === 'leaving' && !pickerOpen) {
 				pickerPhase = 'closed';
 				resetPickerMotionState();
+				const restoreTooltip = keyboardCloseRefocus;
+				keyboardCloseRefocus = false;
+				if (restoreTooltip) restoreKeyboardTooltip();
 			}
 		}, pickerFrameExitMs(false));
 	}
@@ -386,6 +417,9 @@
 		clearPickerEnterFrame();
 		clearPickerExitTimer();
 		shadesOpen = false;
+		controlsTether.close();
+		controlsTooltipSuppressed = false;
+		keyboardCloseRefocus = false;
 		if (prefersReducedMotion()) {
 			clearControlsTimers();
 			pickerOpen = true;
@@ -400,7 +434,7 @@
 			startControlsExit();
 			if (pickerCloseWrap && xMorphActive) {
 				closeMorphPhase = 'opening';
-				closeOffset = { x: 0, y: 0 };
+				closeOffset = { x: 0, y: 0, scale: 1 };
 			}
 			return;
 		}
@@ -409,11 +443,12 @@
 		pendingSourceCenter = sourceRect
 			? {
 					x: sourceRect.left + sourceRect.width / 2,
-					y: sourceRect.top + sourceRect.height / 2
+					y: sourceRect.top + sourceRect.height / 2,
+					width: sourceRect.width
 				}
 			: null;
 		xMorphActive = Boolean(pendingSourceCenter);
-		closeOffset = { x: 0, y: 0 };
+		closeOffset = { x: 0, y: 0, scale: 1 };
 		closeMorphPhase = pendingSourceCenter ? 'measuring' : 'idle';
 		startControlsExit();
 		pickerOpen = true;
@@ -425,7 +460,8 @@
 				const rect = wrap.getBoundingClientRect();
 				closeOffset = {
 					x: pendingSourceCenter.x - (rect.left + rect.width / 2),
-					y: pendingSourceCenter.y - (rect.top + rect.height / 2)
+					y: pendingSourceCenter.y - (rect.top + rect.height / 2),
+					scale: pendingSourceCenter.width / wrap.offsetWidth
 				};
 				closeMorphPhase = 'placed';
 				await tick();
@@ -438,22 +474,32 @@
 				pickerPhase = 'open';
 				if (wrap && pendingSourceCenter) {
 					closeMorphPhase = 'opening';
-					closeOffset = { x: 0, y: 0 };
+					closeOffset = { x: 0, y: 0, scale: 1 };
 				}
 			});
 		});
 	}
 
-	function closePicker(refocus = false) {
+	function closePicker(refocus = false, pointerPoint?: { x: number; y: number }) {
 		clearPickerEnterFrame();
 		pickerOpen = false;
+		controlsTether.close();
+		if (pointerPoint) {
+			controlsTooltipSuppressed = true;
+			pointerSuppressOrigin = pointerPoint;
+		} else {
+			controlsTooltipSuppressed = false;
+		}
+		keyboardCloseRefocus = refocus && !pointerPoint;
 		if (pickerPhase === 'closed') {
 			// Already settled; focus restoration still applies when requested.
+			keyboardCloseRefocus = false;
 		} else if (prefersReducedMotion()) {
 			clearPickerExitTimer();
 			clearControlsTimers();
 			pickerPhase = 'closed';
 			resetPickerMotionState();
+			keyboardCloseRefocus = false;
 		} else if (pickerPhase === 'entering' || pickerPhase === 'open') {
 			pickerPhase = 'leaving';
 			schedulePickerExit();
@@ -462,14 +508,18 @@
 				void tick().then(() => {
 					if (pickerOpen || pickerPhase !== 'leaving' || !xMorphActive) return;
 					const wrap = pickerCloseWrap;
-					const sourceCenter = pendingSourceCenter;
-					if (!wrap || !sourceCenter) return;
+					const source = pendingSourceCenter;
+					if (!wrap || !source) return;
 					closeMorphPhase = 'closing';
-					closeOffset = closingCloseOffset(sourceCenter, wrap);
+					closeOffset = closingCloseOffset(source, wrap);
 				});
 			}
 		}
 		if (refocus) void tick().then(() => editButton?.focus());
+	}
+
+	function closePickerFromClick(event: MouseEvent) {
+		closePicker(true, event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined);
 	}
 
 	function openShades() {
@@ -508,6 +558,7 @@
 
 	function cardKeydownCapture(event: KeyboardEvent) {
 		keyboardModality = true;
+		controlsTooltipSuppressed = false;
 		if (event.key !== 'Escape') return;
 		if (pickerOpen) {
 			if (targetOwnsEscape(event.target)) return;
@@ -528,6 +579,7 @@
 
 	function pickerKeydown(event: KeyboardEvent) {
 		keyboardModality = true;
+		controlsTooltipSuppressed = false;
 		const target = document.activeElement;
 		if (target instanceof Element && rootEl?.contains(target) && target.matches(':focus-visible')) {
 			focused = true;
@@ -549,7 +601,7 @@
 			(target instanceof Element && target.closest('[role="menu"]'))
 		)
 			return;
-		closePicker();
+		closePicker(false, { x: event.clientX, y: event.clientY });
 	}
 
 	function dragTriggerProps(props: Record<string, unknown>): Record<string, unknown> {
@@ -940,7 +992,7 @@
 										bind:this={pickerCloseWrap}
 										class="material-picker-close-wrap"
 										data-picker-x-morph={closeMorphPhase}
-										style="translate: {closeOffset.x}px {closeOffset.y}px;"
+										style="translate: {closeOffset.x}px {closeOffset.y}px; scale: {closeOffset.scale};"
 										inert={!pickerOpen}
 										aria-hidden={!pickerOpen ? 'true' : undefined}
 									>
@@ -951,7 +1003,7 @@
 											label={m.picker_close()}
 											tooltipTether={controlsTether}
 											class="material-picker-close pointer-events-auto text-scheme-ink"
-											onclick={() => closePicker(true)}
+											onclick={closePickerFromClick}
 										/>
 									</div>
 								</div>
@@ -1011,7 +1063,7 @@
 				bind:this={pickerCloseWrap}
 				class="material-picker-close-wrap"
 				data-picker-x-morph={closeMorphPhase}
-				style="translate: {closeOffset.x}px {closeOffset.y}px;"
+				style="translate: {closeOffset.x}px {closeOffset.y}px; scale: {closeOffset.scale};"
 				inert={!pickerOpen}
 				aria-hidden={!pickerOpen ? 'true' : undefined}
 			>
@@ -1022,7 +1074,7 @@
 					label={m.picker_close()}
 					tooltipTether={controlsTether}
 					class="material-picker-close text-scheme-ink"
-					onclick={() => closePicker(true)}
+					onclick={closePickerFromClick}
 				/>
 			</div>
 		</div>
@@ -1106,7 +1158,9 @@
 			{/if}
 		</div>
 
-		<GlassTooltipGroup tether={controlsTether} />
+		{#if !controlsTooltipBlocked}
+			<GlassTooltipGroup tether={controlsTether} />
+		{/if}
 		<GlassTooltipGroup tether={actionsTether} />
 	{/if}
 

@@ -944,7 +944,6 @@
 
 	.material-swatch-controls[data-picker-x-hidden='true'] [data-controls-role='remove'] {
 		visibility: hidden;
-		opacity: 0;
 		pointer-events: none;
 		transition: none;
 	}
@@ -959,7 +958,7 @@
 		opacity: 0;
 		pointer-events: none;
 		transition:
-			opacity var(--motion-duration-picker-controls) var(--motion-ease-picker-controls-fill),
+			opacity var(--motion-duration-picker-controls-out) var(--motion-ease-fade),
 			height var(--motion-duration-picker-controls) var(--motion-ease-picker-controls-collapse),
 			padding var(--motion-duration-picker-controls) var(--motion-ease-format-morph),
 			gap var(--motion-duration-picker-controls) var(--motion-ease-format-morph);
@@ -1012,19 +1011,20 @@
 		scale: 0.86;
 	}
 
-	/* Return: pill expands from 58 to 212px with one shared smooth ease-out;
-	   buttons fade/scale in their own layout slots, Shades -> Lock -> Edit. */
+	/* Return: pill expands from 58 to 212px after the picker card has faded out;
+	   buttons fade/scale in their own layout slots once the pill covers them,
+	   Shades -> Lock -> Edit. */
 	.material-swatch-controls[data-controls-picker-state='in'] {
 		overflow: hidden;
 		overflow: clip;
 		transition:
 			opacity var(--motion-duration-picker-controls-return) var(--motion-ease-out)
 				var(--motion-delay-picker-controls-return),
-			height var(--motion-duration-picker-controls-return) var(--motion-ease-out)
+			height var(--motion-duration-picker-controls-return) var(--motion-ease-picker-controls-fill)
 				var(--motion-delay-picker-controls-return),
-			padding var(--motion-duration-picker-controls-return) var(--motion-ease-out)
+			padding var(--motion-duration-picker-controls-return) var(--motion-ease-picker-controls-fill)
 				var(--motion-delay-picker-controls-return),
-			gap var(--motion-duration-picker-controls-return) var(--motion-ease-out)
+			gap var(--motion-duration-picker-controls-return) var(--motion-ease-picker-controls-fill)
 				var(--motion-delay-picker-controls-return);
 	}
 
@@ -1046,9 +1046,9 @@
 		scale: 1;
 		transition:
 			opacity var(--motion-duration-picker-control-return) var(--motion-ease-out)
-				calc(var(--motion-delay-picker-controls-return) + var(--picker-control-picker-delay)),
+				calc(var(--motion-delay-picker-control-return) + var(--picker-control-picker-delay)),
 			scale var(--motion-duration-picker-control-return) var(--motion-ease-out)
-				calc(var(--motion-delay-picker-controls-return) + var(--picker-control-picker-delay));
+				calc(var(--motion-delay-picker-control-return) + var(--picker-control-picker-delay));
 	}
 
 	.material-picker-frame {
@@ -1080,6 +1080,7 @@
 
 	.material-picker-frame[data-picker-state='leaving'] .material-picker-card {
 		opacity: 0;
+		transition: opacity var(--motion-duration-picker-card-out) var(--motion-ease-fade);
 	}
 
 	.material-picker-close-wrap {
@@ -1093,11 +1094,15 @@
 	}
 
 	.material-picker-close-wrap[data-picker-x-morph='opening'] {
-		transition: translate var(--motion-duration-picker-close-morph) var(--motion-ease-in);
+		transition:
+			translate var(--motion-duration-picker-close-morph) var(--motion-ease-in),
+			scale var(--motion-duration-picker-close-morph) var(--motion-ease-in);
 	}
 
 	.material-picker-close-wrap[data-picker-x-morph='closing'] {
-		transition: translate var(--motion-duration-picker-close-morph) var(--motion-ease-out);
+		transition:
+			translate var(--motion-duration-picker-close-morph) var(--motion-ease-out),
+			scale var(--motion-duration-picker-close-morph) var(--motion-ease-out);
 	}
 
 	.material-icon-button.material-picker-close {

@@ -102,6 +102,7 @@ export const MOTION_DURATION = {
 	addFadeOut: 150,
 	pickerFrame: 300,
 	pickerFrameFade: 300,
+	pickerCardOut: 160,
 	pickerHandleSlide: 450,
 	pickerHandleScale: 350,
 	pickerHandleFade: 180,
@@ -111,8 +112,9 @@ export const MOTION_DURATION = {
 	pickerCloseMorph: 300,
 	pickerCloseSurface: 400,
 	pickerControls: 400,
-	pickerControlsReturn: 280,
-	pickerControlReturn: 160,
+	pickerControlsOut: 120,
+	pickerControlsReturn: 200,
+	pickerControlReturn: 80,
 	pickerFormat: 220,
 	pickerSliderExit: 80,
 	pickerSliderSlide: 220,
@@ -132,8 +134,9 @@ export const MOTION_DELAY = {
 	contrastStat4: 80,
 	addRotate: 30,
 	pickerControl: 30,
-	pickerCardIn: 90,
-	pickerControlsReturn: 140,
+	pickerCardIn: 130,
+	pickerControlsReturn: 180,
+	pickerControlReturn: 280,
 	pickerControlExit1: 0,
 	pickerControlExit2: 30,
 	pickerControlExit3: 60,
@@ -246,9 +249,10 @@ export function sequenceWithinCap(
 export const PICKER_FRAME_OFFSET_PX = 40;
 
 /**
- * Leaving picker frame retention. Visual motion (frame translate, card fade and
- * close X handoff) finishes by 300ms; the inert frame stays mounted until 450ms so
- * the returning controls, close X handoff and mid-close reopen retarget settle.
+ * Leaving picker frame retention. Frame translate, card fade and close X handoff
+ * finish by 300ms; the returning pill and its buttons settle by 420ms, and the
+ * inert frame stays mounted until 450ms so the Remove handoff and mid-close
+ * reopen retarget are continuous.
  */
 export const PICKER_FRAME_EXIT_MS = 450;
 

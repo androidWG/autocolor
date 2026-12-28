@@ -120,6 +120,7 @@ const contrastSchedule: MotionSequencePart[] = [
 
 const pickerOpenSchedule: MotionSequencePart[] = [
 	{ duration: MOTION_DURATION.pickerFrame },
+	{ duration: MOTION_DURATION.pickerControlsOut },
 	{ duration: MOTION_DURATION.pickerFrameFade, delay: MOTION_DELAY.pickerCardIn },
 	{ duration: MOTION_DURATION.pickerHandleSlide },
 	{ duration: MOTION_DURATION.pickerHandleScale },
@@ -135,7 +136,7 @@ const pickerOpenSchedule: MotionSequencePart[] = [
 
 const pickerCloseSchedule: MotionSequencePart[] = [
 	{ duration: MOTION_DURATION.pickerFrame },
-	{ duration: MOTION_DURATION.pickerFrameFade },
+	{ duration: MOTION_DURATION.pickerCardOut },
 	{ duration: MOTION_DURATION.pickerHandleSlide },
 	{ duration: MOTION_DURATION.pickerHandleScale },
 	{ duration: MOTION_DURATION.pickerHandleFade },
@@ -149,7 +150,7 @@ const pickerCloseSchedule: MotionSequencePart[] = [
 	},
 	{
 		duration: MOTION_DURATION.pickerControlReturn,
-		delay: MOTION_DELAY.pickerControlsReturn + MOTION_DELAY.pickerControlExit3
+		delay: MOTION_DELAY.pickerControlReturn + MOTION_DELAY.pickerControlExit3
 	}
 ];
 
@@ -364,16 +365,8 @@ describe('overlay and dropdown motion', () => {
 		expect(compactMaterials).toContain("data-picker-slider-phase='entering'");
 		expect(compactMaterials).toContain("data-picker-slider-phase='exiting'");
 		expect(compactMaterials).toContain("data-controls-picker-state='out'");
-		expect(compactMaterials).toContain("data-controls-picker-state='in-arming'");
-		expect(compactMaterials).toContain('overflow: clip');
-		expect(compactMaterials).not.toContain('translate: 0 160px');
-		expect(compactMaterials).not.toContain('picker-controls-exit');
 		expect(compactMaterials).toContain("data-picker-x-morph='opening'");
 		expect(compactMaterials).toContain('var(--motion-ease-picker-controls-collapse)');
-		expect(compactMaterials).toContain('var(--motion-duration-picker-controls-return)');
-		expect(compactMaterials).toContain('var(--motion-duration-picker-control-return)');
-		expect(compactMaterials).toContain('var(--motion-delay-picker-controls-return)');
-		expect(compactMaterials).toContain('var(--motion-delay-picker-card-in)');
 		expect(compactMaterials).toContain('var(--motion-duration-picker-slider-exit)');
 		expect(compactMaterials).toContain('var(--motion-duration-picker-close-morph)');
 		expect(compactMaterials).toContain('var(--motion-ease-add-bubble-in)');

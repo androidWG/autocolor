@@ -222,6 +222,7 @@
 	--motion-duration-add-fade-out: 150ms;
 	--motion-duration-picker-frame: 300ms;
 	--motion-duration-picker-frame-fade: 300ms;
+	--motion-duration-picker-card-out: 160ms;
 	--motion-duration-picker-handle-slide: 450ms;
 	--motion-duration-picker-handle-scale: 350ms;
 	--motion-duration-picker-handle-fade: 180ms;
@@ -231,8 +232,9 @@
 	--motion-duration-picker-close-morph: 300ms;
 	--motion-duration-picker-close-surface: 400ms;
 	--motion-duration-picker-controls: 400ms;
-	--motion-duration-picker-controls-return: 280ms;
-	--motion-duration-picker-control-return: 160ms;
+	--motion-duration-picker-controls-out: 120ms;
+	--motion-duration-picker-controls-return: 200ms;
+	--motion-duration-picker-control-return: 80ms;
 	--motion-duration-picker-format: 220ms;
 	--motion-duration-picker-slider-exit: 80ms;
 	--motion-duration-picker-slider-slide: 220ms;
@@ -248,8 +250,9 @@
 	--motion-delay-contrast-stat4: 80ms;
 	--motion-delay-add-rotate: 30ms;
 	--motion-delay-picker-control: 30ms;
-	--motion-delay-picker-card-in: 90ms;
-	--motion-delay-picker-controls-return: 140ms;
+	--motion-delay-picker-card-in: 130ms;
+	--motion-delay-picker-controls-return: 180ms;
+	--motion-delay-picker-control-return: 280ms;
 	--motion-delay-picker-control-exit1: 0ms;
 	--motion-delay-picker-control-exit2: 30ms;
 	--motion-delay-picker-control-exit3: 60ms;
