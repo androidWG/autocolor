@@ -98,6 +98,12 @@ test('Add Color enter exposes the bounded 210ms choreography, single silhouette 
 	expect(geometry.plus?.height).toBeCloseTo(56, 1);
 	expect(geometry.group?.width).toBeCloseTo(68, 1);
 	expect(geometry.group?.height).toBeCloseTo(112.16, 1);
+	const centering = await card.evaluate((element) => {
+		const cardRect = element.getBoundingClientRect();
+		const bubbleRect = element.querySelector('.material-add-bubble')!.getBoundingClientRect();
+		return { cardRight: cardRect.right, center: bubbleRect.left + bubbleRect.width / 2 };
+	});
+	expect(centering.center).toBeCloseTo(centering.cardRight + 4, 1);
 	await expect.poll(() => shape.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
 	await expect
 		.poll(() => plus.evaluate((element) => getComputedStyle(element).rotate))
@@ -106,6 +112,42 @@ test('Add Color enter exposes the bounded 210ms choreography, single silhouette 
 
 	await button.click();
 	await expect(cards).toHaveCount(6);
+});
+
+test('Add Color centers on the 8px palette gap from 2 to 16 colours', async ({ page }) => {
+	await seed(page, { colours: ['e7eb90', '632b30'] });
+	await page.goto('/');
+	const cards = page.locator('#palette [role="listitem"]');
+	await expect(cards).toHaveCount(2);
+	await page.evaluate(() => document.fonts.ready);
+
+	for (let count = 2; count <= 16; count += 1) {
+		await expect(cards).toHaveCount(count);
+		await page.mouse.move(2, 2);
+		const card = cards.nth(0);
+		await card.hover({ position: { x: 20, y: 220 } });
+		const bubble = bubbleOf(card);
+		await expect(bubble).toHaveAttribute('data-add-state', 'open');
+		const geometry = await card.evaluate((element) => {
+			const cardRect = element.getBoundingClientRect();
+			const nextRect = element.nextElementSibling!.getBoundingClientRect();
+			const bubbleRect = element.querySelector('.material-add-bubble')!.getBoundingClientRect();
+			return {
+				cardRight: cardRect.right,
+				nextLeft: nextRect.left,
+				bubbleCenter: bubbleRect.left + bubbleRect.width / 2
+			};
+		});
+		expect(geometry.nextLeft - geometry.cardRight).toBeCloseTo(8, 1);
+		const gapCenter = (geometry.cardRight + geometry.nextLeft) / 2;
+		expect(gapCenter).toBeCloseTo(geometry.cardRight + 4, 1);
+		expect(geometry.bubbleCenter).toBeCloseTo(gapCenter, 1);
+
+		if (count < 16) {
+			await bubble.getByRole('button', { name: 'Add colour between these two colours' }).click();
+			await expect(cards).toHaveCount(count + 1);
+		}
+	}
 });
 
 test('Add Color exit is bounded at 180ms and rapid leave/re-enter retargets', async ({ page }) => {

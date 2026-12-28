@@ -10,7 +10,7 @@ import {
 } from './helpers/motion';
 
 const BASE_COLOURS = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
-const SLIDER_DELAYS = [0, 15, 35, 50] as const;
+const SLIDER_DELAYS = [0, 45, 90, 135] as const;
 
 async function seedPicker(page: Page, overrides: Record<string, unknown> = {}) {
 	await seed(page, { colours: BASE_COLOURS, ...overrides });
@@ -187,7 +187,7 @@ test('split picker frame stays absolutely positioned and in the top half while c
 	await expect(card.locator('.material-swatch-actions')).toBeVisible();
 });
 
-test('format change height and slider stagger stay within 310ms while shared dropdown timing is unchanged', async ({
+test('format change height and slider stagger stay within 395ms while shared dropdown timing is unchanged', async ({
 	page
 }) => {
 	await seedPicker(page);
@@ -197,7 +197,10 @@ test('format change height and slider stagger stay within 310ms while shared dro
 	const picker = frame.locator('.material-picker-card');
 	const sliders = picker.locator('.material-picker-sliders');
 	await expect(picker).toHaveAttribute('data-format', 'hex');
-	await expect(picker).not.toHaveAttribute('data-format-motion', /.*/);
+	await expect(sliders).toHaveAttribute('data-picker-sliders-state', 'idle');
+	expect(
+		zeroTransitionDurations(await transitionsOf(picker.locator('.material-picker-slider').first()))
+	).toBe(true);
 	expect(Math.round((await sliders.boundingBox())!.height)).toBe(31);
 
 	await frame.getByRole('button', { name: 'Colour format Hex' }).click();
@@ -220,7 +223,7 @@ test('format change height and slider stagger stay within 310ms while shared dro
 
 	await page.getByRole('menuitemradio', { name: 'HSB' }).click();
 	await expect(picker).toHaveAttribute('data-format', 'hsb');
-	await expect(picker).toHaveAttribute('data-format-motion', 'true');
+	await expect(sliders).toHaveAttribute('data-picker-sliders-state', 'open');
 	await expect(frame.getByRole('button', { name: 'Colour format HSB' })).toBeVisible();
 	const heightTransition = transitionFor(await transitionsOf(sliders), 'height');
 	expect(heightTransition.durationMs).toBeCloseTo(220, 0);
@@ -250,8 +253,8 @@ test('format change height and slider stagger stay within 310ms while shared dro
 			transitionEndMs([opacity])
 		);
 	}
-	expect(maxRowEnd).toBe(295);
-	expect(maxRowEnd).toBeLessThanOrEqual(310);
+	expect(maxRowEnd).toBe(350);
+	expect(maxRowEnd).toBeLessThanOrEqual(450);
 	await expect
 		.poll(() => sliders.evaluate((element) => getComputedStyle(element).height))
 		.toBe('101px');
@@ -266,14 +269,15 @@ test('format change height and slider stagger stay within 310ms while shared dro
 	await frame.getByRole('button', { name: 'Colour format HSB' }).click();
 	await page.getByRole('menuitemradio', { name: 'CMYK' }).click();
 	await expect(picker).toHaveAttribute('data-format', 'cmyk');
+	await expect(sliders).toHaveAttribute('data-picker-sliders-state', 'open');
 	await expect(wrappers).toHaveCount(4);
 	await expect(picker.getByRole('button', { name: /Colour format/ })).toHaveCount(1);
 	const fourthTransitions = await transitionsOf(wrappers.nth(3));
 	const fourthTranslate = transitionFor(fourthTransitions, 'translate');
 	expect(fourthTranslate.delayMs).toBeCloseTo(SLIDER_DELAYS[3], 0);
-	expect(transitionEndMs([fourthTranslate])).toBe(310);
-	expect(transitionEndMs([transitionFor(fourthTransitions, 'scale')])).toBe(250);
-	expect(transitionEndMs([transitionFor(fourthTransitions, 'opacity')])).toBe(160);
+	expect(transitionEndMs([fourthTranslate])).toBe(395);
+	expect(transitionEndMs([transitionFor(fourthTransitions, 'scale')])).toBe(335);
+	expect(transitionEndMs([transitionFor(fourthTransitions, 'opacity')])).toBe(245);
 	expect(transitionFor(await transitionsOf(sliders), 'height').durationMs).toBeCloseTo(220, 0);
 	await expect
 		.poll(() => sliders.evaluate((element) => getComputedStyle(element).height))
@@ -307,7 +311,7 @@ test('Color Picker and format change snap at 0ms under OS reduced motion', async
 	await frame.getByRole('button', { name: 'Colour format Hex' }).click();
 	await page.getByRole('menuitemradio', { name: 'HSB' }).click();
 	await expect(picker).toHaveAttribute('data-format', 'hsb');
-	await expect(picker).not.toHaveAttribute('data-format-motion', /.*/);
+	await expect(sliders).toHaveAttribute('data-picker-sliders-state', 'idle');
 	expect(zeroTransitionDurations(await transitionsOf(sliders))).toBe(true);
 	expect(Math.round((await sliders.boundingBox())!.height)).toBe(101);
 	expect(Math.round((await picker.boundingBox())!.height)).toBe(283);
@@ -346,7 +350,7 @@ test('Color Picker and format change snap at 0ms under the manual reduce-motion 
 	await frame.getByRole('button', { name: 'Colour format Hex' }).click();
 	await page.getByRole('menuitemradio', { name: 'RGB' }).click();
 	await expect(picker).toHaveAttribute('data-format', 'rgb');
-	await expect(picker).not.toHaveAttribute('data-format-motion', /.*/);
+	await expect(sliders).toHaveAttribute('data-picker-sliders-state', 'idle');
 	expect(zeroTransitionDurations(await transitionsOf(sliders))).toBe(true);
 	expect(Math.round((await sliders.boundingBox())!.height)).toBe(101);
 	expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);

@@ -892,7 +892,7 @@
 		color: var(--app-ink);
 		opacity: 0;
 		scale: 1.2;
-		rotate: 180deg;
+		rotate: 90deg;
 		transform-origin: center;
 	}
 
@@ -1020,40 +1020,38 @@
 		scale: 1;
 	}
 
-	.material-picker-card[data-format-motion='true'] .material-picker-slider {
+	.material-picker-sliders[data-picker-sliders-state='arming'] .material-picker-slider {
+		opacity: 0;
+		translate: 0 20px;
+		scale: 0.6;
+	}
+
+	.material-picker-sliders[data-picker-sliders-state='open'] .material-picker-slider {
 		transition:
 			translate var(--motion-duration-picker-slider-slide) var(--motion-ease-rise),
 			scale var(--motion-duration-picker-slider-scale) var(--motion-ease-pop),
 			opacity var(--motion-duration-picker-slider-fade) var(--motion-ease-reveal);
 	}
 
-	.material-picker-card[data-format-motion='true']
+	.material-picker-sliders[data-picker-sliders-state='open']
 		.material-picker-slider[data-picker-slider-index='2'] {
 		transition-delay:
 			var(--motion-delay-picker-slider2), var(--motion-delay-picker-slider2),
 			var(--motion-delay-picker-slider2);
 	}
 
-	.material-picker-card[data-format-motion='true']
+	.material-picker-sliders[data-picker-sliders-state='open']
 		.material-picker-slider[data-picker-slider-index='3'] {
 		transition-delay:
 			var(--motion-delay-picker-slider3), var(--motion-delay-picker-slider3),
 			var(--motion-delay-picker-slider3);
 	}
 
-	.material-picker-card[data-format-motion='true']
+	.material-picker-sliders[data-picker-sliders-state='open']
 		.material-picker-slider[data-picker-slider-index='4'] {
 		transition-delay:
 			var(--motion-delay-picker-slider4), var(--motion-delay-picker-slider4),
 			var(--motion-delay-picker-slider4);
-	}
-
-	@starting-style {
-		.material-picker-card[data-format-motion='true'] .material-picker-slider {
-			opacity: 0;
-			translate: 0 20px;
-			scale: 0.6;
-		}
 	}
 
 	.material-picker-card::before,
@@ -1102,7 +1100,7 @@
 
 	.material-picker-frame .material-picker-handle {
 		opacity: 0;
-		translate: -50% calc(-50% + 15px);
+		translate: -50% calc(-50% + 4px);
 		scale: 0.6;
 		transition:
 			opacity var(--motion-duration-picker-handle-fade) var(--motion-ease-reveal),

@@ -30,6 +30,11 @@ function wrappersOf(card: HTMLElement): HTMLElement[] {
 	return Array.from(card.querySelectorAll<HTMLElement>('.material-picker-slider'));
 }
 
+function translateYOf(element: HTMLElement): number {
+	const parts = getComputedStyle(element).translate.trim().split(/\s+/);
+	return Number.parseFloat(parts[1] ?? parts[0] ?? '0');
+}
+
 async function chooseFormat(name: string) {
 	await page.getByRole('button', { name: /Colour format/ }).click();
 	await page.getByRole('menuitemradio', { name }).click();
@@ -57,7 +62,7 @@ describe('ColorPicker format-change motion', () => {
 			const card = cardOf(screen.container);
 			const sliders = slidersOf(card);
 			expect(card.dataset.format).toBe(format);
-			expect(card.dataset.formatMotion).toBeUndefined();
+			expect(sliders.dataset.pickerSlidersState).toBe('idle');
 			expect(Math.round(sliders.getBoundingClientRect().height)).toBe(height);
 			expect(Math.round(card.getBoundingClientRect().height)).toBe(cardHeight);
 			const heightTransition = transitionFor(sliders, 'height')!;
@@ -76,11 +81,11 @@ describe('ColorPicker format-change motion', () => {
 		const card = cardOf(screen.container);
 		const sliders = slidersOf(card);
 		expect(card.dataset.format).toBe('hex');
+		expect(sliders.dataset.pickerSlidersState).toBe('idle');
 		expect(Math.round(sliders.getBoundingClientRect().height)).toBe(31);
 
 		await chooseFormat('HSB');
 		expect(card.dataset.format).toBe('hsb');
-		expect(card.dataset.formatMotion).toBe('true');
 		await expect.element(page.getByRole('button', { name: 'Colour format HSB' })).toBeVisible();
 		expect(Math.round(sliders.getBoundingClientRect().height)).toBeLessThan(101);
 
@@ -89,6 +94,24 @@ describe('ColorPicker format-change motion', () => {
 		expect(heightTransition.timing).toBe(MOTION_EASE.formatMorph);
 		expect(MOTION_DURATION.pickerFormat).toBeLessThan(MOTION_SEQUENCE_CAP_MS);
 
+		await nextAnimationFrame();
+		const heightAnimations = sliders
+			.getAnimations()
+			.filter(
+				(animation): animation is CSSTransition =>
+					'animationName' in animation === false &&
+					(animation as CSSTransition).transitionProperty === 'height'
+			);
+		expect(heightAnimations.length).toBeGreaterThan(0);
+		const heightAnimation = heightAnimations[0];
+		heightAnimation.pause();
+		heightAnimation.currentTime = 110;
+		const midHeight = parseFloat(getComputedStyle(sliders).height);
+		expect(midHeight).toBeGreaterThan(31);
+		expect(midHeight).toBeLessThan(101);
+		heightAnimation.play();
+
+		await expect.poll(() => sliders.dataset.pickerSlidersState).toBe('open');
 		const wrappers = wrappersOf(card);
 		expect(wrappers).toHaveLength(3);
 		expect(wrappers.map((wrapper) => wrapper.dataset.pickerSliderIndex)).toEqual(['1', '2', '3']);
@@ -116,35 +139,8 @@ describe('ColorPicker format-change motion', () => {
 				{ duration: opacity.ms, delay: opacity.delayMs }
 			];
 		});
-		expect(sequenceSpanMs(scheduled)).toBeCloseTo(295, 1);
+		expect(sequenceSpanMs(scheduled)).toBeCloseTo(350, 1);
 		expect(sequenceSpanMs(scheduled)).toBeLessThanOrEqual(MOTION_SEQUENCE_CAP_MS);
-
-		await nextAnimationFrame();
-		const heightAnimations = sliders
-			.getAnimations()
-			.filter(
-				(animation): animation is CSSTransition =>
-					'animationName' in animation === false &&
-					(animation as CSSTransition).transitionProperty === 'height'
-			);
-		expect(heightAnimations.length).toBeGreaterThan(0);
-		const heightAnimation = heightAnimations[0];
-		heightAnimation.pause();
-		heightAnimation.currentTime = 110;
-		const midHeight = parseFloat(getComputedStyle(sliders).height);
-		expect(midHeight).toBeGreaterThan(31);
-		expect(midHeight).toBeLessThan(101);
-		heightAnimation.play();
-
-		const wrapperAnimations = wrappers[0].getAnimations();
-		expect(wrapperAnimations.length).toBeGreaterThan(0);
-		const sliderAnimation = wrapperAnimations[0];
-		sliderAnimation.pause();
-		sliderAnimation.currentTime = 55;
-		const midOpacity = Number(getComputedStyle(wrappers[0]).opacity);
-		expect(midOpacity).toBeGreaterThan(0);
-		expect(midOpacity).toBeLessThan(1);
-		sliderAnimation.play();
 
 		await expect.poll(() => getComputedStyle(sliders).height).toBe('101px');
 		await expect.poll(() => getComputedStyle(wrappers[0]).opacity).toBe('1');
@@ -159,7 +155,52 @@ describe('ColorPicker format-change motion', () => {
 		await expect.element(hex).toHaveValue('AABBCC');
 	});
 
-	it('gives the fourth CMYK slider a 310ms maximum row span and retargets rapid format changes', async () => {
+	it('arms hidden slider rows for one frame, then opens into distinct staggered mid-flight values', async () => {
+		const screen = await render(ColorPickerHarness, { value: '2274a5' });
+		const card = cardOf(screen.container);
+		const sliders = slidersOf(card);
+		expect(sliders.dataset.pickerSlidersState).toBe('idle');
+
+		await screen.rerender({ value: '2274a5', format: 'cmyk' });
+		expect(card.dataset.format).toBe('cmyk');
+		expect(sliders.dataset.pickerSlidersState).toBe('arming');
+		const armedRows = wrappersOf(card);
+		expect(armedRows).toHaveLength(4);
+		for (const row of armedRows) {
+			const style = getComputedStyle(row);
+			expect(style.opacity).toBe('0');
+			expect(style.scale).toBe('0.6');
+			expect(translateYOf(row)).toBeCloseTo(20, 2);
+			expect(transitionFor(row, 'translate')).toBeNull();
+		}
+
+		await nextAnimationFrame();
+		expect(sliders.dataset.pickerSlidersState).toBe('open');
+		const rows = wrappersOf(card);
+		for (const row of rows) void getComputedStyle(row).opacity;
+		const rowAnimations = rows.map((row) => {
+			const animations = row.getAnimations();
+			for (const animation of animations) animation.pause();
+			return animations;
+		});
+		expect(rowAnimations.map((animations) => animations.length)).toEqual([3, 3, 3, 3]);
+		for (const animations of rowAnimations) {
+			for (const animation of animations) animation.currentTime = 140;
+		}
+		const values = rows.map((row) => ({
+			opacity: Number(getComputedStyle(row).opacity),
+			translateY: translateYOf(row)
+		}));
+		expect(new Set(values.map((value) => value.opacity)).size).toBe(4);
+		expect(new Set(values.map((value) => value.translateY.toFixed(3))).size).toBe(4);
+		expect(values.every((value) => value.opacity >= 0 && value.opacity <= 1)).toBe(true);
+		for (const animations of rowAnimations) {
+			for (const animation of animations) animation.play();
+		}
+		await screen.unmount();
+	});
+
+	it('gives the fourth CMYK slider a 395ms maximum row span and retargets rapid format changes', async () => {
 		const screen = await render(ColorPickerHarness, { value: '2274a5' });
 		const card = cardOf(screen.container);
 		const sliders = slidersOf(card);
@@ -169,6 +210,7 @@ describe('ColorPicker format-change motion', () => {
 		await chooseFormat('CMYK');
 		expect(card.dataset.format).toBe('cmyk');
 		expect(Math.round(sliders.getBoundingClientRect().height)).toBeLessThan(136);
+		await expect.poll(() => sliders.dataset.pickerSlidersState).toBe('open');
 		const wrappers = wrappersOf(card);
 		expect(wrappers).toHaveLength(4);
 		expect(wrappers.map((wrapper) => wrapper.dataset.pickerSliderIndex)).toEqual([
@@ -193,7 +235,7 @@ describe('ColorPicker format-change motion', () => {
 				).map((transition) => transition.ms + transition.delayMs)
 			)
 		);
-		expect(Math.max(...rowSpans)).toBe(310);
+		expect(Math.max(...rowSpans)).toBe(395);
 		expect(Math.max(...rowSpans)).toBeLessThanOrEqual(MOTION_SEQUENCE_CAP_MS);
 		expect(elementTransitionSpanMs(sliders)).toBeCloseTo(MOTION_DURATION.pickerFormat, 1);
 
@@ -247,7 +289,7 @@ describe('ColorPicker format-change motion', () => {
 				const sliders = slidersOf(card);
 				await chooseFormat('HSB');
 				expect(card.dataset.format).toBe('hsb');
-				expect(card.dataset.formatMotion).toBeUndefined();
+				expect(sliders.dataset.pickerSlidersState).toBe('idle');
 				expectZeroDurations(sliders);
 				expect(Math.round(sliders.getBoundingClientRect().height)).toBe(101);
 				expect(Math.round(card.getBoundingClientRect().height)).toBe(283);

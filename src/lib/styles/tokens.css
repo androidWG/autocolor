@@ -242,9 +242,9 @@
 	--motion-delay-contrast-stat4: 80ms;
 	--motion-delay-add-rotate: 30ms;
 	--motion-delay-picker-control: 30ms;
-	--motion-delay-picker-slider2: 15ms;
-	--motion-delay-picker-slider3: 35ms;
-	--motion-delay-picker-slider4: 50ms;
+	--motion-delay-picker-slider2: 45ms;
+	--motion-delay-picker-slider3: 90ms;
+	--motion-delay-picker-slider4: 135ms;
 	--motion-ease-out: cubic-bezier(0, 0, 0.58, 1);
 	--motion-ease-swift: cubic-bezier(0.514, -0.002, 0.251, 1);
 	--motion-ease-settle: cubic-bezier(0, 0, 0.58, 1);

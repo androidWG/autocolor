@@ -318,7 +318,7 @@ describe('overlay and dropdown motion', () => {
 	it('keeps Add Color and Color Picker recipes token-only with semantic state hooks', () => {
 		const newRecipes = ruleBodies(
 			materialsCss,
-			/\.material-(?:add-bubble|picker-frame|picker-enter|picker-handle|picker-sliders|picker-slider|picker-card)\b|@starting-style\s*\{/
+			/\.material-(?:add-bubble|picker-frame|picker-enter|picker-handle|picker-sliders|picker-slider|picker-card)\b/
 		);
 		expect(newRecipes.length).toBeGreaterThan(10);
 		expect(motionTokenViolations(newRecipes)).toEqual([]);
@@ -336,7 +336,9 @@ describe('overlay and dropdown motion', () => {
 		expect(compactMaterials).toContain('.material-add-bubble');
 		expect(compactMaterials).toContain('.material-picker-frame');
 		expect(compactMaterials).toContain('.material-picker-enter');
-		expect(compactMaterials).toContain('@starting-style');
+		expect(compactMaterials).not.toContain('@starting-style');
+		expect(compactMaterials).toContain("data-picker-sliders-state='arming'");
+		expect(compactMaterials).toContain("data-picker-sliders-state='open'");
 		expect(compactMaterials).toContain('var(--motion-ease-add-bubble-in)');
 		expect(compactMaterials).toContain('var(--motion-ease-add-bubble-out)');
 		expect(compactMaterials).toContain('.material-add-bubble-shape');
@@ -388,7 +390,7 @@ describe('shared motion presets, bounds and helpers', () => {
 		expect(cssDurations).toEqual(tsDurations);
 		expect(cssEases).toEqual(tsEases);
 		expect(cssDelays).toEqual(tsDelays);
-		expect(PICKER_SLIDER_DELAYS).toEqual([0, 15, 35, 50]);
+		expect(PICKER_SLIDER_DELAYS).toEqual([0, 45, 90, 135]);
 		expect(MOTION_SEQUENCE_CAP_MS).toBe(450);
 		expect(ADD_COLOR_SEQUENCE_MIN_MS).toBe(180);
 		expect(ADD_COLOR_SEQUENCE_MAX_MS).toBe(250);
@@ -412,7 +414,7 @@ describe('shared motion presets, bounds and helpers', () => {
 		expect(PICKER_FRAME_EXIT_MS).toBe(450);
 		expect(pickerFrameExitMs(false)).toBe(450);
 		expect(pickerFrameExitMs(true)).toBe(0);
-		expect(sequenceSpanMs(formatChangeSchedule)).toBe(310);
+		expect(sequenceSpanMs(formatChangeSchedule)).toBe(395);
 		for (const schedule of [
 			contrastSchedule,
 			pickerOpenSchedule,

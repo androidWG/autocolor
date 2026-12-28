@@ -90,7 +90,8 @@
 	let hexDraft = $state<string | null>(null);
 	let svActive = $state(false);
 	let formatRevision = $state(0);
-	let formatMotion = $state(false);
+	let slidersState = $state<'idle' | 'arming' | 'open'>('idle');
+	let slidersEl = $state<HTMLElement | null>(null);
 	const hintId = $props.id();
 	let parsedDraft = $derived(hexDraft === null ? null : normaliseHexInput(hexDraft));
 	let displayHex = $derived(hexDraft ?? current.toUpperCase());
@@ -98,8 +99,19 @@
 	function noteFormatChange(previousFormat: PickerColorFormat, nextFormat: PickerColorFormat) {
 		if (nextFormat === previousFormat) return;
 		formatRevision += 1;
-		formatMotion = !prefersReducedMotion();
+		slidersState = prefersReducedMotion() ? 'idle' : 'arming';
 	}
+
+	$effect(() => {
+		void formatRevision;
+		if (slidersState !== 'arming') return;
+		// Commit the hidden row styles before the next frame flips to open, starting transitions.
+		void slidersEl?.offsetHeight;
+		const frame = requestAnimationFrame(() => {
+			if (slidersState === 'arming') slidersState = 'open';
+		});
+		return () => cancelAnimationFrame(frame);
+	});
 
 	$effect(() => {
 		const incomingHex = formatHex(value).slice(1);
@@ -232,7 +244,6 @@
 	)}
 	data-overlay-tone="light"
 	data-format={session.format}
-	data-format-motion={formatMotion ? 'true' : undefined}
 	role="group"
 	aria-label={m.picker_title()}
 >
@@ -311,7 +322,11 @@
 			</div>
 		</div>
 	</div>
-	<div class="material-picker-sliders flex min-h-0 w-full flex-col gap-1 overflow-y-auto px-3">
+	<div
+		bind:this={slidersEl}
+		class="material-picker-sliders flex min-h-0 w-full flex-col gap-1 overflow-y-auto px-3"
+		data-picker-sliders-state={slidersState}
+	>
 		{#key formatRevision}
 			{#each channels as channel, index (channel.id)}
 				<div class="material-picker-slider shrink-0" data-picker-slider-index={index + 1}>

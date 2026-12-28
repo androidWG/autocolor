@@ -124,9 +124,9 @@ export const MOTION_DELAY = {
 	contrastStat4: 80,
 	addRotate: 30,
 	pickerControl: 30,
-	pickerSlider2: 15,
-	pickerSlider3: 35,
-	pickerSlider4: 50
+	pickerSlider2: 45,
+	pickerSlider3: 90,
+	pickerSlider4: 135
 } as const;
 
 /** Format-change slider stagger delays (ms), indexed by slider slot (1-based in CSS). */

@@ -56,6 +56,16 @@ describe('SwatchCard picker motion phase', () => {
 		await tick();
 		const frame = frameOf(card)!;
 		expect(frame.dataset.pickerState).toBe('entering');
+		const handle = frame.querySelector<HTMLElement>('.material-picker-handle')!;
+		expect(getComputedStyle(handle).opacity).toBe('0');
+		expect(getComputedStyle(handle).scale).toBe('0.6');
+		const hiddenHandleBox = handle.getBoundingClientRect();
+		const hiddenPadBox = frame
+			.querySelector<HTMLElement>('.material-picker-pad')!
+			.getBoundingClientRect();
+		const hiddenTargetY =
+			hiddenPadBox.top + hiddenPadBox.height * (Number.parseFloat(handle.style.top) / 100);
+		expect(hiddenHandleBox.top + hiddenHandleBox.height / 2 - hiddenTargetY).toBeCloseTo(4, 1);
 		await expect.poll(() => frame.dataset.pickerState).toBe('open');
 		await expect.poll(() => frameSettled(card)).toBe(true);
 
@@ -72,7 +82,6 @@ describe('SwatchCard picker motion phase', () => {
 		expect(frameOpacity.ms).toBeCloseTo(MOTION_DURATION.pickerFrameFade, 1);
 		expect(frameOpacity.timing).toBe(MOTION_EASE.fade);
 
-		const handle = frame.querySelector<HTMLElement>('.material-picker-handle')!;
 		const handleTranslate = transitionFor(handle, 'translate')!;
 		const handleScale = transitionFor(handle, 'scale')!;
 		const handleOpacity = transitionFor(handle, 'opacity')!;

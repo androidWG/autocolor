@@ -82,7 +82,7 @@
 
 <div
 	class={cn(
-		'material-add-bubble absolute top-1/2 right-0 z-30 h-[112.16px] w-[68px] translate-x-1/2 -translate-y-1/2',
+		'material-add-bubble absolute top-1/2 right-[-4px] z-30 h-[112.16px] w-[68px] translate-x-1/2 -translate-y-1/2',
 		className
 	)}
 	data-add-state={active ? 'open' : 'closed'}

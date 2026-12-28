@@ -53,7 +53,7 @@ describe('AddColorBubble shape and trigger state', () => {
 			const rootBox = root.getBoundingClientRect();
 			expect(rootBox.width).toBeCloseTo(68, 2);
 			expect(rootBox.height).toBeCloseTo(112.16, 2);
-			expect(rootBox.left + rootBox.width / 2).toBeCloseTo(hostBox.right, 1);
+			expect(rootBox.left + rootBox.width / 2).toBeCloseTo(hostBox.right + 4, 1);
 			expect(rootBox.top + rootBox.height / 2).toBeCloseTo(hostBox.top + hostBox.height / 2, 1);
 
 			const shapeBox = shape.getBoundingClientRect();
@@ -101,7 +101,7 @@ describe('AddColorBubble shape and trigger state', () => {
 		expect(getComputedStyle(shape).scale).toBe('1.2');
 		expect(path.getAttribute('d')).toBe(collapsedPath);
 		expect(getComputedStyle(plus).opacity).toBe('0');
-		expect(getComputedStyle(plus).rotate).toBe('180deg');
+		expect(getComputedStyle(plus).rotate).toBe('90deg');
 
 		await screen.rerender({ revealed: true, onAdd });
 		expect(root.dataset.addState).toBe('open');
@@ -281,7 +281,7 @@ describe('AddColorBubble bounded choreography', () => {
 				expect(getComputedStyle(shape).scale).toBe('1.2');
 				expect(path.getAttribute('d')).toBe(collapsedPath);
 				expect(getComputedStyle(plus).opacity).toBe('0');
-				expect(getComputedStyle(plus).rotate).toBe('180deg');
+				expect(getComputedStyle(plus).rotate).toBe('90deg');
 				expect(shape.getAnimations()).toHaveLength(0);
 
 				button.focus();
