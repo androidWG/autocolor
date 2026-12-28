@@ -13,7 +13,7 @@ import {
 import '../src/routes/layout.css';
 
 describe('SwatchCard Tweak split picker', () => {
-	it('updates the committed colour and live preview while both codes stay hidden, then restores copy on close', async () => {
+	it('keeps the bottom preview color code visible and copyable while the picker is open and updates it live', async () => {
 		const onCopyHex = vi.fn();
 		const onHexChange = vi.fn();
 		const screen = await render(TweakHarness, {
@@ -29,13 +29,15 @@ describe('SwatchCard Tweak split picker', () => {
 		const original = partOf(card, 'original');
 		const preview = partOf(card, 'preview');
 		expect(getComputedStyle(original).visibility).toBe('hidden');
-		expect(getComputedStyle(preview).visibility).toBe('hidden');
+		expect(getComputedStyle(original).opacity).toBe('0');
+		expect(getComputedStyle(preview).visibility).toBe('visible');
+		expect(getComputedStyle(preview).opacity).toBe('1');
 		const originalButton = copyButtonOf(original);
 		const previewButton = copyButtonOf(preview);
 		originalButton.focus();
 		expect(document.activeElement).not.toBe(originalButton);
 		previewButton.focus();
-		expect(document.activeElement).not.toBe(previewButton);
+		expect(document.activeElement).toBe(previewButton);
 
 		const hexInput = screen.getByLabelText('Hex value');
 		await hexInput.click();
@@ -52,8 +54,10 @@ describe('SwatchCard Tweak split picker', () => {
 			preview.querySelector('.sr-only')!.id
 		);
 		expect(getComputedStyle(original).visibility).toBe('hidden');
-		expect(getComputedStyle(preview).visibility).toBe('hidden');
+		expect(getComputedStyle(preview).visibility).toBe('visible');
 		expect(card.querySelectorAll('[title]')).toHaveLength(0);
+		previewButton.click();
+		expect(onCopyHex).toHaveBeenLastCalledWith(`#${editedPreview}`);
 
 		await screen.getByRole('button', { name: 'Close colour picker' }).click();
 		await expect.poll(() => card.dataset.pickerOpen).toBeUndefined();

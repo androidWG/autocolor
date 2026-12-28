@@ -180,7 +180,10 @@ for (const theme of ['light', 'dark'] as const) {
 			await expect(card.locator('[data-picker-frame]')).toBeVisible();
 			await expect(card).toHaveAttribute('data-picker-open', 'true');
 			await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
-			await expect(card.locator('[data-split-part="simulated"]')).toHaveCSS('visibility', 'hidden');
+			await expect(card.locator('[data-split-part="simulated"]')).toHaveCSS(
+				'visibility',
+				'visible'
+			);
 			await settleAnimations(card);
 			await expect(page).toHaveScreenshot(`colorblind-split-picker-open-${tone}-${theme}.png`, {
 				fullPage: true
@@ -625,7 +628,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(card.locator('[data-picker-frame]')).toBeVisible();
 		await expect(card).toHaveAttribute('data-picker-open', 'true');
 		await expect(card.locator('[data-split-part="original"]')).toHaveCSS('visibility', 'hidden');
-		await expect(card.locator('[data-split-part="preview"]')).toHaveCSS('visibility', 'hidden');
+		await expect(card.locator('[data-split-part="preview"]')).toHaveCSS('visibility', 'visible');
 		await settleAnimations(card);
 		await expect(page).toHaveScreenshot(`tweak-split-picker-open-${theme}.png`, {
 			fullPage: true

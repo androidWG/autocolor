@@ -1,6 +1,7 @@
 import { expect, test } from './helpers/fixtures';
 import type { Locator, Page } from '@playwright/test';
 import {
+	expectSplitHoverOuterNotch,
 	moveOutside,
 	readStored,
 	seedAndReload,
@@ -133,4 +134,15 @@ test('Tweak reuses colorblind split interactions and keeps the draft preview liv
 	const actionsBox = (await actions.boundingBox())!;
 	expect(actionsBox.width).toBeCloseTo(36, 0);
 	expect(actionsBox.height).toBeCloseTo(36, 0);
+	const controls = cards.nth(1).locator('.material-swatch-controls');
+	const originalPart = cards.nth(1).locator('[data-split-part="original"]');
+	await expect(controls).toHaveAttribute('data-controls-state', 'open');
+	await expect
+		.poll(async () => {
+			const controlsBox = (await controls.boundingBox())!;
+			const originalBox = (await originalPart.boundingBox())!;
+			return Math.round(originalBox.y - (controlsBox.y + controlsBox.height));
+		})
+		.toBe(24);
+	await expectSplitHoverOuterNotch(cards.nth(1));
 });

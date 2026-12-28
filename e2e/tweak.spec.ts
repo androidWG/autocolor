@@ -153,7 +153,7 @@ test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commi
 	);
 	await expect(cards.nth(2).locator('[data-split-part="preview"]')).toHaveCSS(
 		'visibility',
-		'hidden'
+		'visible'
 	);
 	await page.getByLabel('Hex value').fill('123456');
 	await page.keyboard.press('Enter');

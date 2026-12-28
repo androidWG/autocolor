@@ -78,7 +78,7 @@ async function assertSplitMotionSnapped(mechanism: 'os' | 'manual'): Promise<voi
 		expect(getComputedStyle(original).position).toBe('relative');
 		expect(
 			Math.round(original.getBoundingClientRect().top - controls.getBoundingClientRect().bottom)
-		).toBe(16);
+		).toBe(24);
 		expect(seconds(getComputedStyle(controls).transitionDuration).every((part) => part === 0)).toBe(
 			true
 		);
@@ -214,10 +214,10 @@ describe('SwatchCard colorblind split motion', () => {
 			}
 			const original = partOf(card, 'original');
 			const simulated = partOf(card, 'simulated');
-			for (const part of [original, simulated]) {
-				expect(getComputedStyle(part).visibility).toBe('hidden');
-				expect(getComputedStyle(part).opacity).toBe('0');
-			}
+			expect(getComputedStyle(original).visibility).toBe('hidden');
+			expect(getComputedStyle(original).opacity).toBe('0');
+			expect(getComputedStyle(simulated).visibility).toBe('visible');
+			expect(getComputedStyle(simulated).opacity).toBe('1');
 			expect(splitPaths(card)[1].getAttribute('d')).not.toBe(closedBottom);
 			pickerFrameOf(card).focus();
 			await userEvent.keyboard('{Escape}');

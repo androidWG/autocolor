@@ -16,6 +16,7 @@
 	import { nearestColorName } from '#lib/color/color-names';
 	import { overlayToneFor } from '#lib/state/overlay';
 	import { cn } from '#lib/ui/cn';
+	import { SPLIT_OUTER_NOTCH_DEPTH, SPLIT_OUTER_NOTCH_WIDTH } from '#lib/ui/notch';
 	import { controlsState, dropTarget, moveTarget } from '#lib/ui/swatch-controls';
 	import SwatchSurface from '#lib/components/palette/SwatchSurface.svelte';
 	import BasicContrastPill from '#lib/components/palette/BasicContrastPill.svelte';
@@ -153,7 +154,7 @@
 	let notchActive = $derived(
 		isContrastDrag || (interactive && !shadesOpen && (hovered || focused || isDragging))
 	);
-	let notchWidth = $derived(isContrastDrag ? 49 : 87);
+	let notchWidth = $derived(isContrastDrag ? 49 : isSplit ? SPLIT_OUTER_NOTCH_WIDTH : 87);
 	let controls = $derived(controlsState({ active, locked }));
 	let controlsCollapsed = $derived(controls === 'locked-rest');
 	let splitControlsOpen = $derived(isSplit && !pickerOpen && controls === 'open');
@@ -466,7 +467,7 @@
 				splitPickerOpen={isSplit && pickerOpen}
 				notchOpen={notchActive}
 				{notchWidth}
-				notchDepth={43}
+				notchDepth={isSplit ? SPLIT_OUTER_NOTCH_DEPTH : 43}
 				topRadius={24}
 				bottomRadius={24}
 				surfaceClass="motion-swatch-surface group-data-[view=disabled]/swatch:opacity-40"

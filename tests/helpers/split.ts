@@ -194,7 +194,7 @@ export async function assertSplitControlsPlacement(
 		.poll(() =>
 			Math.round(original.getBoundingClientRect().top - controls.getBoundingClientRect().bottom)
 		)
-		.toBe(16);
+		.toBe(24);
 	cardBox = card.getBoundingClientRect();
 	const controlsBox = controls.getBoundingClientRect();
 	expect(controlsBox.left + controlsBox.width / 2).toBeCloseTo(cardBox.left + cardBox.width / 2, 0);
@@ -261,7 +261,7 @@ export async function assertSplitLockedRest(
 			.poll(() =>
 				Math.round(original.getBoundingClientRect().top - controls.getBoundingClientRect().bottom)
 			)
-			.toBe(16);
+			.toBe(24);
 
 		await hoverOutside(card);
 		await expect.poll(() => controls.dataset.controlsState).toBe('locked-rest');
@@ -300,16 +300,26 @@ export async function assertSplitPickerOpen(
 		variant.bottomPart
 	]);
 	expect(card.querySelectorAll('[data-split-part]')).toHaveLength(2);
+	expect(card.querySelectorAll('.material-color-code')).toHaveLength(2);
 	expect(getComputedStyle(original).visibility).toBe('hidden');
-	expect(getComputedStyle(bottom).visibility).toBe('hidden');
+	expect(getComputedStyle(bottom).visibility).toBe('visible');
 	const originalButton = copyButtonOf(original);
 	originalButton.focus();
 	expect(document.activeElement).not.toBe(originalButton);
 	const bottomButton = copyButtonOf(bottom);
 	bottomButton.focus();
-	expect(document.activeElement).not.toBe(bottomButton);
+	expect(document.activeElement).toBe(bottomButton);
+	bottomButton.blur();
+	expect(bottom.querySelectorAll('.material-color-code')).toHaveLength(1);
+	const bottomCode = bottom.querySelector<HTMLElement>('.material-color-code')!;
+	const bottomBox = bottomCode.getBoundingClientRect();
+	expect(bottomBox.top + bottomBox.height / 2).toBeGreaterThan(box.top + halfHeight);
+	expect(bottomBox.top + bottomBox.height / 2).toBeLessThan(box.bottom);
+	bottomButton.click();
+	expect(onCopyHex).toHaveBeenLastCalledWith(`#${variant.bottomHex}`);
 
 	const frame = pickerFrameOf(card);
+	expect(frame.querySelector('.material-color-code')).toBeNull();
 	expect(frame.querySelector('button[aria-label="Close colour picker"]')).toBeNull();
 	expect(getComputedStyle(frame).paddingTop).toBe('40px');
 	const picker = frame.querySelector<HTMLElement>('.material-picker-card')!;

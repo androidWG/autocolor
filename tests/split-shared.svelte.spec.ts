@@ -299,7 +299,7 @@ describe('shared split chrome', () => {
 							original.getBoundingClientRect().top - controls.getBoundingClientRect().bottom
 						)
 					)
-					.toBe(16);
+					.toBe(24);
 				const box = controls.getBoundingClientRect();
 				expect(box.left + box.width / 2).toBeCloseTo(cardBox.left + cardBox.width / 2, 0);
 				expect(box.top).toBeGreaterThan(cardBox.top);
@@ -467,7 +467,7 @@ describe('shared split chrome', () => {
 				expect(onMove).toHaveBeenCalledWith(0, 1);
 			});
 
-			it('opens the hover outer notch on the top split half while leaving the bottom path unchanged', async () => {
+			it('matches the Figma Hover Split outer notch on the top split half while leaving the bottom path unchanged', async () => {
 				const screen = await variant.render();
 				const card = cardOf(screen.container);
 				const topPath = () => splitPaths(card)[0].getAttribute('d') ?? '';
@@ -475,7 +475,12 @@ describe('shared split chrome', () => {
 				const beforeTop = topPath();
 				const beforeBottom = bottomPath();
 				await hoverCard(card);
-				await expect.poll(() => topPath()).not.toBe(beforeTop);
+				await expect
+					.poll(() => topPath())
+					.toContain(
+						'M 24 0 H 82 C 91.941 0 100 8.059 100 18 V 21 C 100 33.15 109.85 43 122 43 H 127 C 139.15 43 149 33.15 149 21 V 18 C 149 8.059 157.059 0 167 0 H 226'
+					);
+				expect(topPath()).not.toBe(beforeTop);
 				expect(bottomPath()).toBe(beforeBottom);
 			});
 

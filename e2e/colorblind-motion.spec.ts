@@ -248,7 +248,7 @@ test('split hover controls animate reversibly while both codes stay visible and 
 			const originalBox = (await lockedOriginal.boundingBox())!;
 			return Math.round(originalBox.y - (controlsBox.y + controlsBox.height));
 		})
-		.toBe(16);
+		.toBe(24);
 
 	await page.mouse.move(5, 5);
 	await expect(lockedControls).toHaveAttribute('data-controls-state', 'locked-rest');
@@ -337,7 +337,7 @@ test('split hover controls animate reversibly while both codes stay visible and 
 	await expect.poll(() => splitAnimationCount(page)).toBe(0);
 });
 
-test('split picker hides both color codes immediately and reveals them together on close', async ({
+test('split picker hides the top color code while the bottom code stays visible and copyable', async ({
 	page
 }) => {
 	await seedSplit(page);
@@ -347,11 +347,11 @@ test('split picker hides both color codes immediately and reveals them together 
 	await expect(card).toHaveAttribute('data-picker-open', 'true');
 	const original = card.locator('[data-split-part="original"]');
 	const simulated = card.locator('[data-split-part="simulated"]');
-	for (const part of [original, simulated]) {
-		await expect(part).toHaveCSS('visibility', 'hidden');
-		await expect(part).toHaveCSS('opacity', '0');
-		await expect(part).toHaveCSS('transition-duration', '0s');
-	}
+	await expect(original).toHaveCSS('visibility', 'hidden');
+	await expect(original).toHaveCSS('opacity', '0');
+	await expect(original).toHaveCSS('transition-duration', '0s');
+	await expect(simulated).toHaveCSS('visibility', 'visible');
+	await expect(simulated).toHaveCSS('opacity', '1');
 	const middleClose = card.getByRole('button', { name: 'Close colour picker' });
 	await middleClose.click();
 	await expect(card).not.toHaveAttribute('data-picker-open', /.*/);
@@ -370,8 +370,7 @@ test('split picker hides both color codes immediately and reveals them together 
 	expect(midReveal.bottomVisibility).toBe('visible');
 	expect(midReveal.topOpacity).toBeGreaterThan(0);
 	expect(midReveal.topOpacity).toBeLessThan(1);
-	expect(midReveal.bottomOpacity).toBeGreaterThan(0);
-	expect(midReveal.bottomOpacity).toBeLessThan(1);
+	expect(midReveal.bottomOpacity).toBe(1);
 	await resumeAnimations(card);
 	await settleAnimations(card);
 	for (const part of [original, simulated]) {

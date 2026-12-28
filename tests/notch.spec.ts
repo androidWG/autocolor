@@ -4,6 +4,10 @@ import {
 	SPLIT_NOTCH_MOUTH_RADIUS,
 	SPLIT_NOTCH_TIP_RADIUS,
 	SPLIT_NOTCH_WIDTH,
+	SPLIT_OUTER_NOTCH_BOTTOM_RADIUS,
+	SPLIT_OUTER_NOTCH_DEPTH,
+	SPLIT_OUTER_NOTCH_SHOULDER_RADIUS,
+	SPLIT_OUTER_NOTCH_WIDTH,
 	SPLIT_ROUND_NOTCH_RADIUS,
 	SPLIT_SWATCH_GAP,
 	SPLIT_SWATCH_RADIUS,
@@ -65,6 +69,10 @@ describe('splitSwatchPath', () => {
 		expect(SPLIT_NOTCH_DEPTH).toBe(39);
 		expect(SPLIT_NOTCH_MOUTH_RADIUS).toBe(18);
 		expect(SPLIT_NOTCH_TIP_RADIUS).toBe(24.5);
+		expect(SPLIT_OUTER_NOTCH_WIDTH).toBe(49);
+		expect(SPLIT_OUTER_NOTCH_DEPTH).toBe(43);
+		expect(SPLIT_OUTER_NOTCH_SHOULDER_RADIUS).toBe(18);
+		expect(SPLIT_OUTER_NOTCH_BOTTOM_RADIUS).toBe(22);
 	});
 
 	it('matches the top-half Figma coordinates at 250×383', () => {
@@ -115,20 +123,20 @@ describe('splitSwatchPath', () => {
 		);
 	});
 
-	it('applies the optional outer top notch only to the top side', () => {
-		const notch = { width: 87, depth: 43, radius: 18 };
+	it('matches the live Figma Hover Split top outer notch at 250×383', () => {
+		const notch = { width: SPLIT_OUTER_NOTCH_WIDTH, depth: SPLIT_OUTER_NOTCH_DEPTH };
 		const top = splitPath('top', { notch });
 		expect(top).toContain(
-			'M 24 0 H 63.5 C 73.441 0 81.5 8.059 81.5 18 V 25 C 81.5 34.941 89.559 43 99.5 43 H 150.5 C 160.441 43 168.5 34.941 168.5 25 V 18 C 168.5 8.059 176.559 0 186.5 0 H 226'
+			'M 24 0 H 82 C 91.941 0 100 8.059 100 18 V 21 C 100 33.15 109.85 43 122 43 H 127 C 139.15 43 149 33.15 149 21 V 18 C 149 8.059 157.059 0 167 0 H 226'
 		);
 		expect(top).toContain('C 157.059 383 149 374.941 149 365');
 
 		const bottom = splitPath('bottom', { notch });
-		expect(bottom).not.toContain('81.5 18');
+		expect(bottom).not.toContain('V 21');
 		expect(bottom).toContain('M 24 0 H 82');
 
 		const closed = splitPath('top', { notch: { ...notch, depth: 0 } });
-		expect(closed).not.toContain('81.5 18');
+		expect(closed).not.toContain('100 18 V 21');
 		expect(closed).toContain('M 24 0 H 226');
 	});
 
