@@ -8,7 +8,7 @@ Client-only palette generator built with SvelteKit. A palette has 2–16 colours
 
 ## Redesign roadmap and workflow
 
-`REDESIGN_ROADMAP.md` is the source of truth for active redesign work; the roadmap replaces older notes where they conflict. Read `AGENTS.md`, the active roadmap step and its applicable approved plan or settled decisions. Detailed completed behavior is in [docs/reference/behavior.md](docs/reference/behavior.md); older specs/decisions are under `docs/history/` and `docs/plans/`. Loading those older files is for a specific question, not routine work.
+`REDESIGN_ROADMAP.md` is the source of truth for active redesign work; the roadmap replaces older notes where they conflict. Read `AGENTS.md`, the active roadmap step and its applicable approved plan or settled decisions. Detailed completed behavior is in [docs/reference/behavior.md](docs/reference/behavior.md); older specs/decisions are archived in Git history (indexed from the progress log and `docs/history/`). Loading those older files is for a specific question, not routine work.
 
 - **Figma:** use the `App` page (frames/components) for design, layout, geometry and look. Never use the `Animation` page as a source of truth for design/layout/look; it is **solely** timing/easing/choreography reference. Inspect only nodes needed for the active step or disputed facts.
 - **Read the active spec completely and clarify UX before coding.** For a new step/phase read the active step and applicable plan, state the exact user-facing flow, and ask blocking questions before editing. For L/XL plans start with a short decision sheet, then write the complete plan after decisions are settled. Figma visuals alone don't convey interaction intent.
@@ -144,7 +144,7 @@ Keep this table current when adding, moving or deleting a module, component, rou
 | `scripts/evaluate-prior.ts`             | CLI: held-out fidelity report in `evaluation/report.html`                                                                                     |
 | `scripts/verify.ts`                     | Unified `pnpm verify` profiles, logs and JSON evidence manifest under `/tmp/opencode/verify/`                                                 |
 | `docs/reference/behavior.md`            | Preserved feature contracts (load only relevant section)                                                                                      |
-| `docs/plans/README.md`, `docs/plans/`   | L/XL plan workflow/template and approved step plans                                                                                           |
+| `docs/plans/README.md`, `docs/plans/`   | L/XL plan workflow/template and active/pending plans (completed plans archived in Git; see progress log)                                      |
 | `docs/history/`                         | Archived roadmaps and dated progress history (do not rewrite history)                                                                         |
 
 ## Commands

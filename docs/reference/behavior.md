@@ -1,6 +1,6 @@
 # Preserved behavior reference
 
-Feature contracts discovered during the redesign. Read the section relevant to the files you change; do not load this whole file for an unrelated layout or docs change. The [2026-12-28 archive](../history/roadmap-2026-12-28.md) retains the full discovery history.
+Feature contracts discovered during the redesign. Read the section relevant to the files you change; do not load this whole file for an unrelated layout or docs change. The Git-only archive at commit `466a9c9e600c20ee8f86e05750a00062f8239024` (`docs/history/roadmap-2026-12-28.md`, indexed in the progress log) retains the full discovery history.
 
 ## Core palette and persistence
 

@@ -4,7 +4,7 @@ Pre-flight plans for redesign steps rated **L** or larger in `REDESIGN_ROADMAP.m
 
 ## Naming and status
 
-- Path: `docs/plans/<step>-<slug>.md` (for example `1.3b-color-picker.md`).
+- Path: `docs/plans/<step>-<slug>.md` (for example `6.2-animation-choreography.md`). Completed plans are archived in Git (see `docs/history/progress-log.md`).
 - Roadmap marker: `Plan: pending — docs/plans/<file>.md` until the file exists, then `Plan: written — ...`, `Plan: in progress — ...`, or `Plan: done — ...`.
 - Write or refresh a plan when the step is next. Plans written several steps ahead go stale as earlier work changes the code.
 

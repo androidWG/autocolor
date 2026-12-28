@@ -1,6 +1,6 @@
 # autocolor redesign roadmap
 
-Active source of truth for redesign work. Read `AGENTS.md` and only the active step and decisions below before working. Completed specifications, Figma audits and implementation history live in the [2026-12-28 archive](docs/history/roadmap-2026-12-28.md), [2026-12-21 archive](docs/history/roadmap-2026-12-21.md) and [progress log](docs/history/progress-log.md); use those only for a targeted question.
+Active source of truth for redesign work. Read `AGENTS.md` and only the active step and decisions below before working. Completed specifications, Figma audits and implementation history are preserved in the [progress log](docs/history/progress-log.md) and Git-only archives at commit `466a9c9e600c20ee8f86e05750a00062f8239024` (`docs/history/roadmap-2026-12-28.md`, `docs/history/roadmap-2026-12-21.md` and completed `docs/plans/` files; see the progress-log cleanup entry); use those only for a targeted question.
 
 ## How to use this roadmap
 
@@ -25,7 +25,7 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 - Step 5.7 completed (2026-12-28): signed sliders use 2% centre-snap / 3% release hysteresis, show their centre marker (including picker LAB `a*`/`b*`), and reset to `0` on enabled middle-click; contrast keyboard selection shows numbered `1–9`/`0` swatch hints (44px circular keycaps centered 12px above the Color Code, shrinking to fit narrow 16-swatch cards) and live copy-cursor/tooltips on pill targets; changing the generation method only persists `method`; tooltip width fits content with no forced minimum (supersedes Step 5.5 `min-w-[63px]` geometry); Tweak brightness maps HSV value through remaining headroom (`v' = v + (100 - v) * (brightness / 100)` for positive deltas, `v' = v * (1 + brightness / 100)` for negative) instead of additive `v + brightness` clamping, with no white blending (hue/saturation stay additive; temperature follows sequentially). No schema/storage version change.
 - Step 5.6 completed (2026-12-28): latest-Figma header refresh and visible Undo/Redo; redo stack is memory-only (reload clears redo; persisted undo history unchanged); disabled Undo/Redo use resting fill at 40% opacity with no hover/press feedback; redo uses both `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`; tooltip/accessible copy is “Undo”/“Redo” in en/pt/fr; Cancel copy applies to all modes while Tweak retains Cancel + Confirm.
 - **Step 1.4b Settings dialog is on hold** until the user supplies a rough design guide. Temporary `/kit` and `/notch` routes remain until 8.1.
-- Pending L/XL plans: 6.2, 6.2a, 6.2b. Completed plans remain under `docs/plans/` with `Plan: done`; completed standalone plans are referenced in the archive.
+- Pending L/XL plans: 6.2, 6.2a, 6.2b. Completed plans are archived in Git history at commit `466a9c9e600c20ee8f86e05750a00062f8239024` (`docs/plans/<file>.md`) with dated pointers in the progress log; only pending/active plan files live under `docs/plans/`.
 - Step 4.3's Ctrl+Z/Cmd+Z desktop manual confirmation remains pending (see Deferred).
 - Existing user-owned changes: `TODO.md` and `.idea/`; `docs/plans/5.3-component-states.md` may have local edits. Never include them in a step commit.
 - Module placement: `src/lib/{color,palette,generate,labels,state,ui,browser,data,styles}` with components under `components/{kit,shell,palette}` (Step 1.6; see archive for module rules).
@@ -186,4 +186,4 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 
 ## Progress log
 
-New completion entries go in [docs/history/progress-log.md](docs/history/progress-log.md). Earlier roadmap detail is preserved in the [2026-12-28 archive](docs/history/roadmap-2026-12-28.md) and [2026-12-21 archive](docs/history/roadmap-2026-12-21.md). Completed steps through 5.5 are recorded there; update this active file only for current position and forward-looking constraints.
+New completion entries go in [docs/history/progress-log.md](docs/history/progress-log.md). Earlier roadmap detail and completed plans are preserved in Git history at commit `466a9c9e600c20ee8f86e05750a00062f8239024` (`docs/history/roadmap-2026-12-28.md`, `docs/history/roadmap-2026-12-21.md`, `docs/plans/`), indexed by the progress-log cleanup entry; completed steps through 5.5 are recorded in those archives; update this active file only for current position and forward-looking constraints.
