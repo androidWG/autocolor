@@ -21,7 +21,8 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 ## Current position
 
 - Branch: `redesign`.
-- Completed through Phase 5 Step 5.7. **Next: Step 6.1 Shared motion language (M)**, then **Step 6.2 Animation page choreography parity (L)**.
+- Completed through Phase 6 Step 6.1. **Next: Step 6.2 Animation page choreography parity (L)**.
+- Step 6.1 completed (2026-12-28): shared motion presets/tokens consolidated in `src/lib/ui/motion.ts` and `src/lib/styles/tokens.css` (durations, easings, springs and dropdown stagger aligned; `motion.css`/`materials.css` consume tokens; settled timings preserved after the Animation-page audit); OS plus manual reduced motion centralized with resting content visible and persistent notch spring retarget verified mid-flight; no schema/storage/route/dependency or new choreography change; final gate not run (control owns).
 - Step 5.7 completed (2026-12-28): signed sliders use 2% centre-snap / 3% release hysteresis, show their centre marker (including picker LAB `a*`/`b*`), and reset to `0` on enabled middle-click; contrast keyboard selection shows numbered `1–9`/`0` swatch hints (44px circular keycaps centered 12px above the Color Code, shrinking to fit narrow 16-swatch cards) and live copy-cursor/tooltips on pill targets; changing the generation method only persists `method`; tooltip width fits content with no forced minimum (supersedes Step 5.5 `min-w-[63px]` geometry); Tweak brightness maps HSV value through remaining headroom (`v' = v + (100 - v) * (brightness / 100)` for positive deltas, `v' = v * (1 + brightness / 100)` for negative) instead of additive `v + brightness` clamping, with no white blending (hue/saturation stay additive; temperature follows sequentially). No schema/storage version change.
 - Step 5.6 completed (2026-12-28): latest-Figma header refresh and visible Undo/Redo; redo stack is memory-only (reload clears redo; persisted undo history unchanged); disabled Undo/Redo use resting fill at 40% opacity with no hover/press feedback; redo uses both `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`; tooltip/accessible copy is “Undo”/“Redo” in en/pt/fr; Cancel copy applies to all modes while Tweak retains Cancel + Confirm.
 - **Step 1.4b Settings dialog is on hold** until the user supplies a rough design guide. Temporary `/kit` and `/notch` routes remain until 8.1.
@@ -96,7 +97,7 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 
 ### Phase 6 — Motion and fluidity pass
 
-- [ ] **6.1 Shared motion language**
+- [x] **6.1 Shared motion language**
   - **Size: M** — no separate plan; inline checkpoints added 2026-12-28 when work starts.
   - Encode Figma easing/duration/spring presets from `Animation` page and prototype; keep motion interruptible via persistent springs/tweens; centralize reduced-motion behavior.
   - **Checkpoints:**
