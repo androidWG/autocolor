@@ -524,7 +524,7 @@ for (const theme of ['light', 'dark'] as const) {
 		for (let index = 0; index < 5; index += 1) {
 			await expect(cards.nth(index)).toHaveAttribute('data-view', 'split');
 		}
-		const previews = ['1D2B2A', '637275', 'DAE2D3', 'E0C665', 'A4E800'];
+		const previews = ['1D2B2A', '5C6869', 'C8CEBF', 'CCB55A', '95D300'];
 		const originals = ['1D2B2A', '2F6F6A', '8FD0C0', 'C16A48', 'CEB700'];
 		for (let index = 0; index < 5; index += 1) {
 			await expect(cards.nth(index).locator('[data-split-part] .material-color-code')).toHaveText([

@@ -134,19 +134,46 @@ describe('saturation and brightness transforms', () => {
 		expect(tweakColour(base, neutral({ saturation: -999 }))).toBe(min);
 	});
 
-	it('adds brightness percentage points and clamps at 0..100', () => {
+	it('maps brightness through HSV value headroom and clamps at 0..100', () => {
+		const baseV = hexToHsv(base).v;
 		const max = tweakColour(base, neutral({ brightness: TWEAK_LIMITS.brightness.max }));
 		const min = tweakColour(base, neutral({ brightness: TWEAK_LIMITS.brightness.min }));
+		const brighter = tweakColour(base, neutral({ brightness: 20 }));
 		const dimmed = tweakColour(base, neutral({ brightness: -20 }));
 
 		expect(hexToHsv(max).v).toBeCloseTo(100, 3);
 		expect(hexToHsv(min).v).toBeCloseTo(0, 3);
-		expect(hexToHsv(dimmed).v).toBeCloseTo(hexToHsv(base).v - 20, 0);
+		expect(hexToHsv(brighter).v).toBeCloseTo(baseV + (100 - baseV) * 0.2, 0);
+		expect(hexToHsv(dimmed).v).toBeCloseTo(baseV * 0.8, 0);
+		expect(hexToHsv(brighter).s).toBeCloseTo(hexToHsv(base).s, 0);
 		expect(hexToHsv(dimmed).s).toBeCloseTo(hexToHsv(base).s, 0);
 		expect(tweakColour('808080', neutral({ brightness: 100 }))).toBe('ffffff');
 		expect(tweakColour('808080', neutral({ brightness: -100 }))).toBe('000000');
 		expect(tweakColour(base, neutral({ brightness: 999 }))).toBe(max);
 		expect(tweakColour(base, neutral({ brightness: -999 }))).toBe(min);
+	});
+
+	it('keeps a bright colour changing across positive brightness deltas and reaches value 100 only at +100', () => {
+		const bright = 'cc6666';
+		const baseHsv = hexToHsv(bright);
+		expect(baseHsv.v).toBeCloseTo(80, 0);
+
+		const positive = [20, 50, 100].map((brightness) =>
+			tweakColour(bright, neutral({ brightness }))
+		);
+		const values = positive.map((hex) => hexToHsv(hex).v);
+		expect(values[0]).toBeCloseTo(80 + (100 - 80) * 0.2, 0);
+		expect(values[1]).toBeCloseTo(80 + (100 - 80) * 0.5, 0);
+		expect(values[2]).toBeCloseTo(100, 3);
+		expect(values[0]).toBeLessThan(values[1]);
+		expect(values[1]).toBeLessThan(values[2]);
+		expect(new Set(positive).size).toBe(3);
+		expect(hexToHsv(positive[2]).s).toBeCloseTo(baseHsv.s, 0);
+		expect(positive[2]).not.toBe('ffffff');
+
+		const dimmed = tweakColour(bright, neutral({ brightness: -20 }));
+		expect(hexToHsv(dimmed).v).toBeCloseTo(80 * 0.8, 0);
+		expect(tweakColour(bright, neutral({ brightness: -100 }))).toBe('000000');
 	});
 });
 

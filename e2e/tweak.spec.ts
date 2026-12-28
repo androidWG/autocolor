@@ -12,7 +12,7 @@ import {
 const BASE_COLOURS = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
 const BASE_LOCKED = [true, false, false, false, false];
 const TWEAK = { hue: 30, saturation: -20, brightness: 10, temperature: 40 };
-const EXPECTED_LOCKED0 = ['e7eb90', '82613b', 'dae2d3', 'e0c665', 'a4e800'];
+const EXPECTED_LOCKED0 = ['e7eb90', '775935', 'c8cebf', 'ccb55a', '95d300'];
 const EMPTY_TWEAK = { hue: 0, saturation: 0, brightness: 0, temperature: 0 };
 
 async function seedTweak(page: Page, overrides: StateOverrides = {}) {
@@ -199,7 +199,7 @@ test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commi
 		.poll(() =>
 			cards.nth(2).locator('[data-split-part="preview"] .material-color-code').textContent()
 		)
-		.toBe('402C5E');
+		.toBe('3B2855');
 	await cards.nth(2).getByRole('button', { name: 'Close colour picker' }).click();
 	await expect(cards.nth(2).locator('[data-picker-frame]')).toHaveCount(0);
 	await expect(cards.nth(2).getByRole('button', { name: 'Edit' })).toBeFocused();
@@ -215,7 +215,7 @@ test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commi
 	);
 	await page.keyboard.press('1');
 	await expect.poll(async () => (await readStored(page)).locked[0]).toBe(false);
-	await expect.poll(async () => splitLabels(cards.nth(0))).toEqual(['E7EB90', 'EEFEB7']);
+	await expect.poll(async () => splitLabels(cards.nth(0))).toEqual(['E7EB90', 'DEECAA']);
 
 	await header.getByRole('button', { name: 'Confirm' }).click();
 	await expect(header).toHaveAttribute('data-mode', 'default');
@@ -224,7 +224,7 @@ test('Tweak picker edits committed hex in the shared Q6 layout and Confirm commi
 	}
 	await expect(header.getByRole('button', { name: 'Tweak palette' })).toBeFocused();
 	const stored = await readStored(page);
-	expect(stored.colours).toEqual(['eefeb7', '82613b', '123456', 'e0c665', 'a4e800']);
+	expect(stored.colours).toEqual(['deecaa', '775935', '123456', 'ccb55a', '95d300']);
 	expect(stored.locked).toEqual([false, false, true, false, false]);
 	expect(stored.tweakDraft).toEqual(EMPTY_TWEAK);
 	expect(stored.tweakActive).toBe(false);

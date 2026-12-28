@@ -12,7 +12,7 @@ import {
 const BASE_COLOURS = ['e7eb90', '632b30', '8fd0c0', 'c16a48', 'ceb700'];
 const BASE_LOCKED = [true, false, false, false, false];
 const TWEAK = { hue: 30, saturation: -20, brightness: 10, temperature: 40 };
-const EXPECTED_LOCKED0 = ['e7eb90', '82613b', 'dae2d3', 'e0c665', 'a4e800'];
+const EXPECTED_LOCKED0 = ['e7eb90', '775935', 'c8cebf', 'ccb55a', '95d300'];
 
 async function seedTweak(page: Page, overrides: StateOverrides = {}) {
 	await seedAndReload(page, { colours: BASE_COLOURS, locked: BASE_LOCKED, ...overrides });
@@ -51,7 +51,7 @@ test('Tweak reuses colorblind split interactions and keeps the draft preview liv
 	await splitCard.locator('[data-split-part="original"] button').click();
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#632B30');
 	await splitCard.locator('[data-split-part="preview"] button').click();
-	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#82613B');
+	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('#775935');
 	let stored = await readStored(page);
 	expect(stored.colours).toEqual(BASE_COLOURS);
 	expect(stored.locked).toEqual(BASE_LOCKED);
@@ -103,7 +103,7 @@ test('Tweak reuses colorblind split interactions and keeps the draft preview liv
 	expect(stored.locked).toEqual([false, true, false, false, false]);
 	await expect(cards.nth(1)).toHaveAttribute('data-locked', 'true');
 	expect(await splitLabels(cards.nth(1))).toEqual(['E7EB90', 'E7EB90']);
-	expect(await splitLabels(cards.nth(0))).toEqual(['632B30', '82613B']);
+	expect(await splitLabels(cards.nth(0))).toEqual(['632B30', '775935']);
 
 	await moveOutside(page);
 	await cards.nth(1).hover();

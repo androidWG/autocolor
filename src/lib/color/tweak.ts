@@ -70,10 +70,19 @@ export function isNeutralTweak(value: TweakValues): boolean {
 	return isNeutral(normaliseTweak(value));
 }
 
+function adjustValue(value: number, brightness: number): number {
+	if (brightness > 0) return value + (100 - value) * (brightness / 100);
+	if (brightness < 0) return value * (1 + brightness / 100);
+	return value;
+}
+
 /**
  * Apply one normalised tweak to one project hex colour.
- * Hue/saturation/brightness are additive HSV/HSB deltas (hue wraps degrees,
- * saturation/value are percentage points clamped to 0..100 by hsvToHex); the
+ * Hue/saturation are additive HSV/HSB deltas (hue wraps degrees, saturation is
+ * percentage points clamped to 0..100 by hsvToHex). Brightness maps HSV value
+ * through remaining headroom: positive deltas lift `v` toward 100 as
+ * `v + (100 - v) * (brightness / 100)` and negative deltas scale
+ * `v * (1 + brightness / 100)`, without white blending or desaturation. The
  * temperature Lab b* shift follows. Output is bare lowercase six-digit hex.
  */
 function applyTweak(hex: Hex, tweak: TweakValues): Hex {
@@ -84,7 +93,7 @@ function applyTweak(hex: Hex, tweak: TweakValues): Hex {
 		colour = hsvToHex({
 			h: hsv.h + tweak.hue,
 			s: hsv.s + tweak.saturation,
-			v: hsv.v + tweak.brightness
+			v: adjustValue(hsv.v, tweak.brightness)
 		});
 	}
 
