@@ -14,20 +14,20 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 
 ### Sizes, plans and supersedes
 
-- **S:** acceptance criteria; no separate plan. **M:** 2–4 inline checkpoints when work starts; no separate plan. **L/XL:** approved plan in `docs/plans/`; `Plan: pending`, `written`, `in progress` or `done`. Write a plan when the step is next, not several steps ahead.
+- **S:** acceptance criteria; no separate plan; one focused session. **M:** 2–4 inline checkpoints when work starts; no separate plan; bounded multi-part change. **L:** approved plan in `docs/plans/`; cross-cutting feature, motion or audit spanning multiple components and review rounds. **XL:** approved plan; new subsystem or multi-area overhaul. `Plan: pending`, `written`, `in progress` or `done`. Write a plan when the step is next, not several steps ahead. The earlier `XXL` label is retired; 6.2a is XL.
 - Plans are decision-complete, not code-complete: resolved facts and decisions, state/persistence contract, component seams, localization, owning tests, supersedes, 2–4 slices and checkpoints. See `docs/plans/README.md` and `roadmap-control` for review and revision.
 - Every step records what it supersedes, what replaces it and when the old path is removed. L/XL: plan table. M: inline checkpoint/table. S: acceptance criteria. Record every actual removal in the progress log.
 
 ## Current position
 
 - Branch: `redesign`.
-- Completed through Phase 6 Step 6.2. Next: **Step 6.2a Rolling-number animation for hex codes** (XXL), plan pending at `docs/plans/6.2a-rolling-number.md`. Step 6.2 Animation page choreography parity (L) is complete; its approved plan is archived at `3791c0de1c49974c3d1376bf721bb45cec179e7f:docs/plans/6.2-animation-choreography.md` (timings capped at ≤450ms; Add Color 180–250ms).
+- Completed through Phase 6 Step 6.2. Next: **Step 6.2a Rolling-number animation for hex codes** (XL), plan pending at `docs/plans/6.2a-rolling-number.md`. Remaining step sizes re-audited 2026-12-28 (see each entry). Step 6.2 Animation page choreography parity (L) is complete; its approved plan is archived at `3791c0de1c49974c3d1376bf721bb45cec179e7f:docs/plans/6.2-animation-choreography.md` (timings capped at ≤450ms; Add Color 180–250ms).
 - Step 6.2 implemented (2026-12-28): shared motion tokens/delays/sequence-cap helpers and CSS guards, Contrast Check retiming to ≤450ms, `AddColorBubble` App group silhouette with bounded 210ms enter and inward 180ms exit, Color Picker open/close motion with Controls-pill exit/return and FLIP close-X handoff (inert leaving frame, retargeting, split positioning) and format-change height keyed slider rows settling ≤420ms; preview review fixes centred Add Color on the 8px palette gap with a pixel-aligned CSS `clip-path` silhouette (symmetric x=34, stems x=30..38, 2px bleed; rendered-pixel E2E checks), kept focus reveal `:focus-visible`-only, set Plus rotation 90°→0° and picker handle travel 4px, rebuilt picker format motion with channel-keyed rows (shared rows stable with zero animation, outgoing 80ms exit before staggered 0/40/80/120ms 220ms enter, stale-row cleanup), and added the picker close X/Controls handoff across split and non-split pickers (single interactive X, interruptible/reversible open/close/format changes, reduced-motion snap); round 4 smoothed the picker handoff: the returning Controls pill now starts collapsed/transparent (`in-arming`: 58px, radius 29, padding/gap 0, `overflow: clip`) and expands 58→212px over 280ms `out` delayed 140ms while buttons fade/scale in place (no translate/bunching) in reverse Shades→Lock→Edit order (160ms, settle 420ms), the open handoff is the inverse (pill collapses 400ms, buttons fade/scale out in place 300ms `in` delays 0/30/60ms, card fade delayed 90ms, frame z-index 25), frame translate is 300ms with the leaving frame retained inert until 450ms, the close X translates only (no scale morph) over 300ms `out` to the cached Remove centre and Remove stays hidden until unmount then appears identically placed, and tests sample paused 30fps-like close states for pill expansion, ordered spaced buttons, no scroll/overlap/ghost and continuous X; round 5 eliminated remaining handoff defects: close card fades 160ms before the pill returns (180ms delay, 200ms expansion, 80ms reverse-order button reveals settling 420ms), open fades the pill 120ms before the delayed 130ms card fade so neither direction ghosts, buttons stay invisible until the expanded pill covers their slots (ghost/fit/order/scroll sampled in the component owner spec), the controls tether tooltip is closed/hidden during handoff and pointer close suppresses it until pointer movement/keyboard input while keyboard Escape keeps focus-visible Edit and restores its tooltip after settle, Remove appears instantly (visibility-only hide) at 44px, and the FLIP close-X scale 44/46↔1 is restored for continuous centre/size; E2E now owns pointer-close app wiring without duplicated paused sampling or timer monkeypatches; focused checks recorded in the progress log; final gate not run (control owns).
 - Step 6.1 completed (2026-12-28): shared motion presets/tokens consolidated in `src/lib/ui/motion.ts` and `src/lib/styles/tokens.css` (durations, easings, springs and dropdown stagger aligned; `motion.css`/`materials.css` consume tokens; settled timings preserved after the Animation-page audit); OS plus manual reduced motion centralized with resting content visible and persistent notch spring retarget verified mid-flight; no schema/storage/route/dependency or new choreography change; final gate not run (control owns).
 - Step 5.7 completed (2026-12-28): signed sliders use 2% centre-snap / 3% release hysteresis, show their centre marker (including picker LAB `a*`/`b*`), and reset to `0` on enabled middle-click; contrast keyboard selection shows numbered `1–9`/`0` swatch hints (44px circular keycaps centered 12px above the Color Code, shrinking to fit narrow 16-swatch cards) and live copy-cursor/tooltips on pill targets; changing the generation method only persists `method`; tooltip width fits content with no forced minimum (supersedes Step 5.5 `min-w-[63px]` geometry); Tweak brightness maps HSV value through remaining headroom (`v' = v + (100 - v) * (brightness / 100)` for positive deltas, `v' = v * (1 + brightness / 100)` for negative) instead of additive `v + brightness` clamping, with no white blending (hue/saturation stay additive; temperature follows sequentially). No schema/storage version change.
 - Step 5.6 completed (2026-12-28): latest-Figma header refresh and visible Undo/Redo; redo stack is memory-only (reload clears redo; persisted undo history unchanged); disabled Undo/Redo use resting fill at 40% opacity with no hover/press feedback; redo uses both `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`; tooltip/accessible copy is “Undo”/“Redo” in en/pt/fr; Cancel copy applies to all modes while Tweak retains Cancel + Confirm.
 - **Step 1.4b Settings dialog is on hold** until the user supplies a rough design guide. Temporary `/kit` and `/notch` routes remain until 8.1.
-- Pending L/XL plans: 6.2a, 6.2b. Completed plans are archived in Git by `/step-confirm`, with dated `commit:path` pointers in the progress log; the initial cleanup batch is at `466a9c9e600c20ee8f86e05750a00062f8239024`. Only pending/active plan files live under `docs/plans/`.
+- Pending L/XL plans: 6.2a (XL), 6.2b (L), 6.3 (L), 7.1 (L); 1.4b (L, on hold). Completed plans are archived in Git by `/step-confirm`, with dated `commit:path` pointers in the progress log; the initial cleanup batch is at `466a9c9e600c20ee8f86e05750a00062f8239024`. Only pending/active plan files live under `docs/plans/`.
 - Step 4.3's Ctrl+Z/Cmd+Z desktop manual confirmation remains pending (see Deferred).
 - Existing user-owned changes: `TODO.md` and `.idea/`; `docs/plans/5.3-component-states.md` may have local edits. Never include them in a step commit.
 - Module placement: `src/lib/{color,palette,generate,labels,state,ui,browser,data,styles}` with components under `components/{kit,shell,palette}` (Step 1.6; see archive for module rules).
@@ -116,7 +116,7 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
   - Acceptance: side-by-side against Figma Animation timeline in browser; triggers reversible; no hard-coded demo timing in normal UI.
 
 - [ ] **6.2a Rolling-number animation for hex codes (swatch + Color Picker)**
-  - **Plan: pending** (XXL) — `docs/plans/6.2a-rolling-number.md`
+  - **Size: XL** — **Plan: pending** at `docs/plans/6.2a-rolling-number.md`
   - Add a mechanical roll/cross-fade animation when a displayed hex code changes, in both the swatch `ColorCode` chip and the `ColorPicker` hex readout (value updated by generator, picker pad/sliders, format/selection changes, etc.).
   - Start from the user-supplied standalone `RollingNumber.svelte` reference (986 lines, complete with full values restored and untested; do not copy it verbatim or keep its extensive doc comments). Fit the project architecture: split pure logic into a testable module (`src/lib/ui/rolling-number.ts`: keyed token parsing, 240 Hz semi-implicit Euler springs, retargeting, stagger, unwrap/roll direction, optional scramble mode, fixed hash constants `Math.imul(a, 374761393) + Math.imul(b, 668265263)` / `1274126177`) and a small kit renderer component (`src/lib/components/kit/RollingNumber.svelte`, canvas rendering with offscreen layer, 240 Hz stepping, 9-tap Gaussian smear, edge fade, DPR up to 3, font measurement via `document.fonts.load(fontCss, '0123456789')`). Props: `value`, `speed`, `duration` (default 0.45), `bounce` (0.1), `stagger` (0.035), `motionBlur` (true), `blurAmount` (1), `edgeFade` (0.18), `preservesTypedPrefix`, `animated` (true), `align` (`start`/`center`/`end`), `size`/`lineHeight` (1.25)/`color`/`fontFamily`/`fontWeight` overrides, `locale`, `scramble` (optional; for hex rolling use `0123456789ABCDEF` or plain digit reels), `class`; import through `#lib/...`, use existing tokens for ink/font rather than hard-coded colours, and respect scoped `<style>` conventions.
   - Integration constraints: animate only on actual value changes (first render snaps); keep stable resting width so layout doesn't jitter; honor `prefers-reduced-motion` and the manual `reduceMotion` setting (snap instantly); keep accessible text (`aria-label`/screen-reader value) and do not make the text non-selectable; when the Color Picker hex input is focused for editing, show the plain editable input/commit state without rolling over typed partial text; re-read ink on theme/overlay-tone change. Keep hex chip click-to-copy and picker editing/copy behaviour intact.
@@ -124,18 +124,20 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
   - Acceptance: swatch hex chip and Color Picker hex readout animate on change with stable layout and readable/accessible value; typing/editing in picker stays plain; reduced motion (system or setting) snaps; tests/E2E/snapshots pass.
 
 - [ ] **6.2b View and mode transition choreography**
-  - **Plan: pending** (L) — `docs/plans/6.2b-view-transitions.md`
+  - **Size: L** — **Plan: pending** at `docs/plans/6.2b-view-transitions.md`
   - Audit all valid transitions between swatch and navigation view/mode states not covered by Figma `Animation` sequences and add consistent enter/exit/back motion where one state can transition to another. `Default → Split` is in scope; transitions between states that cannot directly transition (for example `Split → Contrast Check`) are not.
   - Reuse the shared motion language from 6.1 and existing 2.4/3.4 transition work; keep motion interruptible/reversible, cap every new view transition at ≤400ms, and snap under OS or manual reduced motion. Do not animate backdrop blur; preserve layout, accessibility, focus, and existing non-transition behavior.
   - **Tests:** component/browser tests for valid transition coverage, interruption, reduced-motion snap, and blur/performance guards; E2E for each valid mode switch; visual snapshots at settled states unchanged unless intentional.
   - Acceptance: every applicable view/mode transition is smooth and ≤400ms; non-applicable transitions are not added; reduced motion snaps; no backdrop-blur performance regression; tests/E2E/snapshots pass.
 
 - [ ] **6.3 Reorder, drag, and micro-interaction polish**
-  - Svelte flip/animate reorder and removal; add bubble hover/click response; button/tool hover micro-transitions; glass shadow transitions; Default swatch hover-exit Actions move up with the closing notch instead of fading/moving down (reference `~/Téléchargements/notch_close`; reuse 6.1 motion language); prevent animation on reduced motion.
+  - **Size: L** — **Plan: pending** at `docs/plans/6.3-reorder-drag-polish.md`
+  - Svelte flip/animate reorder and removal with identity keys that keep duplicate-hex palettes, locks and shade anchors aligned; Default swatch hover-exit Actions move up with the closing notch instead of fading/moving down (reference `~/Téléchargements/notch_close`; reuse 6.1 motion language); close remaining micro-interaction gaps not already shipped in 6.1/6.2 (button/tool/glass hover transitions and Add Color hover/click response already exist — verify only); prevent animation on reduced motion.
   - **Tests:** E2E reorder drag + non-drag path; visual snapshots refreshed after motion changes; reduced-motion pass; hover-exit Actions/notch synchronization check.
   - Acceptance: reorder with locks works via drag + non-drag; 60fps feel; Default hover-exit actions stay synchronized with the closing notch; no clipping of overlays/tooltips.
 
 - [ ] **6.4 Performance audit**
+  - **Size: M** — no separate plan; 2–4 inline checkpoints when work starts.
   - Check large palette (16 swatches), glass blur/backdrop cost, SVG path updates; use browser trace/lighthouse if needed; apply CSS containment/optimizations only where measured.
   - **Tests:** E2E at 16 swatches stays responsive; record build-size budget check; reduced-motion pass.
   - Acceptance: no obvious jank; reduced-motion mode clean; build size sane.
@@ -143,22 +145,26 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 ### Phase 7 — Accessibility, i18n, QA
 
 - [ ] **7.1 Keyboard and screen-reader audit**
+  - **Size: L** — **Plan: pending** at `docs/plans/7.1-keyboard-a11y.md`
   - Verify Space/1–9/L/U/Escape, focus order, focus trap/return in dialogs/menus/popovers, `aria-label`/`aria-pressed`/`aria-expanded`, custom tooltip `aria-describedby`/focus visibility/Escape dismissal, live announcements for pass/fail.
   - Ensure shortcuts don't fire inside form controls, menus, dialogs, or contenteditable; verify numeric inputs (`inputmode="numeric"`), editable slider values (digit/sign keyboard path), and hex editable field with screen reader labels.
   - **Tests:** automated **axe accessibility pass** (Playwright + `@axe-core/playwright`) over major views × light/dark themes; keyboard-only E2E walkthrough covering every feature; assert zero native `title` attributes and zero critical/serious axe violations.
   - Acceptance: keyboard-only walkthrough covers all features; axe accessibility check clean for major views; no native browser tooltips appear anywhere; mobile numeric keyboard attributes present (desktop layout still deferred).
 
 - [ ] **7.2 Localization pass**
+  - **Size: M** — no separate plan; 2–4 inline checkpoints when work starts; blocked on Step 1.4b (on hold) for the language-selector UI and its live locale-switch E2E. Existing coverage already guards message key/placeholder parity and persisted locale/`documentElement.lang` loading (`tests/locale-parity.spec.ts`, `e2e/smoke.spec.ts`).
   - Add/maintain every new string in `messages/en.json`, `pt.json`, `fr.json`; remove prototype-only keys if unused; verify parameter names match; `document.documentElement.lang` follows locale.
   - **Tests:** E2E locale switch across en/pt/fr asserting translated labels and `documentElement.lang`; unit guard that every message key exists in all locales with identical parameter names.
   - Acceptance: no hard-coded user-facing strings in components; locale switch works.
 
 - [ ] **7.3 State, persistence, and edge-case QA**
+  - **Size: M** — no separate plan; 2–4 inline checkpoints when work starts. Unit specs and smoke already cover v1 migration, corrupt storage, 2/16 bounds and base path; this step closes remaining E2E edge cases and fixes surfaced defects.
   - Test restore/migration, corrupt storage, min/max slots, locked swatches through generate/tweak/contrast/colorblind, persisted `colorFormat`/view defaults, copy-selected-format, editable value invalid/clamp recovery, copy failures, GH Pages base path.
   - **Tests:** extend Playwright E2E with invalid/expired storage, v1 migration, size extremes 2/16 (add/remove), clipboard denial; base-path production build run.
   - Acceptance: manual + unit coverage passes; no regression in prior function tests.
 
 - [ ] **7.4 Final verification gate**
+  - **Size: S** — no separate plan; execution and desktop manual QA using the existing verify profiles.
   - Run `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm test:e2e`, `pnpm build` (and `pnpm check:prior` if prior untouched; no training data in build).
   - **Tests:** full Playwright matrix — light/dark × overlay-tone, en/pt/fr, reduced motion, base path, visual snapshots; axe pass from 7.1.
   - Run manual browser QA in light/dark app themes + reduced motion + base path (desktop only; no mobile layout this pass).
@@ -167,6 +173,7 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
 ### Phase 8 — Cleanup and release readiness
 
 - [ ] **8.1 Remove prototype scaffolding**
+  - **Size: M** — no separate plan; 2–4 inline checkpoints when work starts.
   - Remove `/notch` and temporary `/kit` routes plus their prototype message keys; keep production notch module + tests. Legacy `Icon`/`Topbar`/`Bottombar`/`Swatch`/`ToolButton`/`ColorEditor` are already removed.
   - Delete obsolete old components/classes/tokens no longer referenced; check no dead imports and no leftover native `title` tooltips.
   - Confirm all temporary prototype-only message keys are removed or promoted across `en`/`fr`/`pt`.
@@ -175,11 +182,13 @@ Active source of truth for redesign work. Read `AGENTS.md` and only the active s
   - Acceptance: no prototype leftovers; docs accurate.
 
 - [ ] **8.2 Final roadmap and commit pass**
+  - **Size: S** — no separate plan.
   - Mark all steps complete, summarize decisions/gotchas and any deferred polish in this file.
   - Split work into focused Conventional Commits per AGENTS (code/formatting separate); keep uncommitted user files untouched.
   - Acceptance: clean diff review; roadmap reflects final state.
 
 - [ ] **8.3 Optional post-launch polish**
+  - **Size: S** — optional; no separate plan; backlog capture only.
   - Capture remaining Figma discrepancies, performance follow-ups, or copy tweaks as new unchecked roadmap items rather than silent changes.
 
 ## Deferred / later (not in current redesign pass)
