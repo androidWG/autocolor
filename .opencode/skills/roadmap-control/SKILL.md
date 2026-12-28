@@ -1,6 +1,6 @@
 ---
 name: roadmap-control
-description: Supervise an autocolor redesign step. Use for status, planning, handoff, review of an implementation result or worktree, and confirmation. Opens visible changes for early human review and verifies the exact merge candidate once.
+description: Supervise an autocolor redesign step or audit redesign documentation. Use for status, planning, handoff, review of an implementation result or worktree, confirmation, and /step-cleanup.
 ---
 
 # Roadmap control
@@ -14,6 +14,7 @@ Act on a user request or a result from this control session's child. No timers, 
 | plan / handoff a particular step                  | Run only that part of `/step-next`.                                                                                                        |
 | `/step-verify` / child finished                   | Inspect the candidate and focused evidence. Visible: open review. No visible effect: run the final gate and confirm automatically on pass. |
 | `/step-confirm` / explicit approval after preview | Verify the approved candidate, then merge and clean up. A request before a visible review does not waive review or verification.           |
+| `/step-cleanup`                                   | Follow **Documentation cleanup**. Report candidates in chat; apply only explicitly approved items.                                         |
 
 ## Before dispatch
 
@@ -55,3 +56,13 @@ For no visible change, record why a preview is unnecessary. Do not ask for UI ap
 5. Remove only the merged step worktree and its branch. Report merged SHA, gate results, server/cleanup and stash status, next step's title, size, scope and plan state. Wait for `/step-next`. No visible UI merges automatically; verified non-UI work may auto-confirm.
 
 For the first two real visible review cycles, record feedback-to-preview time, final-suite starts per accepted tree, defects found at review/integration, and input/cache-read tokens separately if available. Use the existing session report; no telemetry or synthetic pilot runs.
+
+## Documentation cleanup
+
+The first run is read-only. A scope such as `history` narrows the audit. Report in chat; do not create an audit file, dispatch a step, or use the non-UI auto-confirm path.
+
+1. **Inventory.** Record HEAD, staged and unstaged paths, and active step worktrees. Defer dirty files and documents in use by another step. Inspect tracked redesign prose: `REDESIGN_ROADMAP.md`, `docs/{plans,history,reference}/`, `AGENTS.md`, and relevant project commands and skills. Leave code, tests, snapshots, configuration, generated files, `TODO.md`, IDE files, and user media alone. Keep planning and review instructions out of the root `README.md`.
+2. **Find the owner.** Start with headings, sizes, and references; read candidate sections and their proposed replacements. Reduce completed roadmap entries to outcomes and links. Keep shipped contracts in the behavior reference, dated evidence in the progress log, and workflow rules in their owning skill or guide. Preserve manual checks, deferred decisions, approval and supersession history, and the distinction between focused checks and final gate evidence. Flag contradictions for verification rather than silently resolving them.
+3. **Prefer fewer archives.** Compare actual entries across dated snapshots, the log, and completed plans. Check inbound links, backticked paths, anchors, and step-number references. A partial correction does not retire the whole plan. Retire a redundant snapshot or finished plan rather than creating a new archive or per-file stub. First verify its exact contents are retrievable from a reachable `commit:path`; keep a dated pointer in an existing log or index and identify any unique facts still needed in live docs. If evidence or a safe destination is missing, keep it.
+4. **Return a numbered decision list and stop.** For each candidate, give the file/section, recommendation (trim, retire, keep, or defer), evidence, surviving location, and what would otherwise be lost. Distinguish bytes removed from routinely read docs from archive files retired. Size or age alone is not evidence.
+5. **Apply only on explicit approval of identified items.** Recheck the baseline and worktree overlap first; return changed candidates for review. Preserve every unchecked and on-hold roadmap entry **byte-for-byte**, including its phase heading, order, plan path, tests, and acceptance criteria. Compare those blocks against the pre-edit checkout. Verify the diff covers only approved paths and sections, live links and anchors resolve, and historical pointers retrieve the promised originals. Pending plan paths may intentionally not exist. Report the actual removals and anything deferred.
