@@ -22,6 +22,8 @@ import {
 	REDUCED_MOTION_QUERY,
 	reducedMotionActive,
 	resolveReducedMotion,
+	ROLLING_HEX_SCRAMBLE,
+	ROLLING_NUMBER_MOTION,
 	sequenceSpanMs,
 	sequenceWithinCap,
 	SPRING_BOUNCE,
@@ -453,6 +455,22 @@ describe('shared motion presets, bounds and helpers', () => {
 		]) {
 			expect(sequenceWithinCap(schedule)).toBe(true);
 		}
+	});
+
+	it('exposes tuned rolling-number timing inside the shared sequence cap', () => {
+		expect(ROLLING_HEX_SCRAMBLE).toBe('0123456789ABCDEF');
+		expect(Object.keys(ROLLING_NUMBER_MOTION).sort()).toEqual([
+			'bounce',
+			'duration',
+			'speed',
+			'stagger'
+		]);
+		expect(ROLLING_NUMBER_MOTION.duration).toBeGreaterThanOrEqual(0.05);
+		expect(ROLLING_NUMBER_MOTION.duration * 1000).toBeLessThan(MOTION_SEQUENCE_CAP_MS);
+		expect(ROLLING_NUMBER_MOTION.bounce).toBeGreaterThanOrEqual(0);
+		expect(ROLLING_NUMBER_MOTION.bounce).toBeLessThanOrEqual(0.9);
+		expect(ROLLING_NUMBER_MOTION.stagger).toBeGreaterThanOrEqual(0);
+		expect(ROLLING_NUMBER_MOTION.speed).toBeGreaterThanOrEqual(0.05);
 	});
 
 	it('turns CSS cubic-bezier tokens into deterministic easing functions', () => {

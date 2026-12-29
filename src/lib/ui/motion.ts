@@ -220,6 +220,17 @@ export function effectiveDelay(delayMs: number, reducedMotion: boolean): number 
 	return reducedMotion ? 0 : delayMs;
 }
 
+/** Tuned rolling-number timing (seconds) for app hex readouts; edit these to retune. */
+export const ROLLING_NUMBER_MOTION = {
+	duration: 0.16,
+	bounce: 0.1,
+	stagger: 0.018,
+	speed: 1
+} as const;
+
+/** Glyph drum used by app hex readouts in scramble rolling mode. */
+export const ROLLING_HEX_SCRAMBLE = '0123456789ABCDEF' as const;
+
 /** Hard bound for every motion sequence from trigger to settled state. */
 export const MOTION_SEQUENCE_CAP_MS = 450;
 
