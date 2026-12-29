@@ -1,5 +1,5 @@
 import { expect, test } from './helpers/fixtures';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { readStored, seed } from './helpers/state';
 import {
 	MOTION_TIMINGS,
@@ -12,6 +12,41 @@ import {
 
 const BASE_COLOURS = ['2274a5', 'e7eb90', '632b30'];
 const BASE_LOCKS = [true, false, false];
+const SEQUENCE_CAP_MS = 450;
+
+interface RollingTransition {
+	state: string;
+	at: number;
+}
+
+async function pinSimulatedCode(card: Locator): Promise<void> {
+	await card.locator('[data-split-part="simulated"] .material-color-code').evaluate((element) => {
+		const target = window as unknown as { __splitCode?: Element; __splitRoot?: Element };
+		target.__splitCode = element;
+		target.__splitRoot = element.querySelector('.rolling-number') ?? undefined;
+	});
+}
+
+async function observeRolling(card: Locator): Promise<void> {
+	await card.locator('[data-split-part="simulated"] .rolling-number').evaluate((element) => {
+		const record: RollingTransition[] = [];
+		(window as unknown as { __splitRolling?: RollingTransition[] }).__splitRolling = record;
+		const observer = new MutationObserver(() => {
+			const state = (element as HTMLElement).dataset.rollingState;
+			if (state) record.push({ state, at: performance.now() });
+		});
+		observer.observe(element, {
+			attributes: true,
+			attributeFilter: ['data-rolling-state']
+		});
+	});
+}
+
+async function rollingTransitions(page: Page): Promise<RollingTransition[]> {
+	return page.evaluate(
+		() => (window as unknown as { __splitRolling?: RollingTransition[] }).__splitRolling ?? []
+	);
+}
 
 async function splitAnimationCount(page: Page): Promise<number> {
 	return countAnimations(
@@ -54,13 +89,15 @@ async function selectFilter(page: Page, current: string, next: string) {
 	await expect(page.getByRole('button', { name: `Color blindness type ${next}` })).toBeVisible();
 }
 
-test('filter changes animate split fills and labels, retarget mid-flight, and never animate backdrop blur', async ({
+test('filter changes animate split fills and roll labels in place, retarget mid-flight, and never animate backdrop blur', async ({
 	page
 }) => {
 	await seedSplit(page);
 	const card = page.locator('#palette [role="listitem"]').first();
 	const paths = card.locator('.motion-split-fill');
 	await expect(paths).toHaveCount(2);
+	await pinSimulatedCode(card);
+	await observeRolling(card);
 
 	const initial = await card.evaluate((element) => {
 		const [top, bottom] = Array.from(
@@ -94,7 +131,7 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 	});
 	expect(initial.property).not.toContain('backdrop-filter');
 
-	// Filter change: pause the fill and label motion mid-flight.
+	// Filter change: pause the fill transition mid-flight while the same code rolls in place.
 	await page.getByRole('button', { name: 'Color blindness type Protanopia' }).click();
 	const menu = page.getByRole('menu');
 	await expect(menu).toBeVisible();
@@ -108,11 +145,21 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 		const simulatedLabel = element.querySelector<HTMLElement>(
 			'[data-split-part="simulated"] .material-color-code'
 		)!;
+		const target = window as unknown as { __splitCode?: Element; __splitRoot?: Element };
 		return {
 			topFill: getComputedStyle(top).fill,
 			bottomFill: getComputedStyle(bottom).fill,
 			labelText: simulatedLabel.textContent?.trim(),
-			labelOpacity: Number(getComputedStyle(simulatedLabel).opacity)
+			labelOpacity: Number(getComputedStyle(simulatedLabel).opacity),
+			labelFadeActive: simulatedLabel
+				.getAnimations()
+				.some(
+					(animation) =>
+						'animationName' in animation &&
+						(animation as CSSAnimation).animationName === MOTION_TIMINGS.splitLabel.animationName
+				),
+			codeSame: simulatedLabel === target.__splitCode,
+			rootSame: simulatedLabel.querySelector('.rolling-number') === target.__splitRoot
 		};
 	});
 	expect(mid.topFill).toBe('rgb(34, 116, 165)');
@@ -120,8 +167,10 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 	expect(mid.bottomFill).not.toBe('rgb(75, 95, 164)');
 	expect(mid.bottomFill).toMatch(/^rgb\(/);
 	expect(mid.labelText).toBe('4B5FA4');
-	expect(mid.labelOpacity).toBeGreaterThan(0);
-	expect(mid.labelOpacity).toBeLessThan(1);
+	expect(mid.labelOpacity).toBe(1);
+	expect(mid.labelFadeActive).toBe(false);
+	expect(mid.codeSame).toBe(true);
+	expect(mid.rootSame).toBe(true);
 	expect((await animatedProperties(page)).some((name) => /backdrop/i.test(name))).toBe(false);
 	await resumeAnimations(card);
 	await expect
@@ -138,6 +187,14 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 				.evaluate((element) => getComputedStyle(element).opacity)
 		)
 		.toBe('1');
+	await expect
+		.poll(() => rollingTransitions(page))
+		.toEqual([
+			expect.objectContaining({ state: 'moving' }),
+			expect.objectContaining({ state: 'resting' })
+		]);
+	const filterRoll = await rollingTransitions(page);
+	expect(filterRoll[1].at - filterRoll[0].at).toBeLessThanOrEqual(SEQUENCE_CAP_MS);
 
 	// Rapid switch while a transition is paused retargets and settles with no stale state.
 	await selectFilter(page, 'Deuteranopia', 'Tritanopia');
@@ -166,6 +223,24 @@ test('filter changes animate split fills and labels, retarget mid-flight, and ne
 				.evaluate((element) => getComputedStyle(element).opacity)
 		)
 		.toBe('1');
+	const persistedIdentity = await card.evaluate((element) => {
+		const simulatedLabel = element.querySelector<HTMLElement>(
+			'[data-split-part="simulated"] .material-color-code'
+		)!;
+		const target = window as unknown as { __splitCode?: Element; __splitRoot?: Element };
+		return {
+			codeSame: simulatedLabel === target.__splitCode,
+			rootSame: simulatedLabel.querySelector('.rolling-number') === target.__splitRoot
+		};
+	});
+	expect(persistedIdentity).toEqual({ codeSame: true, rootSame: true });
+	await expect
+		.poll(() =>
+			card
+				.locator('[data-split-part="simulated"] .rolling-number')
+				.getAttribute('data-rolling-state')
+		)
+		.toBe('resting');
 	await expect.poll(() => splitAnimationCount(page)).toBe(0);
 
 	// Palette and lock state stay display-only through the animation.

@@ -89,6 +89,7 @@
 	let fontCss = '';
 	let ink = '';
 	let letterSpacing = '0px';
+	let baseline = 8;
 
 	let mediaQuery: MediaQueryList | null = null;
 	let reduceObserver: MutationObserver | null = null;
@@ -137,6 +138,20 @@
 		};
 	}
 
+	function measureBaseline(font: string, nextLine: number, spacing: string): number {
+		if (!ctx) return nextLine / 2;
+		ctx.font = font;
+		setLetterSpacing(ctx, spacing);
+		const measured = ctx.measureText('0');
+		const ascent = measured.fontBoundingBoxAscent;
+		const descent = measured.fontBoundingBoxDescent;
+		if (!Number.isFinite(ascent) || !Number.isFinite(descent) || ascent + descent <= 0) {
+			return nextLine / 2;
+		}
+		// Match the CSS line box baseline: half-leading plus font ascent, on whole CSS pixels.
+		return Math.floor((nextLine - (ascent + descent)) / 2 + ascent);
+	}
+
 	function resolveStyle() {
 		if (!root) return;
 		const style = getComputedStyle(root);
@@ -148,6 +163,7 @@
 		if (nextFont !== fontCss || nextPx !== fontPx || nextSpacing !== letterSpacing) {
 			widthCache = {};
 		}
+		baseline = measureBaseline(nextFont, nextLine, nextSpacing);
 		fontPx = nextPx;
 		fontCss = nextFont;
 		ink = nextInk;
@@ -198,16 +214,17 @@
 		const height = Math.max(1, lineH);
 		lx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		lx.clearRect(0, 0, width, height);
+		if (root) ink = color ?? getComputedStyle(root).color;
 		lx.font = fontCss;
 		setLetterSpacing(lx, letterSpacing);
 		lx.textAlign = 'center';
-		lx.textBaseline = 'middle';
+		lx.textBaseline = 'alphabetic';
 		lx.fillStyle = ink;
 
 		for (const slot of frame.slots) {
 			if (slot.opacity <= 0.002) continue;
 			const cx = slot.x + slot.width / 2;
-			const cy = height / 2 + slot.rise * height;
+			const cy = baseline + slot.rise * height;
 			const radius = Math.max(slot.smear, slot.blur);
 			const content = slot.content;
 			if (content.type === 'reel') {

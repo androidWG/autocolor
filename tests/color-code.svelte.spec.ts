@@ -13,6 +13,29 @@ async function waitForReady(): Promise<void> {
 	await tick();
 }
 
+function parseRgb(color: string): [number, number, number] {
+	const match = /^rgba?\(([^)]+)\)$/.exec(color.trim());
+	if (!match) throw new Error(`Unexpected computed color: ${color}`);
+	const channels = match[1].split(/[\s,/]+/).map((part) => Number.parseFloat(part));
+	return [Math.round(channels[0]), Math.round(channels[1]), Math.round(channels[2])];
+}
+
+function canvasInkColor(canvas: HTMLCanvasElement): [number, number, number] {
+	const context = canvas.getContext('2d')!;
+	const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+	let bestAlpha = -1;
+	let best: [number, number, number] | null = null;
+	for (let index = 0; index < data.length; index += 4) {
+		const alpha = data[index + 3];
+		if (alpha > bestAlpha) {
+			bestAlpha = alpha;
+			best = [data[index], data[index + 1], data[index + 2]];
+		}
+	}
+	if (!best || bestAlpha <= 0) throw new Error('Expected rendered canvas ink');
+	return best;
+}
+
 interface RollingTransition {
 	state: string;
 	at: number;
@@ -159,6 +182,83 @@ describe('ColorCode', () => {
 			'1'
 		);
 		expect(getComputedStyle(chip.querySelector<HTMLCanvasElement>('canvas')!).visibility).toBe(
+			'hidden'
+		);
+	});
+
+	it('tracks the CSS color transition on the canvas while rolling instead of snapping at settle', async () => {
+		const screen = await render(ColorCodeHarness, {
+			hex: '2274a5',
+			variant: 'glass',
+			theme: 'light',
+			overlayTone: 'dark'
+		});
+		const chip = screen.container.querySelector<HTMLElement>('.material-color-code')!;
+		const root = chip.querySelector<HTMLElement>('.rolling-number')!;
+		await waitForReady();
+		expect(getComputedStyle(chip).color).toBe('rgb(25, 25, 25)');
+
+		const pending: FrameRequestCallback[] = [];
+		const originalRaf = window.requestAnimationFrame.bind(window);
+		const waitFrame = () => new Promise<void>((resolve) => originalRaf(() => resolve()));
+		window.requestAnimationFrame = (callback) => {
+			pending.push(callback);
+			return pending.length;
+		};
+		let colorTransition: CSSTransition | undefined;
+		try {
+			await screen.rerender({
+				hex: '00ff00',
+				variant: 'glass',
+				theme: 'light',
+				overlayTone: 'dark'
+			});
+			await tick();
+			expect(root.dataset.rollingState).toBe('moving');
+			await screen.rerender({
+				hex: '00ff00',
+				variant: 'glass',
+				theme: 'light',
+				overlayTone: 'light'
+			});
+			await tick();
+			await waitFrame();
+			colorTransition = chip
+				.getAnimations()
+				.find(
+					(animation) =>
+						animation instanceof CSSTransition && animation.transitionProperty === 'color'
+				) as CSSTransition | undefined;
+			expect(colorTransition).toBeDefined();
+			colorTransition!.pause();
+			colorTransition!.currentTime = 75;
+			const expected = parseRgb(getComputedStyle(chip).color);
+			expect(expected[0]).toBeGreaterThan(25);
+			expect(expected[0]).toBeLessThan(245);
+
+			const tickCallback = pending.shift();
+			expect(tickCallback).toBeDefined();
+			tickCallback!(performance.now());
+			expect(root.dataset.rollingState).toBe('moving');
+			const canvas = root.querySelector<HTMLCanvasElement>('canvas')!;
+			expect(getComputedStyle(canvas).visibility).toBe('visible');
+			const ink = canvasInkColor(canvas);
+			for (let channel = 0; channel < 3; channel += 1) {
+				expect(Math.abs(ink[channel] - expected[channel])).toBeLessThanOrEqual(1);
+			}
+		} finally {
+			const resume = pending.shift();
+			window.requestAnimationFrame = originalRaf;
+			colorTransition?.play();
+			if (resume) resume(performance.now());
+		}
+
+		await expect.poll(() => getComputedStyle(chip).color).toBe('rgb(245, 245, 245)');
+		await expect.poll(() => root.dataset.rollingState, { timeout: 2000 }).toBe('resting');
+		expect(getComputedStyle(root.querySelector<HTMLElement>('.rolling-number-text')!).opacity).toBe(
+			'1'
+		);
+		expect(getComputedStyle(root.querySelector<HTMLCanvasElement>('canvas')!).visibility).toBe(
 			'hidden'
 		);
 	});

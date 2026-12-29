@@ -44,6 +44,67 @@ function canvasOf(root: HTMLElement): HTMLCanvasElement {
 	return canvas;
 }
 
+interface InkBounds {
+	minX: number;
+	maxX: number;
+	minY: number;
+	maxY: number;
+}
+
+function inkBounds(canvas: HTMLCanvasElement): InkBounds {
+	const context = canvas.getContext('2d')!;
+	const { width, height } = canvas;
+	const data = context.getImageData(0, 0, width, height).data;
+	let minX = width;
+	let maxX = -1;
+	let minY = height;
+	let maxY = -1;
+	for (let y = 0; y < height; y += 1) {
+		for (let x = 0; x < width; x += 1) {
+			if (data[(y * width + x) * 4 + 3] > 16) {
+				minX = Math.min(minX, x);
+				maxX = Math.max(maxX, x);
+				minY = Math.min(minY, y);
+				maxY = Math.max(maxY, y);
+			}
+		}
+	}
+	if (maxX < 0) throw new Error('Expected rendered canvas ink');
+	return { minX, maxX, minY, maxY };
+}
+
+function domBaseline(root: HTMLElement): number {
+	const probe = document.createElement('span');
+	probe.style.display = 'inline-block';
+	probe.style.width = '0';
+	probe.style.height = '0';
+	probe.style.verticalAlign = 'baseline';
+	root.appendChild(probe);
+	const baseline = probe.getBoundingClientRect().bottom - root.getBoundingClientRect().top;
+	probe.remove();
+	return baseline;
+}
+
+function referenceInkBounds(root: HTMLElement, text: string, baseline: number): InkBounds {
+	const style = getComputedStyle(root);
+	const dpr = Math.min(window.devicePixelRatio || 1, 3);
+	const canvas = document.createElement('canvas');
+	const source = canvasOf(root);
+	canvas.width = source.width;
+	canvas.height = source.height;
+	const context = canvas.getContext('2d')!;
+	context.scale(dpr, dpr);
+	context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+	const letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+	const lettered = context as CanvasRenderingContext2D & { letterSpacing?: string };
+	if ('letterSpacing' in lettered) lettered.letterSpacing = letterSpacing;
+	context.textAlign = 'left';
+	context.textBaseline = 'alphabetic';
+	context.fillStyle = '#000';
+	context.fillText(text, 0, baseline);
+	return inkBounds(canvas);
+}
+
 async function settle(root: HTMLElement): Promise<void> {
 	await expect.poll(() => root.dataset.rollingState, { timeout: 2000 }).toBe('resting');
 }
@@ -88,6 +149,68 @@ describe('RollingNumber component', () => {
 		expect(numericRoot.dataset.rollingState).toBe('resting');
 		expect(textOf(numericRoot).textContent).toBe('1234');
 		expect(getComputedStyle(numericRoot).color).toBe('rgb(245, 245, 245)');
+	});
+
+	it('aligns moving canvas glyphs with the resting CSS DOM baseline and horizontal text layout', async () => {
+		const cases = [
+			{
+				name: 'chip',
+				wrapClass: 'text-scheme-ink font-mono text-[24px] leading-[28px] font-bold uppercase',
+				lineHeight: 28 / 24
+			},
+			{
+				name: 'picker',
+				wrapClass:
+					'text-scheme-ink font-mono text-[18px] leading-[24px] font-normal tracking-[-0.01em] uppercase',
+				lineHeight: 24 / 18
+			}
+		] as const;
+		for (const item of cases) {
+			const value = '000000';
+			const next = '111111';
+			const screen = await render(RollingNumberHarness, {
+				value,
+				scramble: ROLLING_HEX_SCRAMBLE,
+				...TUNED,
+				lineHeight: item.lineHeight,
+				wrapClass: item.wrapClass
+			});
+			const root = rootOf(screen.container);
+			await waitForReady();
+			expect(root.dataset.rollingState, item.name).toBe('resting');
+			const baseline = domBaseline(root);
+			const reference = referenceInkBounds(root, value, baseline);
+
+			const pending: FrameRequestCallback[] = [];
+			const originalRaf = window.requestAnimationFrame.bind(window);
+			window.requestAnimationFrame = (callback) => {
+				pending.push(callback);
+				return pending.length;
+			};
+			try {
+				await screen.rerender({
+					value: next,
+					scramble: ROLLING_HEX_SCRAMBLE,
+					...TUNED,
+					lineHeight: item.lineHeight,
+					wrapClass: item.wrapClass
+				});
+				await tick();
+				expect(root.dataset.rollingState, item.name).toBe('moving');
+				const canvas = canvasOf(root);
+				expect(getComputedStyle(canvas).visibility, item.name).toBe('visible');
+				const moving = inkBounds(canvas);
+				expect(Math.abs(moving.minY - reference.minY), `${item.name} top`).toBeLessThanOrEqual(1);
+				expect(Math.abs(moving.maxY - reference.maxY), `${item.name} bottom`).toBeLessThanOrEqual(
+					1
+				);
+				expect(Math.abs(moving.minX - reference.minX), `${item.name} left`).toBeLessThanOrEqual(1);
+				expect(Math.abs(moving.maxX - reference.maxX), `${item.name} right`).toBeLessThanOrEqual(1);
+			} finally {
+				window.requestAnimationFrame = originalRaf;
+				await screen.unmount();
+			}
+		}
 	});
 
 	it('rolls after value changes with immediate DOM text, stable box and callback transitions', async () => {

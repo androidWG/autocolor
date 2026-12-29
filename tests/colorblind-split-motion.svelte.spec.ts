@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { colorblindSplitPalette } from '#lib/palette/colorblind';
+import { MOTION_SEQUENCE_CAP_MS } from '#lib/ui/motion';
 import ColorblindHarness from './helpers/ColorblindHarness.svelte';
 import {
 	arrowOf,
@@ -108,7 +109,7 @@ async function assertSplitMotionSnapped(mechanism: 'os' | 'manual'): Promise<voi
 }
 
 describe('SwatchCard colorblind split motion', () => {
-	it('animates both split fills on palette changes and simulated labels on filter changes, with clean interruption', async () => {
+	it('animates both split fills on palette changes and rolls simulated labels in place on filter changes, with clean interruption', async () => {
 		const screen = await render(ColorblindHarness, {
 			hex: '2274a5',
 			mode: 'protanopia'
@@ -120,10 +121,44 @@ describe('SwatchCard colorblind split motion', () => {
 		const initialSimulatedCode = partOf(card, 'simulated').querySelector<HTMLElement>(
 			'.material-color-code'
 		)!;
+		const initialSimulatedRoot =
+			initialSimulatedCode.querySelector<HTMLElement>('.rolling-number')!;
+		await waitForReady();
+		expect(initialSimulatedRoot.dataset.rollingState).toBe('resting');
+		await expect.poll(() => initialSimulatedCode.getAnimations().length).toBe(0);
 		expect(getComputedStyle(bottomPath).fill).toBe('rgb(93, 111, 168)');
+		const transitions: Array<{ state: string; at: number }> = [];
+		const observer = new MutationObserver(() => {
+			transitions.push({
+				state: initialSimulatedRoot.dataset.rollingState ?? '',
+				at: performance.now()
+			});
+		});
+		observer.observe(initialSimulatedRoot, {
+			attributes: true,
+			attributeFilter: ['data-rolling-state']
+		});
 
-		// Filter change: simulated fill and label animate; buttons stay mounted.
+		// Filter change: the simulated fill transitions while the same simulated code rolls in place.
 		await screen.rerender({ hex: '2274a5', mode: 'deuteranopia' });
+		await tick();
+		const nextSimulatedCode = partOf(card, 'simulated').querySelector<HTMLElement>(
+			'.material-color-code'
+		)!;
+		expect(nextSimulatedCode).toBe(initialSimulatedCode);
+		expect(nextSimulatedCode.querySelector('.rolling-number')).toBe(initialSimulatedRoot);
+		expect(initialSimulatedRoot.dataset.rollingState).toBe('moving');
+		expect(nextSimulatedCode.textContent?.trim()).toBe('4B5FA4');
+		expect(nextSimulatedCode.querySelector('.rolling-number-text')?.textContent).toBe('4B5FA4');
+		expect(
+			getComputedStyle(nextSimulatedCode.querySelector<HTMLElement>('.rolling-number-text')!)
+				.opacity
+		).toBe('0');
+		expect(
+			getComputedStyle(nextSimulatedCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
+		).toBe('visible');
+		expect(nextSimulatedCode.getAnimations()).toHaveLength(0);
+
 		await nextAnimationFrame();
 		const fillAnimations = bottomPath.getAnimations();
 		expect(fillAnimations.length).toBeGreaterThan(0);
@@ -132,26 +167,27 @@ describe('SwatchCard colorblind split motion', () => {
 		expect(midFill).not.toBe('rgb(93, 111, 168)');
 		expect(midFill).not.toBe('rgb(75, 95, 164)');
 		expect(getComputedStyle(topPath).fill).toBe('rgb(34, 116, 165)');
-
-		const nextSimulatedCode = partOf(card, 'simulated').querySelector<HTMLElement>(
-			'.material-color-code'
-		)!;
-		expect(nextSimulatedCode).not.toBe(initialSimulatedCode);
-		expect(nextSimulatedCode.textContent?.trim()).toBe('4B5FA4');
-		const labelAnimations = nextSimulatedCode.getAnimations();
-		expect(labelAnimations.length).toBeGreaterThan(0);
-		pauseAnimations(labelAnimations, 75);
-		const midLabelOpacity = Number(getComputedStyle(nextSimulatedCode).opacity);
-		expect(midLabelOpacity).toBeGreaterThan(0);
-		expect(midLabelOpacity).toBeLessThan(1);
 		expect(copyButtonOf(partOf(card, 'original'))).toBe(originalButton);
 		expect(copyButtonOf(partOf(card, 'simulated'))).toBe(simulatedButton);
 
-		cancelAnimations([...bottomPath.getAnimations(), ...nextSimulatedCode.getAnimations()]);
+		cancelAnimations(bottomPath.getAnimations());
 		await expect.poll(() => getComputedStyle(bottomPath).fill).toBe('rgb(75, 95, 164)');
 		expect(bottomPath.getAttribute('fill')).toBe('#4b5fa4');
+		await expect
+			.poll(() => initialSimulatedRoot.dataset.rollingState, { timeout: 2000 })
+			.toBe('resting');
+		observer.disconnect();
+		expect(transitions.map((entry) => entry.state)).toEqual(['moving', 'resting']);
+		expect(transitions[1].at - transitions[0].at).toBeLessThanOrEqual(MOTION_SEQUENCE_CAP_MS);
 		expect(nextSimulatedCode.textContent?.trim()).toBe('4B5FA4');
 		expect(Number(getComputedStyle(nextSimulatedCode).opacity)).toBe(1);
+		expect(
+			getComputedStyle(nextSimulatedCode.querySelector<HTMLElement>('.rolling-number-text')!)
+				.opacity
+		).toBe('1');
+		expect(
+			getComputedStyle(nextSimulatedCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
+		).toBe('hidden');
 
 		// Rapid filter switches while mid-transition retarget cleanly with no stale state.
 		await screen.rerender({ hex: '2274a5', mode: 'tritanopia' });
@@ -170,7 +206,12 @@ describe('SwatchCard colorblind split motion', () => {
 		const settledSimulatedCode = partOf(card, 'simulated').querySelector<HTMLElement>(
 			'.material-color-code'
 		)!;
+		expect(settledSimulatedCode).toBe(initialSimulatedCode);
+		expect(settledSimulatedCode.querySelector('.rolling-number')).toBe(initialSimulatedRoot);
 		expect(settledSimulatedCode.textContent?.trim()).toBe('5D6FA8');
+		await expect
+			.poll(() => initialSimulatedRoot.dataset.rollingState, { timeout: 2000 })
+			.toBe('resting');
 		expect(getComputedStyle(settledSimulatedCode).opacity).toBe('1');
 		await expect.poll(() => splitAnimations(card).length).toBe(0);
 
@@ -198,7 +239,7 @@ describe('SwatchCard colorblind split motion', () => {
 		);
 	});
 
-	it('remounts and snaps the simulated code on filter changes while palette changes roll in place', async () => {
+	it('rolls the simulated code in place on filter and palette changes, snapping under reduced motion', async () => {
 		const screen = await render(ColorblindHarness, {
 			hex: '2274a5',
 			mode: 'protanopia'
@@ -215,21 +256,26 @@ describe('SwatchCard colorblind split motion', () => {
 
 		await screen.rerender({ hex: '2274a5', mode: 'deuteranopia' });
 		await tick();
-		const remountedCode = partOf(card, 'simulated').querySelector<HTMLElement>(
+		const rolledCode = partOf(card, 'simulated').querySelector<HTMLElement>(
 			'.material-color-code'
 		)!;
-		expect(remountedCode).not.toBe(initialCode);
-		const remountedRoot = remountedCode.querySelector<HTMLElement>('.rolling-number')!;
-		expect(remountedRoot).not.toBe(initialRoot);
-		expect(remountedRoot.dataset.rollingState).toBe('resting');
-		expect(remountedCode.textContent?.trim()).toBe('4B5FA4');
-		expect(remountedCode.querySelector('.rolling-number-text')?.textContent).toBe('4B5FA4');
+		const rolledRoot = rolledCode.querySelector<HTMLElement>('.rolling-number')!;
+		expect(rolledCode).toBe(initialCode);
+		expect(rolledRoot).toBe(initialRoot);
+		expect(rolledRoot.dataset.rollingState).toBe('moving');
+		expect(rolledCode.textContent?.trim()).toBe('4B5FA4');
+		expect(rolledCode.querySelector('.rolling-number-text')?.textContent).toBe('4B5FA4');
 		expect(
-			getComputedStyle(remountedCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
+			getComputedStyle(rolledCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
+		).toBe('0');
+		expect(
+			getComputedStyle(rolledCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
+		).toBe('visible');
+		await expect.poll(() => rolledRoot.dataset.rollingState, { timeout: 2000 }).toBe('resting');
+		expect(
+			getComputedStyle(rolledCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
 		).toBe('hidden');
-		expect(remountedCode.getAnimations().length).toBeGreaterThan(0);
-		await waitForReady();
-		expect(remountedRoot.dataset.rollingState).toBe('resting');
+		expect(rolledCode.textContent?.trim()).toBe('4B5FA4');
 
 		const expectedSimulated = colorblindSplitPalette(
 			['123456'],
@@ -241,25 +287,17 @@ describe('SwatchCard colorblind split motion', () => {
 		const originalRoot = originalCode.querySelector<HTMLElement>('.rolling-number')!;
 		await screen.rerender({ hex: '123456', mode: 'deuteranopia' });
 		await tick();
-		expect(partOf(card, 'simulated').querySelector('.material-color-code')).toBe(remountedCode);
-		expect(remountedCode.querySelector('.rolling-number')).toBe(remountedRoot);
-		expect(remountedRoot.dataset.rollingState).toBe('moving');
-		expect(remountedCode.textContent?.trim()).toBe(expectedSimulated);
-		expect(remountedCode.querySelector('.rolling-number-text')?.textContent).toBe(
-			expectedSimulated
-		);
-		expect(
-			getComputedStyle(remountedCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
-		).toBe('0');
+		expect(partOf(card, 'simulated').querySelector('.material-color-code')).toBe(rolledCode);
+		expect(rolledCode.querySelector('.rolling-number')).toBe(rolledRoot);
+		expect(rolledRoot.dataset.rollingState).toBe('moving');
+		expect(rolledCode.textContent?.trim()).toBe(expectedSimulated);
+		expect(rolledCode.querySelector('.rolling-number-text')?.textContent).toBe(expectedSimulated);
 		expect(originalCode.querySelector('.rolling-number')).toBe(originalRoot);
 		expect(originalRoot.dataset.rollingState).toBe('moving');
 		expect(originalCode.textContent?.trim()).toBe('123456');
-		await expect.poll(() => remountedRoot.dataset.rollingState, { timeout: 2000 }).toBe('resting');
+		await expect.poll(() => rolledRoot.dataset.rollingState, { timeout: 2000 }).toBe('resting');
 		await expect.poll(() => originalRoot.dataset.rollingState, { timeout: 2000 }).toBe('resting');
-		expect(
-			getComputedStyle(remountedCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
-		).toBe('hidden');
-		expect(remountedCode.textContent?.trim()).toBe(expectedSimulated);
+		expect(rolledCode.textContent?.trim()).toBe(expectedSimulated);
 
 		const reducedSimulated = colorblindSplitPalette(
 			['abcdef'],
@@ -270,11 +308,11 @@ describe('SwatchCard colorblind split motion', () => {
 		try {
 			await screen.rerender({ hex: 'abcdef', mode: 'deuteranopia' });
 			await tick();
-			expect(remountedCode.querySelector('.rolling-number')).toBe(remountedRoot);
-			expect(remountedRoot.dataset.rollingState).toBe('resting');
-			expect(remountedCode.textContent?.trim()).toBe(reducedSimulated);
+			expect(rolledCode.querySelector('.rolling-number')).toBe(rolledRoot);
+			expect(rolledRoot.dataset.rollingState).toBe('resting');
+			expect(rolledCode.textContent?.trim()).toBe(reducedSimulated);
 			expect(
-				getComputedStyle(remountedCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
+				getComputedStyle(rolledCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
 			).toBe('1');
 		} finally {
 			delete document.documentElement.dataset.reduceMotion;

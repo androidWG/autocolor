@@ -36,7 +36,6 @@
 				originalHex: modelView.originalHex,
 				previewHex: modelView.simulatedHex,
 				bottomPart: 'simulated' as const,
-				bottomKey: modelView.mode,
 				originalPrefix: m.colorblind_split_original(),
 				bottomPrefix: m.colorblind_split_simulated({ filter: colorblindLabel(modelView.mode) })
 			};
@@ -47,7 +46,6 @@
 			originalHex: modelView.originalHex,
 			previewHex: modelView.previewHex,
 			bottomPart: 'preview' as const,
-			bottomKey: null as string | null,
 			originalPrefix: m.tweak_preview_original(),
 			bottomPrefix: modelView.locked ? m.tweak_preview_locked() : m.tweak_preview_preview()
 		};
@@ -101,13 +99,7 @@
 						aria-describedby={bottomPrefixId}
 						onclick={() => onCopyHex(formatHex(view.previewHex))}
 					>
-						{#if view.bottomKey !== null}
-							{#key view.bottomKey}
-								<ColorCode hex={view.previewHex} variant="transparent" class="motion-split-label" />
-							{/key}
-						{:else}
-							<ColorCode hex={view.previewHex} variant="transparent" class="motion-split-label" />
-						{/if}
+						<ColorCode hex={view.previewHex} variant="transparent" class="motion-split-label" />
 					</button>
 				{/snippet}
 			</GlassTooltip>
