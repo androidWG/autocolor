@@ -124,7 +124,7 @@ describe('RollingNumber component', () => {
 		expect(root.dataset.rollingState).toBe('resting');
 		expect(root.dataset.rollingMode).toBe('scramble');
 		expect(textOf(root).textContent).toBe('2274A5');
-		expect(root.textContent?.trim()).toBe('2274A5');
+		expect(root.textContent).toBe('2274A5');
 		expect(root.getAttribute('role')).toBeNull();
 		expect(root.getAttribute('aria-label')).toBeNull();
 		expect(root.getAttribute('aria-live')).toBeNull();
@@ -158,6 +158,7 @@ describe('RollingNumber component', () => {
 		expect(numericRoot.dataset.rollingMode).toBe('numeric');
 		expect(numericRoot.dataset.rollingState).toBe('resting');
 		expect(textOf(numericRoot).textContent).toBe('1234');
+		expect(numericRoot.textContent).toBe('1234');
 		expect(getComputedStyle(numericRoot).color).toBe('rgb(245, 245, 245)');
 	});
 
@@ -332,6 +333,7 @@ describe('RollingNumber component', () => {
 		await tick();
 		expect(root.dataset.rollingState).toBe('moving');
 		expect(textOf(root).textContent).toBe('2274A6');
+		expect(root.textContent).toBe('2274A6');
 		expect(getComputedStyle(textOf(root)).opacity).toBe('0');
 		expect(getComputedStyle(canvasOf(root)).visibility).toBe('visible');
 		expect(root.getBoundingClientRect()).toMatchObject({
@@ -344,6 +346,7 @@ describe('RollingNumber component', () => {
 		await settle(root);
 		expect(root.dataset.rollingState).toBe('resting');
 		expect(textOf(root).textContent).toBe('2274A6');
+		expect(root.textContent).toBe('2274A6');
 		expect(getComputedStyle(textOf(root)).opacity).toBe('1');
 		expect(getComputedStyle(canvasOf(root)).visibility).toBe('hidden');
 		expect(root.getBoundingClientRect()).toMatchObject({
@@ -375,10 +378,12 @@ describe('RollingNumber component', () => {
 		await tick();
 		expect(root.dataset.rollingState).toBe('moving');
 		expect(textOf(root).textContent).toBe('1256');
+		expect(root.textContent).toBe('1256');
 		expect(callback).toHaveBeenLastCalledWith(true);
 		await settle(root);
 		expect(root.dataset.rollingState).toBe('resting');
 		expect(textOf(root).textContent).toBe('1256');
+		expect(root.textContent).toBe('1256');
 		expect(callback).toHaveBeenLastCalledWith(false);
 	});
 

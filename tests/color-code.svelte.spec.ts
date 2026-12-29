@@ -68,7 +68,7 @@ describe('ColorCode', () => {
 				});
 				const chip = screen.container.querySelector<HTMLElement>('.material-color-code')!;
 				const label = `${variant}/${context.overlayTone}`;
-				expect(chip.textContent?.trim(), label).toBe('2274A5');
+				expect(chip.textContent, label).toBe('2274A5');
 				expect(chip.getBoundingClientRect().height, label).toBe(38);
 				const style = getComputedStyle(chip);
 				expect(style.color, label).toBe(context.ink);
@@ -112,7 +112,8 @@ describe('ColorCode', () => {
 			expect(root.dataset.rollingState, variant).toBe('resting');
 			expect(root.dataset.rollingMode, variant).toBe('scramble');
 			expect(chip.dataset.variant, variant).toBe(variant);
-			expect(chip.textContent?.trim(), variant).toBe('2274A5');
+			expect(chip.textContent, variant).toBe('2274A5');
+			expect(root.textContent, variant).toBe('2274A5');
 			expect(chip.querySelector('.rolling-number-text')?.textContent, variant).toBe('2274A5');
 			expect(chip.querySelector('canvas')?.getAttribute('aria-hidden'), variant).toBe('true');
 			expect(chip.querySelector<HTMLCanvasElement>('canvas')?.style.height, variant).toBe('28px');
@@ -154,7 +155,8 @@ describe('ColorCode', () => {
 		});
 		await tick();
 		expect(root.dataset.rollingState).toBe('moving');
-		expect(chip.textContent?.trim()).toBe('00FF00');
+		expect(chip.textContent).toBe('00FF00');
+		expect(root.textContent).toBe('00FF00');
 		expect(chip.querySelector('.rolling-number-text')?.textContent).toBe('00FF00');
 		expect(chip.getBoundingClientRect()).toMatchObject({
 			width: box.width,
@@ -176,7 +178,8 @@ describe('ColorCode', () => {
 			width: box.width,
 			height: box.height
 		});
-		expect(chip.textContent?.trim()).toBe('00FF00');
+		expect(chip.textContent).toBe('00FF00');
+		expect(root.textContent).toBe('00FF00');
 		expect(chip.querySelector('.rolling-number-text')?.textContent).toBe('00FF00');
 		expect(getComputedStyle(chip.querySelector<HTMLElement>('.rolling-number-text')!).opacity).toBe(
 			'1'
@@ -292,7 +295,8 @@ describe('ColorCode', () => {
 			});
 			await tick();
 			expect(root.dataset.rollingState).toBe('resting');
-			expect(chip.textContent?.trim()).toBe('00FF00');
+			expect(chip.textContent).toBe('00FF00');
+			expect(root.textContent).toBe('00FF00');
 			expect(
 				getComputedStyle(chip.querySelector<HTMLElement>('.rolling-number-text')!).opacity
 			).toBe('1');

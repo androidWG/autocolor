@@ -76,8 +76,8 @@
 	let mode = $derived(scramble.length > 0 ? 'scramble' : 'numeric');
 
 	let root = $state<HTMLSpanElement | null>(null);
-	let baselineProbe = $state<HTMLSpanElement | null>(null);
 	let canvas = $state<HTMLCanvasElement | null>(null);
+	let baselineProbe: HTMLSpanElement | null = null;
 	let ctx: CanvasRenderingContext2D | null = null;
 	let lx: CanvasRenderingContext2D | null = null;
 	let layer: HTMLCanvasElement | null = null;
@@ -136,6 +136,24 @@
 			preservesTypedPrefix,
 			locale,
 			scramble
+		};
+	}
+
+	function baselineProbeAttachment(node: HTMLElement) {
+		const wrapper = document.createElement('span');
+		wrapper.className = 'rolling-number-baseline';
+		wrapper.setAttribute('aria-hidden', 'true');
+		const probe = document.createElement('span');
+		probe.className = 'rolling-number-probe';
+		probe.setAttribute('aria-hidden', 'true');
+		wrapper.append(probe);
+		const canvasElement = node.querySelector('canvas');
+		if (canvasElement) node.insertBefore(wrapper, canvasElement);
+		else node.append(wrapper);
+		baselineProbe = probe;
+		return () => {
+			wrapper.remove();
+			baselineProbe = null;
 		};
 	}
 
@@ -515,12 +533,9 @@
 	class={cn('rolling-number', className)}
 	data-rolling-state={rollingState}
 	data-rolling-mode={mode}
+	{@attach baselineProbeAttachment}
 >
-	<span class="rolling-number-text">{String(value)}</span>
-	<span class="rolling-number-baseline" aria-hidden="true">
-		<span bind:this={baselineProbe} class="rolling-number-probe" aria-hidden="true"></span>
-	</span>
-	<canvas
+	<span class="rolling-number-text">{String(value)}</span><canvas
 		bind:this={canvas}
 		class="rolling-number-canvas"
 		data-align={align}
@@ -541,7 +556,7 @@
 		display: inline;
 	}
 
-	.rolling-number-baseline {
+	.rolling-number :global(.rolling-number-baseline) {
 		position: absolute;
 		top: 0;
 		left: 0;
@@ -552,7 +567,7 @@
 		user-select: none;
 	}
 
-	.rolling-number-probe {
+	.rolling-number :global(.rolling-number-probe) {
 		display: inline-block;
 		width: 0;
 		height: 0;

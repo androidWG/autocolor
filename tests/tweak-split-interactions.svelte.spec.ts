@@ -88,7 +88,7 @@ describe('SwatchCard Tweak split interactions', () => {
 		await waitForReady();
 		expect(previewRoot.dataset.rollingState).toBe('resting');
 		expect(previewRoot.dataset.rollingMode).toBe('scramble');
-		expect(previewCode.textContent?.trim()).toBe(tweakSplitPreviewHex('2274a5').toUpperCase());
+		expect(previewCode.textContent).toBe(tweakSplitPreviewHex('2274a5').toUpperCase());
 		const originalCode = partOf(card, 'original').querySelector<HTMLElement>(
 			'.material-color-code'
 		)!;
@@ -104,7 +104,7 @@ describe('SwatchCard Tweak split interactions', () => {
 		expect(partOf(card, 'preview').querySelector('.material-color-code')).toBe(previewCode);
 		expect(previewCode.querySelector('.rolling-number')).toBe(previewRoot);
 		expect(previewRoot.dataset.rollingState).toBe('moving');
-		expect(previewCode.textContent?.trim()).toBe(nextPreview);
+		expect(previewCode.textContent).toBe(nextPreview);
 		expect(previewCode.querySelector('.rolling-number-text')?.textContent).toBe(nextPreview);
 		expect(
 			getComputedStyle(previewCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
@@ -136,7 +136,7 @@ describe('SwatchCard Tweak split interactions', () => {
 			await tick();
 			expect(previewCode.querySelector('.rolling-number')).toBe(previewRoot);
 			expect(previewRoot.dataset.rollingState).toBe('resting');
-			expect(previewCode.textContent?.trim()).toBe(reducedPreview);
+			expect(previewCode.textContent).toBe(reducedPreview);
 			expect(
 				getComputedStyle(previewCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
 			).toBe('1');

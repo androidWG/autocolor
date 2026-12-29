@@ -77,7 +77,7 @@ async function assertSplitMotionSnapped(mechanism: 'os' | 'manual'): Promise<voi
 		const simulatedCode = partOf(card, 'simulated').querySelector<HTMLElement>(
 			'.material-color-code'
 		)!;
-		expect(simulatedCode.textContent?.trim()).toBe('4B5FA4');
+		expect(simulatedCode.textContent).toBe('4B5FA4');
 		expect(getComputedStyle(simulatedCode).animationName).toBe('none');
 		expect(getComputedStyle(simulatedCode).opacity).toBe('1');
 
@@ -148,7 +148,7 @@ describe('SwatchCard colorblind split motion', () => {
 		expect(nextSimulatedCode).toBe(initialSimulatedCode);
 		expect(nextSimulatedCode.querySelector('.rolling-number')).toBe(initialSimulatedRoot);
 		expect(initialSimulatedRoot.dataset.rollingState).toBe('moving');
-		expect(nextSimulatedCode.textContent?.trim()).toBe('4B5FA4');
+		expect(nextSimulatedCode.textContent).toBe('4B5FA4');
 		expect(nextSimulatedCode.querySelector('.rolling-number-text')?.textContent).toBe('4B5FA4');
 		expect(
 			getComputedStyle(nextSimulatedCode.querySelector<HTMLElement>('.rolling-number-text')!)
@@ -179,7 +179,7 @@ describe('SwatchCard colorblind split motion', () => {
 		observer.disconnect();
 		expect(transitions.map((entry) => entry.state)).toEqual(['moving', 'resting']);
 		expect(transitions[1].at - transitions[0].at).toBeLessThanOrEqual(MOTION_SEQUENCE_CAP_MS);
-		expect(nextSimulatedCode.textContent?.trim()).toBe('4B5FA4');
+		expect(nextSimulatedCode.textContent).toBe('4B5FA4');
 		expect(Number(getComputedStyle(nextSimulatedCode).opacity)).toBe(1);
 		expect(
 			getComputedStyle(nextSimulatedCode.querySelector<HTMLElement>('.rolling-number-text')!)
@@ -208,7 +208,7 @@ describe('SwatchCard colorblind split motion', () => {
 		)!;
 		expect(settledSimulatedCode).toBe(initialSimulatedCode);
 		expect(settledSimulatedCode.querySelector('.rolling-number')).toBe(initialSimulatedRoot);
-		expect(settledSimulatedCode.textContent?.trim()).toBe('5D6FA8');
+		expect(settledSimulatedCode.textContent).toBe('5D6FA8');
 		await expect
 			.poll(() => initialSimulatedRoot.dataset.rollingState, { timeout: 2000 })
 			.toBe('resting');
@@ -252,7 +252,7 @@ describe('SwatchCard colorblind split motion', () => {
 		await waitForReady();
 		expect(initialRoot.dataset.rollingState).toBe('resting');
 		expect(initialRoot.dataset.rollingMode).toBe('scramble');
-		expect(initialCode.textContent?.trim()).toBe('5D6FA8');
+		expect(initialCode.textContent).toBe('5D6FA8');
 
 		await screen.rerender({ hex: '2274a5', mode: 'deuteranopia' });
 		await tick();
@@ -263,7 +263,7 @@ describe('SwatchCard colorblind split motion', () => {
 		expect(rolledCode).toBe(initialCode);
 		expect(rolledRoot).toBe(initialRoot);
 		expect(rolledRoot.dataset.rollingState).toBe('moving');
-		expect(rolledCode.textContent?.trim()).toBe('4B5FA4');
+		expect(rolledCode.textContent).toBe('4B5FA4');
 		expect(rolledCode.querySelector('.rolling-number-text')?.textContent).toBe('4B5FA4');
 		expect(
 			getComputedStyle(rolledCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
@@ -275,7 +275,7 @@ describe('SwatchCard colorblind split motion', () => {
 		expect(
 			getComputedStyle(rolledCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
 		).toBe('hidden');
-		expect(rolledCode.textContent?.trim()).toBe('4B5FA4');
+		expect(rolledCode.textContent).toBe('4B5FA4');
 
 		const expectedSimulated = colorblindSplitPalette(
 			['123456'],
@@ -290,14 +290,14 @@ describe('SwatchCard colorblind split motion', () => {
 		expect(partOf(card, 'simulated').querySelector('.material-color-code')).toBe(rolledCode);
 		expect(rolledCode.querySelector('.rolling-number')).toBe(rolledRoot);
 		expect(rolledRoot.dataset.rollingState).toBe('moving');
-		expect(rolledCode.textContent?.trim()).toBe(expectedSimulated);
+		expect(rolledCode.textContent).toBe(expectedSimulated);
 		expect(rolledCode.querySelector('.rolling-number-text')?.textContent).toBe(expectedSimulated);
 		expect(originalCode.querySelector('.rolling-number')).toBe(originalRoot);
 		expect(originalRoot.dataset.rollingState).toBe('moving');
-		expect(originalCode.textContent?.trim()).toBe('123456');
+		expect(originalCode.textContent).toBe('123456');
 		await expect.poll(() => rolledRoot.dataset.rollingState, { timeout: 2000 }).toBe('resting');
 		await expect.poll(() => originalRoot.dataset.rollingState, { timeout: 2000 }).toBe('resting');
-		expect(rolledCode.textContent?.trim()).toBe(expectedSimulated);
+		expect(rolledCode.textContent).toBe(expectedSimulated);
 
 		const reducedSimulated = colorblindSplitPalette(
 			['abcdef'],
@@ -310,7 +310,7 @@ describe('SwatchCard colorblind split motion', () => {
 			await tick();
 			expect(rolledCode.querySelector('.rolling-number')).toBe(rolledRoot);
 			expect(rolledRoot.dataset.rollingState).toBe('resting');
-			expect(rolledCode.textContent?.trim()).toBe(reducedSimulated);
+			expect(rolledCode.textContent).toBe(reducedSimulated);
 			expect(
 				getComputedStyle(rolledCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
 			).toBe('1');
