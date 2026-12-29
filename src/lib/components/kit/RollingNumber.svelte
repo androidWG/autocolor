@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { cn } from '#lib/ui/cn';
-	import { REDUCED_MOTION_QUERY, prefersReducedMotion } from '#lib/ui/motion';
+	import { REDUCED_MOTION_QUERY, prefersReducedMotion, resolveReducedMotion } from '#lib/ui/motion';
 	import {
 		RollingModel,
 		type RollingAlign,
@@ -377,7 +377,11 @@
 	}
 
 	function syncReducedMotion() {
-		applyReducedMotion(prefersReducedMotion());
+		const osPrefersReduced =
+			typeof window.matchMedia === 'function' && window.matchMedia(REDUCED_MOTION_QUERY).matches;
+		applyReducedMotion(
+			resolveReducedMotion(osPrefersReduced, document.documentElement.dataset.reduceMotion)
+		);
 	}
 
 	function handleThemeMutation() {
