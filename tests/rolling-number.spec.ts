@@ -87,7 +87,7 @@ function driveToSettle(
 describe('rolling number constants and hashing', () => {
 	it('exports the motion and settle constants from the contract', () => {
 		expect(ROLLING_STEP_HZ).toBe(240);
-		expect(ROLLING_MAX_FRAME_SECONDS).toBe(1 / 20);
+		expect(ROLLING_MAX_FRAME_SECONDS).toBe(1);
 		expect(ROLLING_STAGGER_CAP_RATIO).toBe(0.3);
 		expect(ROLLING_FADE_STIFFNESS).toBe(1.6);
 		expect(ROLLING_REST_POSITION).toBe(0.005);
@@ -845,6 +845,45 @@ describe('snap semantics, settle normalization and timing', () => {
 		const settleMs = (settled.at - peakAt) * 1000;
 		expect(settled.frame.settled).toBe(true);
 		expect(settleMs).toBeLessThanOrEqual(MOTION_SEQUENCE_CAP_MS);
+	});
+
+	it('keeps the normal tuned six-digit settle at about 317ms at 60fps', () => {
+		const model = tunedHex();
+		model.sync('000000', true, 0);
+		const start = 0.016;
+		model.sync('123456', true, start);
+		const settled = driveToSettle(model, start, METRICS, { step: 1 / 60 });
+		const settleMs = (settled.at - start) * 1000;
+		expect(settled.frame.settled).toBe(true);
+		expect(settleMs).toBeGreaterThan(300);
+		expect(settleMs).toBeLessThan(330);
+	});
+
+	it('settles delayed 100ms and 200ms frame gaps within the 450ms wall-clock cap', () => {
+		for (const step of [0.1, 0.2]) {
+			const model = tunedHex();
+			model.sync('000000', true, 0);
+			const start = 0.016;
+			model.sync('123456', true, start);
+			const settled = driveToSettle(model, start, METRICS, { step });
+			const settleMs = (settled.at - start) * 1000;
+			const label = `${step * 1000}ms frame gaps`;
+			expect(settled.frame.settled, label).toBe(true);
+			expect(settleMs, label).toBeLessThanOrEqual(MOTION_SEQUENCE_CAP_MS);
+		}
+	});
+
+	it('settles in one bounded catch-up frame after a long hidden-tab gap', () => {
+		const model = tunedHex();
+		model.sync('000000', true, 0);
+		model.sync('123456', true, 0.016);
+		const resumed = model.frame(60.016, METRICS, 0, 'start');
+		expect(resumed.settled).toBe(true);
+		expect(model.isMoving).toBe(false);
+		for (const slot of model.slots) {
+			expect(slot.delay).toBe(0);
+			expect(slot.reel.settled).toBe(true);
+		}
 	});
 
 	it('uses the tuned rolling config under the shared motion cap', () => {

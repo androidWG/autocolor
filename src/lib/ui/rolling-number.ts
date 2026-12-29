@@ -93,7 +93,12 @@ export interface RollingFrame {
 }
 
 export const ROLLING_STEP_HZ = 240;
-export const ROLLING_MAX_FRAME_SECONDS = 1 / 20;
+/**
+ * Cap simulated time per frame at one second so slow or dropped frames track
+ * wall time, while a hidden-tab resume catches up in one bounded frame and
+ * settles the tuned app roll immediately instead of replaying it.
+ */
+export const ROLLING_MAX_FRAME_SECONDS = 1;
 export const ROLLING_STAGGER_CAP_RATIO = 0.3;
 export const ROLLING_FADE_STIFFNESS = 1.6;
 export const ROLLING_REST_POSITION = 0.005;
