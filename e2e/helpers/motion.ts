@@ -45,6 +45,24 @@ export async function nextFrame(page: Page): Promise<void> {
 	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
 }
 
+/** Wait until no rolling number in scope is moving and at least one rests on DOM text. */
+export async function settleRolling(scope: Locator): Promise<void> {
+	await expect(scope.locator('[data-rolling-state="moving"]')).toHaveCount(0);
+	await expect(scope.locator('[data-rolling-state="resting"]').first()).toBeAttached();
+}
+
+/** Current rolling state of a rolling-number root, or null when absent. */
+export async function rollingStateOf(locator: Locator): Promise<string | null> {
+	return locator.getAttribute('data-rolling-state');
+}
+
+/** Wait for fonts and two animation frames so rolling numbers finish first-render setup. */
+export async function rollingReady(page: Page): Promise<void> {
+	await page.evaluate(() => document.fonts.ready);
+	await nextFrame(page);
+	await nextFrame(page);
+}
+
 export async function pauseAnimationsAt(scope: Locator, at: number): Promise<void> {
 	await scope.evaluateAll((elements, time) => {
 		const seen = new Set<Animation>();
