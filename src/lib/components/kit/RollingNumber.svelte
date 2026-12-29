@@ -76,6 +76,7 @@
 	let mode = $derived(scramble.length > 0 ? 'scramble' : 'numeric');
 
 	let root = $state<HTMLSpanElement | null>(null);
+	let baselineProbe = $state<HTMLSpanElement | null>(null);
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let ctx: CanvasRenderingContext2D | null = null;
 	let lx: CanvasRenderingContext2D | null = null;
@@ -138,18 +139,15 @@
 		};
 	}
 
-	function measureBaseline(font: string, nextLine: number, spacing: string): number {
-		if (!ctx) return nextLine / 2;
-		ctx.font = font;
-		setLetterSpacing(ctx, spacing);
-		const measured = ctx.measureText('0');
-		const ascent = measured.fontBoundingBoxAscent;
-		const descent = measured.fontBoundingBoxDescent;
-		if (!Number.isFinite(ascent) || !Number.isFinite(descent) || ascent + descent <= 0) {
-			return nextLine / 2;
-		}
-		// Match the CSS line box baseline: half-leading plus font ascent, on whole CSS pixels.
-		return Math.floor((nextLine - (ascent + descent)) / 2 + ascent);
+	function measureBaseline(fallback: number): number {
+		if (!root || !baselineProbe) return fallback;
+		const style = getComputedStyle(root);
+		const borderTop = Number.parseFloat(style.borderTopWidth) || 0;
+		const paddingTop = Number.parseFloat(style.paddingTop) || 0;
+		const rootTop = root.getBoundingClientRect().top;
+		const probeBottom = baselineProbe.getBoundingClientRect().bottom;
+		// Preserve the fractional CSS baseline so canvas ink matches the DOM line box.
+		return probeBottom - rootTop - borderTop + paddingTop;
 	}
 
 	function resolveStyle() {
@@ -163,7 +161,7 @@
 		if (nextFont !== fontCss || nextPx !== fontPx || nextSpacing !== letterSpacing) {
 			widthCache = {};
 		}
-		baseline = measureBaseline(nextFont, nextLine, nextSpacing);
+		baseline = measureBaseline(nextLine / 2);
 		fontPx = nextPx;
 		fontCss = nextFont;
 		ink = nextInk;
@@ -519,6 +517,9 @@
 	data-rolling-mode={mode}
 >
 	<span class="rolling-number-text">{String(value)}</span>
+	<span class="rolling-number-baseline" aria-hidden="true">
+		<span bind:this={baselineProbe} class="rolling-number-probe" aria-hidden="true"></span>
+	</span>
 	<canvas
 		bind:this={canvas}
 		class="rolling-number-canvas"
@@ -538,6 +539,24 @@
 
 	.rolling-number-text {
 		display: inline;
+	}
+
+	.rolling-number-baseline {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 0;
+		height: 0;
+		visibility: hidden;
+		pointer-events: none;
+		user-select: none;
+	}
+
+	.rolling-number-probe {
+		display: inline-block;
+		width: 0;
+		height: 0;
+		vertical-align: baseline;
 	}
 
 	.rolling-number[data-rolling-state='moving'] .rolling-number-text {

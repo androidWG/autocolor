@@ -74,14 +74,15 @@ function inkBounds(canvas: HTMLCanvasElement): InkBounds {
 }
 
 function domBaseline(root: HTMLElement): number {
+	const wrapper = document.createElement('span');
+	wrapper.style.cssText =
+		'position:absolute;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;user-select:none';
 	const probe = document.createElement('span');
-	probe.style.display = 'inline-block';
-	probe.style.width = '0';
-	probe.style.height = '0';
-	probe.style.verticalAlign = 'baseline';
-	root.appendChild(probe);
+	probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+	wrapper.append(probe);
+	root.append(wrapper);
 	const baseline = probe.getBoundingClientRect().bottom - root.getBoundingClientRect().top;
-	probe.remove();
+	wrapper.remove();
 	return baseline;
 }
 
@@ -136,6 +137,15 @@ describe('RollingNumber component', () => {
 		expect(getComputedStyle(textOf(root)).opacity).toBe('1');
 		expect(getComputedStyle(root).color).toBe('rgb(25, 25, 25)');
 		expect(root.getBoundingClientRect().height).toBe(28);
+		const baseline = root.querySelector<HTMLElement>('.rolling-number-baseline')!;
+		const probe = baseline.querySelector<HTMLElement>('.rolling-number-probe')!;
+		expect(baseline.getAttribute('aria-hidden')).toBe('true');
+		expect(probe.getAttribute('aria-hidden')).toBe('true');
+		expect(baseline.textContent).toBe('');
+		expect(getComputedStyle(baseline).visibility).toBe('hidden');
+		expect(getComputedStyle(baseline).userSelect).toBe('none');
+		expect(probe.getBoundingClientRect().width).toBe(0);
+		expect(probe.getBoundingClientRect().height).toBe(0);
 
 		const numeric = await render(RollingNumberHarness, {
 			value: 1234,
@@ -156,13 +166,25 @@ describe('RollingNumber component', () => {
 			{
 				name: 'chip',
 				wrapClass: 'text-scheme-ink font-mono text-[24px] leading-[28px] font-bold uppercase',
-				lineHeight: 28 / 24
+				wrapStyle: undefined,
+				lineHeight: 28 / 24,
+				expectedLineHeight: '28px'
 			},
 			{
 				name: 'picker',
 				wrapClass:
 					'text-scheme-ink font-mono text-[18px] leading-[24px] font-normal tracking-[-0.01em] uppercase',
-				lineHeight: 24 / 18
+				wrapStyle: undefined,
+				lineHeight: 24 / 18,
+				expectedLineHeight: '24px'
+			},
+			{
+				// Fractional CSS line-height: canvas font-metric rounding differs from the DOM baseline.
+				name: 'fractional line-height',
+				wrapClass: 'text-scheme-ink font-mono text-[24px] font-bold uppercase',
+				wrapStyle: 'line-height: 1.2',
+				lineHeight: 1.2,
+				expectedLineHeight: '28.8px'
 			}
 		] as const;
 		for (const item of cases) {
@@ -173,11 +195,19 @@ describe('RollingNumber component', () => {
 				scramble: ROLLING_HEX_SCRAMBLE,
 				...TUNED,
 				lineHeight: item.lineHeight,
-				wrapClass: item.wrapClass
+				wrapClass: item.wrapClass,
+				wrapStyle: item.wrapStyle
 			});
 			const root = rootOf(screen.container);
 			await waitForReady();
 			expect(root.dataset.rollingState, item.name).toBe('resting');
+			expect(getComputedStyle(screen.container.firstElementChild!).lineHeight, item.name).toBe(
+				item.expectedLineHeight
+			);
+			expect(root.getBoundingClientRect().width, `${item.name} probe layout width`).toBeCloseTo(
+				textOf(root).getBoundingClientRect().width,
+				2
+			);
 			const baseline = domBaseline(root);
 			const reference = referenceInkBounds(root, value, baseline);
 
@@ -193,23 +223,82 @@ describe('RollingNumber component', () => {
 					scramble: ROLLING_HEX_SCRAMBLE,
 					...TUNED,
 					lineHeight: item.lineHeight,
-					wrapClass: item.wrapClass
+					wrapClass: item.wrapClass,
+					wrapStyle: item.wrapStyle
 				});
 				await tick();
 				expect(root.dataset.rollingState, item.name).toBe('moving');
 				const canvas = canvasOf(root);
 				expect(getComputedStyle(canvas).visibility, item.name).toBe('visible');
 				const moving = inkBounds(canvas);
-				expect(Math.abs(moving.minY - reference.minY), `${item.name} top`).toBeLessThanOrEqual(1);
+				expect(Math.abs(moving.minY - reference.minY), `${item.name} top`).toBeLessThanOrEqual(0.5);
 				expect(Math.abs(moving.maxY - reference.maxY), `${item.name} bottom`).toBeLessThanOrEqual(
-					1
+					0.5
 				);
-				expect(Math.abs(moving.minX - reference.minX), `${item.name} left`).toBeLessThanOrEqual(1);
-				expect(Math.abs(moving.maxX - reference.maxX), `${item.name} right`).toBeLessThanOrEqual(1);
+				expect(Math.abs(moving.minX - reference.minX), `${item.name} left`).toBeLessThanOrEqual(
+					0.5
+				);
+				expect(Math.abs(moving.maxX - reference.maxX), `${item.name} right`).toBeLessThanOrEqual(
+					0.5
+				);
 			} finally {
 				window.requestAnimationFrame = originalRaf;
 				await screen.unmount();
 			}
+		}
+	});
+
+	it('re-measures the DOM baseline when look props change the line box', async () => {
+		const value = '000000';
+		const next = '111111';
+		const screen = await render(RollingNumberHarness, {
+			value,
+			scramble: ROLLING_HEX_SCRAMBLE,
+			...TUNED,
+			lineHeight: 28 / 24,
+			wrapClass: 'text-scheme-ink font-mono text-[24px] leading-[28px] font-bold uppercase'
+		});
+		const root = rootOf(screen.container);
+		await waitForReady();
+		expect(root.dataset.rollingState).toBe('resting');
+		const nextLook = {
+			wrapClass: 'text-scheme-ink font-mono text-[24px] font-bold uppercase',
+			wrapStyle: 'line-height: 1.2',
+			lineHeight: 1.2
+		};
+		await screen.rerender({
+			value,
+			scramble: ROLLING_HEX_SCRAMBLE,
+			...TUNED,
+			...nextLook
+		});
+		await tick();
+		expect(root.dataset.rollingState).toBe('resting');
+		expect(getComputedStyle(screen.container.firstElementChild!).lineHeight).toBe('28.8px');
+		const baseline = domBaseline(root);
+		const reference = referenceInkBounds(root, value, baseline);
+
+		const pending: FrameRequestCallback[] = [];
+		const originalRaf = window.requestAnimationFrame.bind(window);
+		window.requestAnimationFrame = (callback) => {
+			pending.push(callback);
+			return pending.length;
+		};
+		try {
+			await screen.rerender({
+				value: next,
+				scramble: ROLLING_HEX_SCRAMBLE,
+				...TUNED,
+				...nextLook
+			});
+			await tick();
+			expect(root.dataset.rollingState).toBe('moving');
+			const moving = inkBounds(canvasOf(root));
+			expect(Math.abs(moving.minY - reference.minY), 're-measured top').toBeLessThanOrEqual(0.5);
+			expect(Math.abs(moving.maxY - reference.maxY), 're-measured bottom').toBeLessThanOrEqual(0.5);
+		} finally {
+			window.requestAnimationFrame = originalRaf;
+			await screen.unmount();
 		}
 	});
 
