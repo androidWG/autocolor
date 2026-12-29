@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { formatHex } from '#lib/color/color';
 	import { cn } from '#lib/ui/cn';
+	import { ROLLING_HEX_SCRAMBLE, ROLLING_NUMBER_MOTION } from '#lib/ui/motion';
+	import RollingNumber from './RollingNumber.svelte';
 
 	type Props = {
 		hex: string;
@@ -19,5 +21,13 @@
 	)}
 	data-variant={variant}
 >
-	{label}
+	<RollingNumber
+		value={label}
+		scramble={ROLLING_HEX_SCRAMBLE}
+		duration={ROLLING_NUMBER_MOTION.duration}
+		bounce={ROLLING_NUMBER_MOTION.bounce}
+		stagger={ROLLING_NUMBER_MOTION.stagger}
+		speed={ROLLING_NUMBER_MOTION.speed}
+		lineHeight={28 / 24}
+	/>
 </span>
