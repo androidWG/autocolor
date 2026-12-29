@@ -1,6 +1,8 @@
+import { tick } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { colorblindSplitPalette } from '#lib/palette/colorblind';
 import ColorblindHarness from './helpers/ColorblindHarness.svelte';
 import {
 	arrowOf,
@@ -19,6 +21,14 @@ import {
 	splitPaths
 } from './helpers/split';
 import '../src/routes/layout.css';
+
+async function waitForReady(): Promise<void> {
+	await document.fonts.ready;
+	await tick();
+	await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+	await tick();
+	await tick();
+}
 
 async function withReducedMotion(
 	mechanism: 'os' | 'manual',
@@ -186,6 +196,89 @@ describe('SwatchCard colorblind split motion', () => {
 		expect(partOf(card, 'simulated').querySelector('.material-color-code')).toBe(
 			settledSimulatedCode
 		);
+	});
+
+	it('remounts and snaps the simulated code on filter changes while palette changes roll in place', async () => {
+		const screen = await render(ColorblindHarness, {
+			hex: '2274a5',
+			mode: 'protanopia'
+		});
+		const card = cardOf(screen.container);
+		const initialCode = partOf(card, 'simulated').querySelector<HTMLElement>(
+			'.material-color-code'
+		)!;
+		const initialRoot = initialCode.querySelector<HTMLElement>('.rolling-number')!;
+		await waitForReady();
+		expect(initialRoot.dataset.rollingState).toBe('resting');
+		expect(initialRoot.dataset.rollingMode).toBe('scramble');
+		expect(initialCode.textContent?.trim()).toBe('5D6FA8');
+
+		await screen.rerender({ hex: '2274a5', mode: 'deuteranopia' });
+		await tick();
+		const remountedCode = partOf(card, 'simulated').querySelector<HTMLElement>(
+			'.material-color-code'
+		)!;
+		expect(remountedCode).not.toBe(initialCode);
+		const remountedRoot = remountedCode.querySelector<HTMLElement>('.rolling-number')!;
+		expect(remountedRoot).not.toBe(initialRoot);
+		expect(remountedRoot.dataset.rollingState).toBe('resting');
+		expect(remountedCode.textContent?.trim()).toBe('4B5FA4');
+		expect(remountedCode.querySelector('.rolling-number-text')?.textContent).toBe('4B5FA4');
+		expect(
+			getComputedStyle(remountedCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
+		).toBe('hidden');
+		expect(remountedCode.getAnimations().length).toBeGreaterThan(0);
+		await waitForReady();
+		expect(remountedRoot.dataset.rollingState).toBe('resting');
+
+		const expectedSimulated = colorblindSplitPalette(
+			['123456'],
+			'deuteranopia'
+		)[0].simulatedHex.toUpperCase();
+		const originalCode = partOf(card, 'original').querySelector<HTMLElement>(
+			'.material-color-code'
+		)!;
+		const originalRoot = originalCode.querySelector<HTMLElement>('.rolling-number')!;
+		await screen.rerender({ hex: '123456', mode: 'deuteranopia' });
+		await tick();
+		expect(partOf(card, 'simulated').querySelector('.material-color-code')).toBe(remountedCode);
+		expect(remountedCode.querySelector('.rolling-number')).toBe(remountedRoot);
+		expect(remountedRoot.dataset.rollingState).toBe('moving');
+		expect(remountedCode.textContent?.trim()).toBe(expectedSimulated);
+		expect(remountedCode.querySelector('.rolling-number-text')?.textContent).toBe(
+			expectedSimulated
+		);
+		expect(
+			getComputedStyle(remountedCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
+		).toBe('0');
+		expect(originalCode.querySelector('.rolling-number')).toBe(originalRoot);
+		expect(originalRoot.dataset.rollingState).toBe('moving');
+		expect(originalCode.textContent?.trim()).toBe('123456');
+		await expect.poll(() => remountedRoot.dataset.rollingState, { timeout: 2000 }).toBe('resting');
+		await expect.poll(() => originalRoot.dataset.rollingState, { timeout: 2000 }).toBe('resting');
+		expect(
+			getComputedStyle(remountedCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
+		).toBe('hidden');
+		expect(remountedCode.textContent?.trim()).toBe(expectedSimulated);
+
+		const reducedSimulated = colorblindSplitPalette(
+			['abcdef'],
+			'deuteranopia'
+		)[0].simulatedHex.toUpperCase();
+		document.documentElement.dataset.reduceMotion = 'true';
+		await tick();
+		try {
+			await screen.rerender({ hex: 'abcdef', mode: 'deuteranopia' });
+			await tick();
+			expect(remountedCode.querySelector('.rolling-number')).toBe(remountedRoot);
+			expect(remountedRoot.dataset.rollingState).toBe('resting');
+			expect(remountedCode.textContent?.trim()).toBe(reducedSimulated);
+			expect(
+				getComputedStyle(remountedCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
+			).toBe('1');
+		} finally {
+			delete document.documentElement.dataset.reduceMotion;
+		}
 	});
 
 	for (const mechanism of ['os', 'manual'] as const) {

@@ -25,9 +25,15 @@
 		type PickerSession
 	} from '#lib/color/picker-session';
 	import { cn } from '#lib/ui/cn';
-	import { MOTION_DURATION, prefersReducedMotion } from '#lib/ui/motion';
+	import {
+		MOTION_DURATION,
+		prefersReducedMotion,
+		ROLLING_HEX_SCRAMBLE,
+		ROLLING_NUMBER_MOTION
+	} from '#lib/ui/motion';
 	import DropdownSmall from './DropdownSmall.svelte';
 	import IconButton from './IconButton.svelte';
+	import RollingNumber from './RollingNumber.svelte';
 	import Slider from './Slider.svelte';
 
 	type Props = {
@@ -95,6 +101,8 @@
 	}
 
 	let hexDraft = $state<string | null>(null);
+	let hexFocused = $state(false);
+	let hexRolling = $state(false);
 	let svActive = $state(false);
 	let slidersState = $state<'idle' | 'exiting' | 'arming' | 'open'>('idle');
 	let slidersEl = $state<HTMLElement | null>(null);
@@ -355,24 +363,55 @@
 				<span class="font-mono text-[18px] leading-6 text-ink-disabled-light" aria-hidden="true">
 					#
 				</span>
-				<input
-					type="text"
-					class="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[18px] leading-6 tracking-[-0.01em] text-ink-light uppercase outline-none focus-visible:underline focus-visible:decoration-ink-light focus-visible:underline-offset-2"
-					inputmode="text"
-					maxlength="9"
-					autocomplete="off"
-					spellcheck="false"
-					aria-label={m.picker_hex_label()}
-					aria-invalid={hexDraft !== null && parsedDraft === null}
-					aria-describedby={hintId}
-					value={displayHex}
-					onfocus={() => {
-						hexDraft = current.toUpperCase();
-					}}
-					oninput={typeHex}
-					onkeydown={hexKeydown}
-					onblur={() => commitHex(false)}
-				/>
+				<div class="relative flex min-w-0 flex-1 items-center">
+					<input
+						type="text"
+						class={cn(
+							'w-full min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[18px] leading-6 tracking-[-0.01em] uppercase outline-none focus-visible:underline focus-visible:decoration-ink-light focus-visible:underline-offset-2',
+							!hexFocused && hexRolling ? 'text-transparent caret-transparent' : 'text-ink-light'
+						)}
+						inputmode="text"
+						maxlength="9"
+						autocomplete="off"
+						spellcheck="false"
+						aria-label={m.picker_hex_label()}
+						aria-invalid={hexDraft !== null && parsedDraft === null}
+						aria-describedby={hintId}
+						value={displayHex}
+						onfocus={() => {
+							hexFocused = true;
+							hexDraft = current.toUpperCase();
+						}}
+						oninput={typeHex}
+						onkeydown={hexKeydown}
+						onblur={() => {
+							hexFocused = false;
+							commitHex(false);
+						}}
+					/>
+					<span
+						class={cn(
+							'pointer-events-none absolute inset-0 flex items-center',
+							(!hexRolling || hexFocused) && 'invisible'
+						)}
+						aria-hidden="true"
+					>
+						<RollingNumber
+							value={current.toUpperCase()}
+							scramble={ROLLING_HEX_SCRAMBLE}
+							duration={ROLLING_NUMBER_MOTION.duration}
+							bounce={ROLLING_NUMBER_MOTION.bounce}
+							stagger={ROLLING_NUMBER_MOTION.stagger}
+							speed={ROLLING_NUMBER_MOTION.speed}
+							lineHeight={24 / 18}
+							animated={!hexFocused}
+							onRollingChange={(moving: boolean) => {
+								hexRolling = moving;
+							}}
+							class="w-full font-mono text-[18px] leading-6 tracking-[-0.01em] text-ink-light uppercase"
+						/>
+					</span>
+				</div>
 			</div>
 			<span class="sr-only" id={hintId}>{m.picker_hex_invalid()}</span>
 			<div class="flex shrink-0 items-center gap-0.5">

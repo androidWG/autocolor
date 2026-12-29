@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -16,6 +17,14 @@ import {
 	tweakSplitPreviewHex
 } from './helpers/split';
 import '../src/routes/layout.css';
+
+async function waitForReady(): Promise<void> {
+	await document.fonts.ready;
+	await tick();
+	await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+	await tick();
+	await tick();
+}
 
 describe('SwatchCard Tweak split interactions', () => {
 	it('updates only the preview half when the draft changes and recomputes from a committed hex edit', async () => {
@@ -66,6 +75,74 @@ describe('SwatchCard Tweak split interactions', () => {
 		expect(onCopyHex).toHaveBeenLastCalledWith(`#${editedPreview}`);
 		originalButton.click();
 		expect(onCopyHex).toHaveBeenLastCalledWith('#123456');
+	});
+
+	it('rolls the preview code in place on draft changes and snaps under reduced motion', async () => {
+		const screen = await render(TweakHarness, {
+			hex: '2274a5',
+			tweakValues: TWEAK_SPLIT_VALUES
+		});
+		const card = cardOf(screen.container);
+		const previewCode = partOf(card, 'preview').querySelector<HTMLElement>('.material-color-code')!;
+		const previewRoot = previewCode.querySelector<HTMLElement>('.rolling-number')!;
+		await waitForReady();
+		expect(previewRoot.dataset.rollingState).toBe('resting');
+		expect(previewRoot.dataset.rollingMode).toBe('scramble');
+		expect(previewCode.textContent?.trim()).toBe(tweakSplitPreviewHex('2274a5').toUpperCase());
+		const originalCode = partOf(card, 'original').querySelector<HTMLElement>(
+			'.material-color-code'
+		)!;
+		const originalRoot = originalCode.querySelector<HTMLElement>('.rolling-number')!;
+		const nextTweak = { ...TWEAK_SPLIT_VALUES, hue: 120 };
+		const nextPreview = tweakSplitPreviewHex('2274a5', false, nextTweak).toUpperCase();
+
+		await screen.rerender({
+			hex: '2274a5',
+			tweakValues: nextTweak
+		});
+		await tick();
+		expect(partOf(card, 'preview').querySelector('.material-color-code')).toBe(previewCode);
+		expect(previewCode.querySelector('.rolling-number')).toBe(previewRoot);
+		expect(previewRoot.dataset.rollingState).toBe('moving');
+		expect(previewCode.textContent?.trim()).toBe(nextPreview);
+		expect(previewCode.querySelector('.rolling-number-text')?.textContent).toBe(nextPreview);
+		expect(
+			getComputedStyle(previewCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
+		).toBe('0');
+		expect(
+			getComputedStyle(previewCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
+		).toBe('visible');
+		const previewMotion = card.querySelector<HTMLElement>('.motion-tweak-preview');
+		expect(previewMotion).not.toBeNull();
+		expect(previewMotion?.contains(previewCode)).toBe(true);
+		expect(originalCode.querySelector('.rolling-number')).toBe(originalRoot);
+		expect(originalRoot.dataset.rollingState).toBe('resting');
+
+		await expect.poll(() => previewRoot.dataset.rollingState, { timeout: 2000 }).toBe('resting');
+		expect(previewCode.querySelector('.rolling-number-text')?.textContent).toBe(nextPreview);
+		expect(
+			getComputedStyle(previewCode.querySelector<HTMLCanvasElement>('canvas')!).visibility
+		).toBe('hidden');
+
+		const reducedTweak = { ...TWEAK_SPLIT_VALUES, hue: 240 };
+		const reducedPreview = tweakSplitPreviewHex('2274a5', false, reducedTweak).toUpperCase();
+		document.documentElement.dataset.reduceMotion = 'true';
+		await tick();
+		try {
+			await screen.rerender({
+				hex: '2274a5',
+				tweakValues: reducedTweak
+			});
+			await tick();
+			expect(previewCode.querySelector('.rolling-number')).toBe(previewRoot);
+			expect(previewRoot.dataset.rollingState).toBe('resting');
+			expect(previewCode.textContent?.trim()).toBe(reducedPreview);
+			expect(
+				getComputedStyle(previewCode.querySelector<HTMLElement>('.rolling-number-text')!).opacity
+			).toBe('1');
+		} finally {
+			delete document.documentElement.dataset.reduceMotion;
+		}
 	});
 
 	it('keeps locked cards identical top and bottom with the locked preview prefix', async () => {
