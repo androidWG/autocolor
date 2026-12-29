@@ -4,7 +4,7 @@ Pre-flight plans for redesign steps rated **L** or larger in `REDESIGN_ROADMAP.m
 
 ## Naming and status
 
-- Path: `docs/plans/<step>-<slug>.md` (for example `6.2a-rolling-number.md`). Only pending and active plans live here. At `/step-confirm`, the completed plan is retired from `HEAD` after its final version is committed; the progress log records its full `commit:path` pointer and live links are updated.
+- Path: `docs/plans/<step>-<slug>.md` (for example `6.2b-view-transitions.md`). Only pending and active plans live here. At `/step-confirm`, the completed plan is retired from `HEAD` after its final version is committed; the progress log records its full `commit:path` pointer and live links are updated.
 - Roadmap marker: `Plan: pending — docs/plans/<file>.md` until the file exists, then `Plan: written — ...`, `Plan: in progress — ...`, or `Plan: done — ...`.
 - Write or refresh a plan when the step is next. Plans written several steps ahead go stale as earlier work changes the code.
 
