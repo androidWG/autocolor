@@ -12,12 +12,12 @@
 				{ "action": "shell", "resource": "*scripts/verify.ts*", "effect": "deny" },
 				{
 					"action": "shell",
-					"resource": "pnpm exec vitest --run tests/*.spec.ts",
+					"resource": "pnpm exec vitest --run tests/*.spec.ts*",
 					"effect": "allow"
 				},
 				{
 					"action": "shell",
-					"resource": "pnpm exec playwright test e2e/*.spec.ts",
+					"resource": "pnpm exec playwright test e2e/*.spec.ts*",
 					"effect": "allow"
 				}
 			]
@@ -32,12 +32,12 @@
 				{ "action": "shell", "resource": "*scripts/verify.ts*", "effect": "deny" },
 				{
 					"action": "shell",
-					"resource": "pnpm exec vitest --run tests/*.spec.ts",
+					"resource": "pnpm exec vitest --run tests/*.spec.ts*",
 					"effect": "allow"
 				},
 				{
 					"action": "shell",
-					"resource": "pnpm exec playwright test e2e/*.spec.ts",
+					"resource": "pnpm exec playwright test e2e/*.spec.ts*",
 					"effect": "allow"
 				}
 			]
